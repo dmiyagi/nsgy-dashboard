@@ -992,7 +992,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.291 · 2026-11-25</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.293 · 2026-11-25</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -2261,11 +2261,13 @@ function needsDVTHold(c){
   if(p&&p.dvt)return true;
   return /\b(evd|bolt|licox|lumbar drain|\bld\b|lumbar puncture|\blp\b|seps|shunt tap|shuntogram|fontanelle|reservoir tap|drain (pull|removal)|pull .{0,12}(drain|jp|blake)|remove .{0,12}(drain|jp|blake))\b/i.test(txt);
 }
-function noConsentProc(c){
+// pulling a drain — EVD, LD, JP, Blake, hemovac
+function isDrainPull(c){
   if(!c||c.type!=="PROC")return false;
   const txt=[c.prob,c.action,c.note,(c.steps||[]).map(s=>s.t).join(" ")].filter(Boolean).join(" ");
   return /\b(?:evd|ld|lumbar drain|jp|blake|hemovac|drain)\b.{0,24}(?:pull|remov|d\/?c)|(?:pull|remov|d\/?c).{0,24}\b(?:evd|ld|lumbar drain|jp|blake|hemovac|drain)\b/i.test(txt);
 }
+function noConsentProc(c){return isDrainPull(c)}
 const STAFF_THREAD_STEP="Tell the staff thread (nurse + charge + covering APP)";
 const DVT_STEP="Hold DVT ppx — confirm held 6 h pre/post + order held";
 function consentThenDVT(lines){
@@ -4386,7 +4388,9 @@ function workflowSet(c){
 function visibleWorkflowSet(c){
   let set=workflowSet(c);
   if(c&&c.type==="PROC"&&!needsDVTHold(c))set=set.filter(([k])=>k!=="dvt");
-  if(c&&c.type==="PROC"&&noConsentProc(c))set=set.filter(([k])=>k!=="consent");
+  // a drain pull is its own short workflow: hold DVT ppx, order meds, do it,
+  // note, handoff, log — no consent, no supply run, no separate heads-up
+  if(c&&c.type==="PROC"&&isDrainPull(c))set=set.filter(([k])=>["consent","staff","supplies"].indexOf(k)<0);
   return set;
 }
 function workflowComplete(c){
@@ -7267,6 +7271,19 @@ function examHistRecord(r,text,ts){
   r.examHist=r.examHist.slice(-3);
   return true;
 }
+// The exam a card shows is always the most recent one it holds: the Rounds
+// exam, unless an entry in the trend carries a later reading time.
+function examLatestEntry(r){
+  if(!r)return {text:"",ts:0};
+  const cur=String(r.exam||"").trim();
+  let best={text:cur,ts:cur?(r.examAt||((r.fAt||{}).exam)||r.updatedAt||0):0};
+  (r.examHist||[]).forEach(h=>{
+    const t=String(h&&h.text||"").trim();
+    if(t&&(h.ts||0)>(best.ts||0))best={text:t,ts:h.ts||0};
+  });
+  return best;
+}
+function examLatestText(r){return examLatestEntry(r).text}
 function roundPrevExamSave(id,el){
   const r=examRecord(id);if(!r)return;
   r.prevExam=el.value.trim();
@@ -7293,6 +7310,8 @@ function roundExamHistSave(id,i){
   const txt=document.getElementById("rexh_"+id+"_"+i),dt=document.getElementById("rexht_"+id+"_"+i);
   r.examHist[i].text=txt?txt.value.trim():r.examHist[i].text;
   if(dt&&dt.value)r.examHist[i].ts=new Date(dt.value).getTime();
+  const latest=examLatestText(r);
+  if(latest&&latest!==String(r.exam||"").trim()){r.exam=latest;r.examAt=sxNow();stampF(r,"exam")}
   r.prevExam=roundPrevExamText(r);
   r.updatedAt=Date.now();editingExamHist="";renderExamCards(id);save();
 }
@@ -10626,10 +10645,10 @@ function sxDerived(r){
     return label+": "+(t||String(text||"").trim());
   };
   [["morningNotes","Morning baseline"],["daytimeNotes","NEW — daytime information"]].forEach(([key,label])=>{if(r[key]&&!hide["@"+key])out.push({id:"@"+key,t:sayOnce(label,r[key]),role:key==="morningNotes"?"state":"delta",sys:"neuro",derived:key,ts:fieldStamp(r,key),live:label})});
-  const exam=String(r.exam||"").trim();
+  const latestExam=examLatestEntry(r),exam=latestExam.text;
   if(exam&&!hide["@exam"]&&!stored.some(t=>t===exam.toLowerCase()))
     out.push({id:"@exam",t:exam,role:"state",sys:"neuro",derived:"exam",
-      ts:r.examAt||0,live:"Rounds exam"});
+      ts:latestExam.ts||r.examAt||0,live:"Rounds exam"});
   nccuTodoArr(r).forEach((s,i)=>{
     if(s.done)return;
     const key="@todo:"+i,t=String(s.t||"").trim();
@@ -10781,9 +10800,9 @@ const SO_SLOTS=[
  {k:"exam",l:"Exam",order:10,group:"",always:true,
   fields:[["cur","current exam — auto-filled from Rounds"]],
   fmt:v=>v.cur?v.cur:""},
- {k:"drain",l:"EVD / drain",order:15,group:"",re:/\bevd\b|ventriculostom|lumbar drain|\bld\b|\bjp\b|blake|hemovac|\bseps\b|\bdrain\b|subgaleal/i,
+ {k:"drain",l:"EVD / drain",order:14,group:"",re:/\bevd\b|ventriculostom|lumbar drain|\bld\b|\bjp\b|blake|hemovac|\bseps\b|\bdrain\b|subgaleal/i,
   fields:[["goal","drain + level (EVD at 10)"]],fmt:v=>v.goal||""},
- {k:"icp",l:"ICP",order:20,group:"",
+ {k:"icp",l:"ICP",order:15,group:"",
   re:/\bevd\b|ventriculostom|\bbolt\b|licox|\bicp\b|intracranial pressure|ventricular drain/i,
   fields:[["goal","ICP goal (<20)"],["cur","current ICP range + waveform"]],
   fmt:v=>{
@@ -10791,55 +10810,55 @@ const SO_SLOTS=[
     const g=v.goal?("goal "+v.goal.replace(/^goal\s*/i,"")):"";
     return [v.cur,g].filter(Boolean).join(", ");
   }},
- {k:"drainOutput",l:"EVD / drain output",order:25,group:"",re:/\bevd\b|ventriculostom|lumbar drain|\bld\b|\bjp\b|blake|hemovac|\bseps\b|\bdrain\b|subgaleal/i,
+ {k:"drainOutput",l:"EVD / drain output",order:16,group:"",re:/\bevd\b|ventriculostom|lumbar drain|\bld\b|\bjp\b|blake|hemovac|\bseps\b|\bdrain\b|subgaleal/i,
   fields:[["out24","output last 24 h"],["shift","output last shift"]],fmt:v=>[v.out24?"output "+v.out24+" (24h)":"",v.shift?v.shift+" this shift":""].filter(Boolean).join(", ")},
  // ---- neuro block, in the order it is spoken ----
- {k:"ac",l:"Anticoagulation",order:30,group:"Neuro",
+ {k:"ac",l:"Anticoagulation",order:27,group:"Neuro",
   re:/warfarin|coumadin|eliquis|apixaban|xarelto|rivaroxaban|edoxaban|pradaxa|dabigatran|heparin|lovenox|enoxaparin|plavix|clopidogrel|brilinta|ticagrelor|aspirin|\basa\b|\bdapt\b|\bdoac\b|anticoag|antiplatelet|dvt ppx/i,
   fields:[["goal","hold / restart plan"],["cur","agent + last dose"]],
   fmt:v=>v.goal||v.cur?[v.cur,v.goal].filter(Boolean).join(" — "):""},
- {k:"na",l:"Sodium",order:40,group:"Neuro",when:slotIsCranial,
+ {k:"na",l:"Sodium",order:21,group:"Neuro",when:slotIsCranial,
   fields:[["goal","sodium goal"],["cur","last sodium value"]],
   fmt:v=>{
     if(!v.goal&&!v.cur)return "";
     const g=v.goal?("Goal "+v.goal):"Na";
     return v.cur?(g+", currently "+v.cur):g;
   }},
- {k:"diWatch",l:"DI watch",order:41,group:"Neuro",re:/di watch|\bdi\b|tssh|transsphenoid|pituitary|suprasellar/i,fields:[["na","sodium"],["uop","urine output (mL/h)"],["urineOsm","urine osmolality"],["sg","urine specific gravity"]],fmt:v=>[["Na",v.na],["UOP",v.uop],["urine osm",v.urineOsm],["specific gravity",v.sg]].filter(x=>x[1]).map(x=>x.join(" ")).join(", ")},
- {k:"sodiumStudies",l:"Sodium concern / studies",order:42,group:"Neuro",re:/\bsiadh\b|urine osm|urine sodium/i,fields:[["concern","daytime sodium concern"],["urineOsm","urine osmolality"],["urineNa","urine sodium"],["serumOsm","serum osmolality"]],fmt:v=>[v.concern,v.urineOsm?"urine osm "+v.urineOsm:"",v.urineNa?"urine Na "+v.urineNa:"",v.serumOsm?"serum osm "+v.serumOsm:""].filter(Boolean).join(", ")},
- {k:"asm",l:"Seizure meds",order:50,group:"Neuro",
+ {k:"diWatch",l:"DI watch",order:22,group:"Neuro",re:/di watch|\bdi\b|tssh|transsphenoid|pituitary|suprasellar/i,fields:[["na","sodium"],["uop","urine output (mL/h)"],["urineOsm","urine osmolality"],["sg","urine specific gravity"]],fmt:v=>[["Na",v.na],["UOP",v.uop],["urine osm",v.urineOsm],["specific gravity",v.sg]].filter(x=>x[1]).map(x=>x.join(" ")).join(", ")},
+ {k:"sodiumStudies",l:"Sodium concern / studies",order:23,group:"Neuro",re:/\bsiadh\b|urine osm|urine sodium/i,fields:[["concern","daytime sodium concern"],["urineOsm","urine osmolality"],["urineNa","urine sodium"],["serumOsm","serum osmolality"]],fmt:v=>[v.concern,v.urineOsm?"urine osm "+v.urineOsm:"",v.urineNa?"urine Na "+v.urineNa:"",v.serumOsm?"serum osm "+v.serumOsm:""].filter(Boolean).join(", ")},
+ {k:"asm",l:"Seizure meds",order:24,group:"Neuro",
   re:/keppra|levetiracetam|dilantin|phenytoin|vimpat|lacosamide|depakote|valproate|\basm\b|\baed\b|seizure|epilep|\bceeg\b|\bltm\b/i,
   fields:[["goal","drug, dose + duration"],["cur","day of course / events"]],
   fmt:v=>[v.goal,v.cur].filter(Boolean).join(", ")},
- {k:"bp",l:"Cards / BP",order:60,group:"Neuro",when:r=>slotIsCranial(r)||/\bsbp\b|\bmap\b|cardene|nicardipine|labetalol|pressor|norepi|hypertens/i.test(slotText(r)),
+ {k:"bp",l:"Cards / BP",order:28,group:"Neuro",when:r=>slotIsCranial(r)||/\bsbp\b|\bmap\b|cardene|nicardipine|labetalol|pressor|norepi|hypertens/i.test(slotText(r)),
   fields:[["goal","SBP goal"],["cur","what holds it · rhythm"]],
   fmt:v=>[v.goal,v.cur].filter(Boolean).join(", ")},
  // ---- other systems ----
- {k:"imaging",l:"Imaging pending",order:65,group:"Neuro",
+ {k:"imaging",l:"Imaging pending",order:30,group:"Neuro",
   re:/\bct\b|\bcth\b|\bmri\b|\bmra\b|\bcta\b|\bctv\b|angiogram|\bangio\b|x-?ray|\bxr\b|ultrasound|\btcds?\b|shunt series|imaging|\bscan\b|upright|\bkub\b|repeat/i,
   fields:[["goal","study + when"],["cur","what it is for / last result"]],
   fmt:v=>[v.goal,v.cur].filter(Boolean).join(" — ")},
- {k:"brace",l:"Bracing",order:68,group:"Neuro",when:slotIsSpine,
+ {k:"brace",l:"Bracing",order:29,group:"Neuro",when:slotIsSpine,
   re:/\btlso\b|\baspen\b|miami ?j|\bc-?collar\b|\bcollar\b|\bhalo\b|\bbrace\b|\bcorset\b|\bjewett\b|\bcto\b|\blso\b/i,
   fields:[["goal","brace + when worn"],["cur","fitted / tolerating?"]],
   fmt:v=>[v.goal,v.cur].filter(Boolean).join(", ")},
- {k:"gi",l:"GI",order:70,group:"Systems",
+ {k:"gi",l:"GI",order:41,group:"Systems",
   re:/\bnpo\b|\bsbo\b|ileus|obstruction|diet|tube feed|\btf\b|\bpeg\b|\bng\b|dysphagia|swallow|aspirat|nausea|vomit|\bemesis\b|nutrition/i,
   fields:[["goal","GI plan — advance diet · PEG · swallow eval"],["cur","GI issues"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
  // what they are actually eating, read with the numbers
- {k:"diet",l:"Diet / feeds",order:69,group:"",
+ {k:"diet",l:"Diet / feeds",order:67,group:"",
   pick:/diet|feeds?|\bnpo\b|tube feed|\btf\b|nutrition|\bfen\b/i,
   fields:[["cur","NPO · clears · regular · TF at goal"]],
   fmt:v=>v.cur||""},
- {k:"bowel",l:"Bowel",order:75,group:"Systems",when:slotIsSpine,
+ {k:"bowel",l:"Bowel",order:42,group:"Systems",when:slotIsSpine,
   fields:[["goal","bowel regimen"],["cur","date of last BM"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
- {k:"gu",l:"GU / voiding",order:80,group:"Systems",
+ {k:"gu",l:"GU / voiding",order:43,group:"Systems",
   re:/foley|\bcic\b|void|retention|\btov\b|\bpvr\b|urolog|neurogenic bladder/i,
   fields:[["goal","Foley / voiding plan"],["cur","voiding status + PVR"]],
   fmt:v=>[v.goal,v.cur].filter(Boolean).join(", ")},
- {k:"heme",l:"Heme",order:85,group:"Systems",re:/\bheme\b|\bhb\b|hemoglobin|haemoglobin|\bplt\b|platelets?|\binr\b|coagulopathy|transfus/i,
+ {k:"heme",l:"Heme",order:45,group:"Systems",re:/\bheme\b|\bhb\b|hemoglobin|haemoglobin|\bplt\b|platelets?|\binr\b|coagulopathy|transfus/i,
   fields:[["hbGoal","Hb goal"],["hb","Hb value"],["pltGoal","Plt goal"],["plt","Plt value"],["inrGoal","INR goal"],["inr","INR value"],["note","transfusion threshold · DVT ppx"]],
   fmt:v=>{
     const parts=[["Hb",v.hbGoal,v.hb],["Plt",v.pltGoal,v.plt],["INR",v.inrGoal,v.inr]]
@@ -10848,25 +10867,25 @@ const SO_SLOTS=[
     if(v.note)parts.push(v.note);
     return parts.join("; ");
   }},
- {k:"id",l:"ID",order:90,group:"Systems",
+ {k:"id",l:"ID",order:47,group:"Systems",
   re:/fever|febrile|tmax|infect|abscess|culture|\bcx\b|\babx\b|antibiotic|vanc|ceftriax|cefepime|zosyn|ventriculit|meningit/i,
   fields:[["goal","antibiotic + day of course"],["tmax","Tmax"],["cur","cultures"]],
   fmt:v=>[v.tmax?("Tmax "+v.tmax.replace(/^tmax\s*/i,"")):"",v.cur,v.goal].filter(Boolean).join(", ")},
- {k:"resp",l:"Pulm",order:100,group:"Systems",
+ {k:"resp",l:"Pulm",order:40,group:"Systems",
   re:/intubat|extubat|\bett\b|vent\b|trach|\bpeep\b|fio2|\bsbt\b|oxygen|\bbipap\b|room air|\bra\b|\bnc\b|nasal cannula|copd|inhaler/i,
   fields:[["goal","extubation / airway plan"],["cur","pulm issues · SBT · COPD / home O2"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
  // The support itself is read out with the rest of the numbers, not with the
  // plan: "on 2L NC" belongs beside the vitals, "wean to extubate" with Pulm.
- {k:"vent",l:"Vent / O2",order:99,group:"",
+ {k:"vent",l:"Vent / O2",order:66,group:"",
   pick:/vent(?:ilator)?(?: settings)?|\bpeep\b|fio2|oxygen|nasal cannula|room air|airway/i,
   fields:[["cur","AC/VC 450x16 · PEEP 5 · FiO2 40% · 2L NC · RA"]],
   fmt:v=>v.cur||""},
- {k:"endo",l:"Endo / glucose",order:110,group:"Systems",
+ {k:"endo",l:"Endo / glucose",order:46,group:"Systems",
   re:/\bdi\b|diabetes insipidus|siadh|ddavp|cortisol|steroid|dex\b|insulin|glucose|\bissi?\b/i,
   fields:[["goal","glucose goal / steroid taper"],["cur","current coverage"]],
   fmt:v=>[v.goal,v.cur].filter(Boolean).join(", ")},
- {k:"dispo",l:"Dispo",order:120,group:"Systems",
+ {k:"dispo",l:"Dispo",order:50,group:"Systems",
   re:/dispo|discharge|rehab|\bsnf\b|placement|\bpt\/ot\b|home with|barrier/i,
   fields:[["goal","destination + criteria"],["cur","what is holding them"]],
  fmt:v=>[v.goal,v.cur].filter(Boolean).join(", ")},
@@ -10875,28 +10894,28 @@ const SO_SLOTS=[
  // editor is what puts them on the board (see SO_BOX_SLOTS).
  {k:"status",l:"POD / status",order:5,group:"",pick:/\bpod\s*\d|post-?bleed|\bpbd\b|pre-?op|post-?trauma/i,
   fields:[["cur","POD / post-bleed day / pre-op status"]],fmt:v=>v.cur||""},
- {k:"neuroplan",l:"Neuro plan",order:29,group:"Neuro",pick:/neuro ?checks?|q\d\s*h(?:r)?\s*checks?|escalation|call (?:for|me|house)/i,
+ {k:"neuroplan",l:"Neuro plan",order:20,group:"Neuro",pick:/neuro ?checks?|q\d\s*h(?:r)?\s*checks?|escalation|call (?:for|me|house)/i,
   fields:[["goal","checks + escalation trigger"],["cur","current checks / events"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(" — ")},
- {k:"steroid",l:"Steroids",order:52,group:"Neuro",pick:/dexamethasone|decadron|\bdex\b|solu-?medrol|hydrocort|prednisone|steroid/i,
+ {k:"steroid",l:"Steroids",order:25,group:"Neuro",pick:/dexamethasone|decadron|\bdex\b|solu-?medrol|hydrocort|prednisone|steroid/i,
   fields:[["goal","steroid + taper"],["cur","current dose / day of course"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
- {k:"vasospasm",l:"Vasospasm / TCD",order:56,group:"Neuro",pick:/vasospasm|\btcds?\b|velocit|nimodipine|triple-?h|angiogram/i,
+ {k:"vasospasm",l:"Vasospasm / TCD",order:26,group:"Neuro",pick:/vasospasm|\btcds?\b|velocit|nimodipine|triple-?h|angiogram/i,
   fields:[["goal","TCD / angio plan"],["cur","last velocities + exam"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
- {k:"renal",l:"Renal",order:95,group:"Systems",pick:/\bcrrt\b|dialysis|\baki\b|creatinine|nephrolog|\besrd\b/i,
+ {k:"renal",l:"Renal",order:44,group:"Systems",pick:/\bcrrt\b|dialysis|\baki\b|creatinine|nephrolog|\besrd\b/i,
   fields:[["goal","renal plan / CRRT"],["cur","Cr + trend"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
- {k:"skin",l:"Skin / wound",order:105,group:"Systems",pick:/dressing|incision|staining|\bwound\b|dehisc|erythema|suture|staple|steri-?strip|decub|pressure (?:ulcer|injury)|sacral|skin breakdown|\bprs\b|plastics/i,
+ {k:"skin",l:"Skin / wound",order:48,group:"Systems",pick:/dressing|incision|staining|\bwound\b|dehisc|erythema|suture|staple|steri-?strip|decub|pressure (?:ulcer|injury)|sacral|skin breakdown|\bprs\b|plastics/i,
   fields:[["goal","wound care / turn plan"],["cur","site + stage"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
- {k:"peds",l:"Peds / weight",order:112,group:"Systems",pick:/\bkg\b|weight-?based|peds\b|pediatric/i,
+ {k:"peds",l:"Peds / weight",order:54,group:"Systems",pick:/\bkg\b|weight-?based|peds\b|pediatric/i,
   fields:[["cur","weight (kg)"],["goal","weight-based dosing"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
- {k:"goc",l:"Goals of care",order:115,group:"Systems",pick:/goals? of care|\bdnr\b|\bdni\b|code status|comfort care|palliat|family meeting/i,
+ {k:"goc",l:"Goals of care",order:51,group:"Systems",pick:/goals? of care|\bdnr\b|\bdni\b|code status|comfort care|palliat|family meeting/i,
   fields:[["cur","code status"],["goal","family discussion / next step"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
- {k:"family",l:"Family / collateral",order:117,group:"Systems",pick:/\bfamily\b|spouse|\bwife\b|husband|mother|father|daughter|\bson\b|collateral|\bhcp\b|next of kin/i,
+ {k:"family",l:"Family / collateral",order:52,group:"Systems",pick:/\bfamily\b|spouse|\bwife\b|husband|mother|father|daughter|\bson\b|collateral|\bhcp\b|next of kin/i,
   fields:[["cur","who to call"],["goal","what they have been told"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
  // ---- the ICU parameters an NCCU sign-out reads out, in its own order ----
@@ -10906,35 +10925,35 @@ const SO_SLOTS=[
  {k:"last24",l:"Last 24 hrs",order:7,group:"",
   pick:/last 24|past 24|yesterday|24 ?h(?:rs?)?\b/i,
   fields:[["cur","events, imaging, procedures, exam change"]],fmt:v=>v.cur||""},
- {k:"vitals",l:"Vitals",order:12,group:"",
+ {k:"vitals",l:"Vitals",order:60,group:"",
   pick:/vitals?|tmax|afebrile|heart rate|\bhr\b|spo2|sats?\b/i,
   fields:[["cur","Tmax · HR · SBP · SpO2"],["goal","what to hold them at"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(" · ")},
- {k:"ios",l:"I/Os",order:27,group:"",
+ {k:"ios",l:"I/Os",order:62,group:"",
   pick:/\bi\/?os?\b|intake|\buop\b|urine output|net ?[+-]|fluid balance/i,
   fields:[["cur","in / out · UOP · net"],["goal","fluid goal"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(" · ")},
- {k:"drips",l:"Drips / rates",order:28,group:"",
+ {k:"drips",l:"Drips / rates",order:61,group:"",
   pick:/\bdrips?\b|gtt\b|nicardipine|propofol|precedex|fentanyl|levophed|norepi|hts\b|\b3%\b/i,
   fields:[["cur","drug + rate"],["goal","titrate to"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(" · ")},
- {k:"lines",l:"Lines",order:84,group:"Systems",
+ {k:"lines",l:"Lines",order:64,group:"Systems",
   pick:/\blines?\b|a-?line|arterial line|\bcvl\b|\bpiv\b|midline|\bpicc\b|foley|\bjp\b/i,
   fields:[["cur","EVD · a-line · CVL · Foley · drains"],["goal","what comes out, when"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(" · ")},
- {k:"labs",l:"Labs",order:86,group:"Systems",
+ {k:"labs",l:"Labs",order:63,group:"Systems",
   pick:/\blabs?\b|\bcbc\b|\bbmp\b|\bwbc\b|\bhgb\b|\bplt\b|\binr\b|\bcr\b\s*\d/i,
   fields:[["cur","Na · WBC · Hgb · Plt · INR"],["goal","what to recheck, when"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(" · ")},
- {k:"meds",l:"Daily meds",order:88,group:"Systems",
+ {k:"meds",l:"Daily meds",order:65,group:"Systems",
   pick:/daily meds|nimodipine|home meds|med list/i,
   fields:[["cur","the ones that matter today"],["goal","day of course / stop date"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(" · ")},
- {k:"ppx",l:"Prophylaxis",order:119,group:"Systems",
+ {k:"ppx",l:"Prophylaxis",order:49,group:"Systems",
   pick:/\bppx\b|prophylaxis|\bscds?\b|sch\b|lovenox|\bppi\b|pantoprazole|famotidine/i,
   fields:[["cur","DVT · GI · ASM · abx"],["goal","when it starts / stops"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(" · ")},
- {k:"trial",l:"Trial eligibility",order:118,group:"Systems",pick:/\btrial\b|enroll|consented? for|\breach\b|screen(?:ed|ing) for/i,
+ {k:"trial",l:"Trial eligibility",order:53,group:"Systems",pick:/\btrial\b|enroll|consented? for|\breach\b|screen(?:ed|ing) for/i,
   fields:[["goal","trial + window"],["cur","screened / consented?"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")}
 ];
@@ -11423,24 +11442,24 @@ function slotGatherChildren(list,pinned){
 }
 function slotSortedKeys(r,keys){
   const ix=slotOrderIndex(r);
-  const has=k=>ix[k]!==undefined;
+  const custom=Object.keys(ix).filter(k=>slotDef(k)).sort((a,b)=>ix[a]-ix[b]);
   const profArr=soProfileKeys(r);
-  const prof=soProfileIndex(r);
-  // A row the template does not name still has to land somewhere sensible, so
-  // it slots in after the template row it most nearly follows.
+  // The arrangement everything else is read against: the order you arranged by
+  // hand, else the template's own walk.
+  const ref=custom.length?custom:(profArr||[]);
+  const refIx={};ref.forEach((k,i)=>{refIx[k]=i});
+  // A row that arrangement does not name still has to land somewhere sensible,
+  // so it slots in after the row it most nearly follows — never at the bottom.
   const prank=k=>{
-    if(prof&&prof[k]!==undefined)return prof[k];
-    if(!profArr||!profArr.length)return null;
+    if(refIx[k]!==undefined)return refIx[k];
+    if(!ref.length)return null;
     const d=slotDef(k);if(!d)return null;
     let at=-0.5;
-    profArr.forEach((pk,i)=>{const pd=slotDef(pk);if(pd&&pd.order<=d.order)at=i+0.5});
+    ref.forEach((pk,i)=>{const pd=slotDef(pk);if(pd&&pd.order<=d.order)at=i+0.5});
     return at;
   };
   const sorted=keys.slice().sort((a,b)=>{
-    if(has(a)&&has(b))return ix[a]-ix[b];
-    if(has(a))return -1;            // anything you have placed leads
-    if(has(b))return 1;
-    const pa=prank(a),pb=prank(b);  // then the template's own order
+    const pa=prank(a),pb=prank(b);
     if(pa!==null&&pb!==null&&pa!==pb)return pa-pb;
     return slotDef(a).order-slotDef(b).order;
   });
@@ -11494,12 +11513,20 @@ function slotActiveKeys(r){
 function slotVal(r,k,f){
   if(k==="drainOutput")k="drain";
   const v=(((r&&r.slots)||{})[k]||{})[f]||"";
-  // the Rounds exam is the exam; typing here takes over
-  if(!v&&k==="exam"&&f==="cur")return String((r&&r.exam)||"").trim();
+  // the Rounds exam is the exam; typing here takes over, but only until a
+  // newer exam is written on rounds — the card always shows the latest one
+  if(k==="exam"&&f==="cur"){
+    const latest=examLatestEntry(r);
+    if(!v)return latest.text;
+    const typedAt=(((r&&r.slotAt)||{})["exam.cur"])||0;
+    return (latest.text&&latest.ts>typedAt)?latest.text:v;
+  }
   return v;
 }
 function slotIsLive(r,k,f){
-  return k==="exam"&&f==="cur"&&!(((r&&r.slots)||{}).exam||{}).cur&&!!String((r&&r.exam)||"").trim();
+  if(k!=="exam"||f!=="cur")return false;
+  const latest=examLatestText(r);
+  return !!latest&&slotVal(r,k,f)===latest;
 }
 // what this field held before today's update
 function slotPrev(r,k,f){if(k==="drainOutput")k="drain";return (((r&&r.slotPrev)||{})[k+"."+f])||""}
@@ -11814,7 +11841,12 @@ function sxAssemble(r){
     const t=sxDaytimeText(x);
     if(t)lines.push({cls:"update",label:"This afternoon",text:sxPeriod(sxClause(t))});
   });
-  const exams=sxAll(r).filter(x=>x.derived==="exam"||/^so:.*\bexam\b/i.test(x.src||"")||/^exam\b/i.test(x.t||""));
+  const examsAll=sxAll(r).filter(x=>x.derived==="exam"||/^so:.*\bexam\b/i.test(x.src||"")||/^exam\b/i.test(x.t||""));
+  // one exam is read, and it is the most recent: an older captured copy is
+  // still counted as said, so it never speaks over the exam just written on
+  // rounds — neither here nor further down the card
+  let exams=examsAll;
+  if(exams.length>1)exams=[exams.reduce((a,b)=>((b.ts||0)>=(a.ts||0)?b:a))];
   // Most sign-outs open with the exam. An NCCU one reads it where the template
   // puts it, so when the walk names the exam, the exam row speaks for it.
   const prof=soProfileKeys(r)||[];
@@ -11823,7 +11855,7 @@ function sxAssemble(r){
   // slots carry the goal → current parameters, in spoken order
   slotLines(r).forEach(l=>{if(l.k!=="exam"||examInWalk||!exams.length)lines.push({cls:"state",slotKey:l.k,label:l.label,tier:l.tier,
     text:l.body?sxPeriod(l.text):l.text,body:l.body?sxPeriod(l.body):""})});
-  sxManagementThreads(r,exams.concat(dayItems)).forEach(l=>lines.push(l));
+  sxManagementThreads(r,examsAll.concat(dayItems)).forEach(l=>lines.push(l));
   const action=sxActionLine(r);
   if(action)lines.push({cls:"loop",text:action});
   return lines;

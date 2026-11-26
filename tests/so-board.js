@@ -5,7 +5,7 @@ let nccuCompact=true;const nccuSessionViews=new Map();let patient={id:'p',nccuVi
 const findAny=()=>patient,renderNccu=()=>{};
 const slotActiveKeys=r=>r.keys||[],slotDef=k=>({fields:k==='exam'?[['cur']]:[['goal'],['out24'],['shift']]});
 const soProfileKeys=()=>null,slotAuto=()=>[],slotKeysFromBoxes=()=>[];
-${['nccuViewOf','nccuIsCompact','toggleOneNccuCompact','setNccuCompact','nccuReady','slotVisibleFields','slotDefFields','slotCustom','slotVal'].map(fn).join('\n')}
+${['nccuViewOf','nccuIsCompact','toggleOneNccuCompact','setNccuCompact','nccuReady','slotVisibleFields','slotDefFields','slotCustom','examLatestEntry','examLatestText','slotVal'].map(fn).join('\n')}
 const assert=(x,m)=>{if(!x)throw new Error(m)};
 assert(nccuIsCompact(patient),'New session did not start compact');
 toggleOneNccuCompact('p');assert(!nccuIsCompact(patient),'Card did not expand');
@@ -57,7 +57,7 @@ const evdResult=new Function(`
 const slotDef=k=>({order:{exam:10,drain:15,icp:20,drainOutput:25,na:40}[k]});
 const soProfileIndex=()=>null,soProfileKeys=()=>null;
 const slotParentOf=k=>({icp:'drain',drainOutput:'drain',na:'neuroplan'})[k]||'';
-${['slotOrderIndex','slotGatherChildren','slotSortedKeys','slotVal'].map(fn).join('\n')}
+${['slotOrderIndex','slotGatherChildren','slotSortedKeys','examLatestEntry','examLatestText','slotVal'].map(fn).join('\n')}
 const r={slotOrder:['exam','icp','drain','na'],slots:{drain:{goal:'EVD at 0',out24:'235',shift:'20'}}};
 const order=slotSortedKeys(r,['exam','icp','drain','na','drainOutput']);
 if(order.join(',')!=='exam,drain,icp,drainOutput,na')throw new Error('EVD, ICP and output order is incorrect');
@@ -78,6 +78,65 @@ const mine=slotSortedKeys({slotOrder:['bp','neuroplan','na','brace']},['neuropla
 if(mine.join(',')!=='bp,neuroplan,na,brace')throw new Error('An order arranged by hand was overridden by nesting');
 if(!slotIsHead('bp')||!slotIsHead('gi')||slotIsHead('labs'))throw new Error('Systems and report rows are not told apart');
 return 'Section nesting / hand-arranged order checks PASS';`)();report(nestResult);
+
+// The rounds card reads in a clinical order, and the exam it shows is the latest one.
+const ORDERS={};source.replace(/\{k:"(\w+)",l:"[^"]*",order:(\d+)/g,(m,k,o)=>{ORDERS[k]=+o;return m});
+const orderResult=new Function('ORDERS',`
+const slotDef=k=>ORDERS[k]!==undefined?{k:k,l:k,order:ORDERS[k]}:null;
+const soProfileKeys=()=>null,soProfileIndex=()=>null;
+const SLOT_PARENT={na:'neuroplan',diWatch:'neuroplan',sodiumStudies:'neuroplan',asm:'neuroplan',steroid:'neuroplan',ac:'neuroplan',brace:'neuroplan',vasospasm:'neuroplan',icp:'drain',drainOutput:'drain'};
+const SLOT_NEIGHBOUR=[];const SLOT_HEADS=['neuroplan','drain','bp','resp','gi','id','dispo'];
+${['slotOrderIndex','slotIsHead','slotParentOf','slotGatherChildren','slotSortedKeys','examLatestEntry','examLatestText','slotVal','slotIsLive'].map(fn).join('\n')}
+const keys=['exam','bp','ios','labs','imaging','asm','ac','steroid','id','na','icp','dispo','drain','drainOutput','neuroplan','vitals','resp','gi'];
+const got=slotSortedKeys({},keys.slice());
+const at=k=>got.indexOf(k);
+if(got[0]!=='exam')throw new Error('The exam does not lead the card');
+if(got.slice(1,4).join(',')!=='drain,icp,drainOutput')throw new Error('The drains do not follow the exam');
+if(at('neuroplan')!==4)throw new Error('The plan does not open with neuro');
+['na','asm','steroid','ac','bp','imaging'].forEach((k,i,a)=>{if(i&&at(k)<at(a[i-1]))throw new Error('The neuro block is out of order at '+k)});
+if(at('resp')<at('imaging')||at('gi')<at('resp')||at('id')<at('gi'))throw new Error('The other systems do not follow the neuro block');
+['vitals','ios','labs'].forEach(k=>{if(at(k)<at('dispo'))throw new Error(k+' was read inside the plan')});
+// a hand-arranged order stands, and a row it does not name lands in place
+const mine={slotOrder:['exam','bp','drain','neuroplan','dispo']};
+const got2=slotSortedKeys(mine,['exam','bp','drain','neuroplan','dispo','na','icp','labs']);
+if(got2.indexOf('bp')>got2.indexOf('drain')||got2.indexOf('drain')>got2.indexOf('neuroplan'))throw new Error('A hand-arranged order was overridden');
+if(got2.indexOf('icp')!==got2.indexOf('drain')+1)throw new Error('ICP did not land under the drain');
+if(got2.indexOf('na')<got2.indexOf('neuroplan')||got2.indexOf('na')>got2.indexOf('dispo'))throw new Error('Sodium did not land in the neuro block');
+if(got2.indexOf('labs')!==got2.length-1)throw new Error('Labs did not land with the numbers');
+// the exam box always pulls the most recent exam
+const fresh={exam:'NEW exam',examAt:5000,slots:{exam:{cur:'OLD typed exam'}},slotAt:{'exam.cur':1000}};
+if(slotVal(fresh,'exam','cur')!=='NEW exam')throw new Error('An older typed copy beat the newer rounds exam');
+if(!slotIsLive(fresh,'exam','cur'))throw new Error('The newer rounds exam was not marked live');
+const typed={exam:'old rounds exam',examAt:1000,slots:{exam:{cur:'typed later'}},slotAt:{'exam.cur':9000}};
+if(slotVal(typed,'exam','cur')!=='typed later')throw new Error('A later board edit was thrown away');
+const trend={exam:'rounds exam',examAt:1000,examHist:[{ts:9000,text:'latest trend exam'}]};
+if(examLatestText(trend)!=='latest trend exam'||slotVal(trend,'exam','cur')!=='latest trend exam')throw new Error('The card did not pull the newest exam');
+return 'Card order / latest exam checks PASS';`)(ORDERS);report(orderResult);
+
+// Pulling a drain is its own short workflow.
+const procChunk=(source.match(/PROC:\[\["staff"[\s\S]*?\]\],/)||[''])[0];
+const PROC_WF=[];procChunk.replace(/\["(\w+)","([^"]*)"\]/g,(m,k,l)=>{PROC_WF.push([k,l]);return m});
+const wfResult=new Function('PROC_WF',`
+const TYPES={PROC:{},PCON:{},CONSULT:{}},TYPE_WF={PROC:PROC_WF};
+const needsDVTHold=()=>true;
+${['isDrainPull','noConsentProc','isDressingRemoval','workflowSet','visibleWorkflowSet','workflowComplete'].map(fn).join('\n')}
+if(PROC_WF.length!==9)throw new Error('The procedure workflow was not read from the app');
+const want='Hold DVT ppx,Order meds,Do proc,Procedure note,Update handoff,Add to proc list + log';
+['drain pull','pull EVD','d/c lumbar drain','remove JP','hemovac removal'].forEach(prob=>{
+  const c={id:'p',type:'PROC',prob:prob,steps:[],tasks:[],wf:{}};
+  if(!isDrainPull(c))throw new Error('Not read as a drain pull: '+prob);
+  const got=visibleWorkflowSet(c).map(x=>x[1]).join(',');
+  if(got!==want)throw new Error('Drain pull workflow is wrong for '+prob+': '+got);
+});
+const dp={id:'p',type:'PROC',prob:'drain pull',steps:[],tasks:[],wf:{}};
+visibleWorkflowSet(dp).forEach(([k])=>{dp.wf[k]=true});
+if(!workflowComplete(dp))throw new Error('A drain pull cannot be finished');
+const evd={id:'p2',type:'PROC',prob:'place EVD',steps:[],tasks:[],wf:{}};
+const full=visibleWorkflowSet(evd).map(x=>x[1]).join(',');
+if(['Tell nursing','Consent','Gather supplies'].some(x=>full.indexOf(x)<0))throw new Error('Placing an EVD lost its workflow: '+full);
+const dress={id:'p3',type:'PROC',prob:'remove dssg',steps:[],tasks:[],wf:{}};
+if(visibleWorkflowSet(dress).map(x=>x[0]).join(',')!=='supplies,doproc,handoff')throw new Error('Dressing removal changed');
+return 'Drain pull workflow checks PASS';`)(PROC_WF);report(wfResult);
 
 const shortResult=new Function(`
 const SO_PROFILES={},SO_PROFILE_ONLY={nccushort:true},SO_TMPLS={nccushort:{name:'Short NCCU',fields:[]}};
