@@ -8,7 +8,7 @@ function extract(name) {
   if(firstLine.trim().endsWith('}'))return firstLine;
   return appSource.slice(start,appSource.indexOf('\n}',start)+2);
 }
-const names=['savedContentFingerprint','save','compactBoardForStartup','renderReadOnly','normalizeDeletionStamps','parseSyncDocument','mergeState','mergeWorkRecord','removePatientWork','workRemoved','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','chartNextDueMin','applyChartSeenSnooze','toggleAutoTimers','attachBoardTodo','boardVisible','spineMotorParts','examOptionKey','reconcileTaskList','examReplaceFinding','examIntactText','examStructFromText','examGivenFields','examVisibleFields','examDefaultFields','examAllFieldKeys','examFieldKeysForMode','examMotorKeys','examRecord','roundExamIntact','roundExamSave','renderExamCards','roundExamBuilderHtml','examPickHtml','examFieldWrap','examInputHtml','examSpineMotorHtml','examGradeHtml','spineExamWarningHtml','examCarryoverText','examPupilParts','examPupilHtml','isDressingRemoval','workflowSet','normalizeDressingChecklist','setChartAutoTimers','soExamFirst','autoTimersDisabled','roundAutoTimersOff','setRoundAutoTimers','handoffNotesRecord','handoffNotesKey','handoffNotesSave'];
+const names=['savedContentFingerprint','save','compactBoardForStartup','renderReadOnly','normalizeDeletionStamps','parseSyncDocument','mergeState','mergeWorkRecord','removePatientWork','workRemoved','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','chartNextDueMin','applyChartSeenSnooze','toggleAutoTimers','attachBoardTodo','boardVisible','spineMotorParts','examOptionKey','reconcileTaskList','examReplaceFinding','examIntactText','examStructFromText','examGivenFields','examVisibleFields','examDefaultFields','examAllFieldKeys','examFieldKeysForMode','examMotorKeys','examRecord','examTextKey','examHistRecord','roundExamIntact','roundExamSave','renderExamCards','roundExamBuilderHtml','examPickHtml','examFieldWrap','examInputHtml','examSpineMotorHtml','examGradeHtml','spineExamWarningHtml','examCarryoverText','examPupilParts','examPupilHtml','isDressingRemoval','workflowSet','normalizeDressingChecklist','setChartAutoTimers','soExamFirst','autoTimersDisabled','roundAutoTimersOff','setRoundAutoTimers','handoffNotesRecord','handoffNotesKey','handoffNotesSave'];
 const optionConstants=(appSource.match(/const EX_[A-Z_]+_OPTS=[^\n]+/g)||[]).join("\n")+"\n"+(appSource.match(/const EX_GRADES=[^\n]+/)||[""])[0];
 const setup=`
 ${optionConstants}
@@ -50,6 +50,22 @@ field=mergeFields({updatedAt:900,note:'',fAt:{note:900}},{updatedAt:800,note:'ol
 assert(field.note==='','Older device refilled a cleared field');
 field=mergeFields({updatedAt:100,note:'old',fAt:{note:100}},{updatedAt:900,note:'',fAt:{note:900}});
 assert(field.note==='','Newer cleared field did not propagate');
+// A record-level updatedAt is not a stamp on a field: a device that touched the
+// card after my edit, without editing this field, must not bring its copy back.
+field=mergeFields({updatedAt:100,note:'typed just now',fAt:{note:900}},{updatedAt:1000,note:'their stale copy'});
+assert(field.note==='typed just now','An unstamped stale field overwrote a stamped edit');
+let slotM=mergeFields({updatedAt:100,slots:{na:{goal:'EuNa'}},slotAt:{'na.goal':900}},{updatedAt:1000,slots:{na:{goal:'stale'}}});
+assert(slotM.slots.na.goal==='EuNa','An unstamped stale box overwrote a stamped box');
+slotM=mergeFields({updatedAt:100,slots:{na:{goal:'EuNa'}},slotAt:{'na.goal':900}},{updatedAt:1000,slots:{na:{goal:'really newer'}},slotAt:{'na.goal':950}});
+assert(slotM.slots.na.goal==='really newer','A genuinely newer box edit was ignored');
+slotM=mergeFields({updatedAt:100,slots:{},slotAt:{}},{updatedAt:90,slots:{bp:{goal:'SBP<160'}}});
+assert(slotM.slots.bp&&slotM.slots.bp.goal==='SBP<160','A box only the other side has did not arrive');
+let soM=mergeFields({updatedAt:100,so:{'Neuro plan':'q1h checks'},soAt:{'Neuro plan':900}},{updatedAt:1000,so:{'Neuro plan':'stale'}});
+assert(soM.so['Neuro plan']==='q1h checks','An unstamped stale template field overwrote a stamped one');
+soM=mergeFields({updatedAt:100,so:{'Neuro plan':'q1h checks'},soAt:{'Neuro plan':900}},{updatedAt:1000,so:{'Neuro plan':'newer'},soAt:{'Neuro plan':950}});
+assert(soM.so['Neuro plan']==='newer','A genuinely newer template edit was ignored');
+let legacyPair=mergeFields({updatedAt:100,note:'mine',slots:{na:{goal:'mine'}}},{updatedAt:900,note:'theirs',slots:{na:{goal:'theirs'}}});
+assert(legacyPair.note==='theirs'&&legacyPair.slots.na.goal==='theirs','Records with no stamps stopped merging on record time');
 const now=Date.now();
 const remote={tombFormat:2,consults:[{id:'p',updatedAt:now,note:'desktop new'}],rounds:[],tomb:{}};
 const local={tombFormat:2,consults:[{id:'p',updatedAt:now-100,note:'iOS old'}],rounds:[],tomb:{}};
@@ -95,6 +111,18 @@ const consult={id:'consult',type:'CONSULT',exam:sample,examMode:'basic'};S.consu
 roundExamIntact(consult.id);
 assert(consult.exam==='AOx3\\nPERRL\\nEOMI\\nBUE 5/5\\nBLE 5/5','Consult intact shortcut');
 assert(consult.examHist.some(h=>h.text===sample),'Intact shortcut lost previous exam');
+// An unchanged exam only re-times the newest trend entry.
+const trend={id:'trend',examHist:[]};
+assert(examHistRecord(trend,'AOx3  PERRL',1000)===true,'First exam was not logged');
+assert(examHistRecord(trend,'AOx3 PERRL',2000)===false,'Identical exam added a second entry');
+assert(trend.examHist.length===1&&trend.examHist[0].ts===2000,'Identical exam did not re-time the entry');
+assert(examHistRecord(trend,'AOx3 PERRL',1500)===false||trend.examHist[0].ts===2000,'Older reading moved the time backwards');
+assert(examHistRecord(trend,'Drowsy',3000)===true,'Changed exam was not logged');
+assert(trend.examHist.length===2&&trend.examHist[1].text==='Drowsy','Changed exam replaced instead of appending');
+assert(examHistRecord(trend,'AOx3 PERRL',4000)===true,'Exam that changed back was not logged again');
+assert(examHistRecord(trend,'',5000)===false&&trend.examHist.length===3,'Blank exam was logged');
+examHistRecord(trend,'Follows commands',6000);
+assert(trend.examHist.length===3&&trend.examHist[0].text==='Drowsy','Trend did not stay at the last three');
 assert(examGivenFields(examStructFromText(consult.exam)).includes('eomi'),'EOMI did not populate dropdown');
 const spineIntact=examIntactText('spine','unilateral').split('\\n');
 assert(spineIntact[0]==='Delt/Bi/Tri/WE/FF/FA'&&spineIntact[3]==='IP/Quad/AT/EHL/Gastroc','Intact spine muscle headers');

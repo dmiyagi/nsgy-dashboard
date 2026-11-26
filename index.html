@@ -992,7 +992,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.289 · 2026-11-13</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.291 · 2026-11-25</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -3685,6 +3685,23 @@ function migrate(d){
     d.slotVentDietSplit=true;
     (d.rounds||[]).concat(d.consults||[],d.formerWounds||[]).forEach(splitVentDiet);
   }
+  if(!d.examHistDedupe){
+    d.examHistDedupe=true;
+    // collapse exams that were logged twice unchanged, keeping the latest reading time
+    (d.rounds||[]).concat(d.consults||[],d.formerWounds||[]).forEach(r=>{
+      if(!r||!Array.isArray(r.examHist))return;
+      const out=[];
+      r.examHist.forEach(h=>{
+        if(!h||!String(h.text||"").trim())return;
+        const prev=out[out.length-1];
+        if(prev&&examTextKey(prev.text)===examTextKey(h.text)){
+          if((h.ts||0)>(prev.ts||0))prev.ts=h.ts;
+          prev.text=h.text;
+        }else out.push(h);
+      });
+      r.examHist=out.slice(-3);
+    });
+  }
   slotCustomScan(d);                 // patient-named rows have to exist before anything renders
   d.round24=!!d.round24;
   d.round24At=d.round24At||0;
@@ -5906,7 +5923,7 @@ const ROUND_BED_RE="(?:ED|BB|NCCU|NCC|PICU|SICU|TICU|MICU|CTIC|RICU|COOP|HCH|WIM
 // ...and plenty of clinical shorthand looks like a room without being one:
 // POD2, PEEP 5, FiO2 82, GCS 8, SBP 160, G3, HH2, L4. A token whose letters are
 // one of these is never read as a bed.
-const NOT_A_ROOM_RE=/^(?:pod|pbd|ptd|pos|hd|gcs|ich|ivh|sah|sdh|edh|tbi|dai|icp|cpp|sbp|dbp|map|hr|rr|spo|fio|peep|psv|simv|cpap|bipap|ps|pc|ac|vc|tv|q|x|d|c|t|l|s|g|hh|hunt|fisher|mfisher|asa|na|k|mg|mcg|ml|cc|kg|cm|mm|hgb|hct|wbc|plt|inr|cr|bun|evd|ett|og|ng|jp|piv|cvl|picc|tmax|wk|wks|yo|yof|yom|po|iv|bid|tid|qid|prn|covid|keppra|dex|on|in|of|to|by|is|as|no|or|up|bm|bp|day|days|age|goal|last|max|min|rate|dose|sat|sats|temp|vent|net|out|uop|cvp|abg|ph|co2|o2|pt|ot|pr|post|pre)$/i;
+const NOT_A_ROOM_RE=/^(?:pod|pbd|ptd|pos|hd|gcs|ich|ivh|sah|sdh|edh|tbi|dai|icp|cpp|sbp|dbp|map|hr|rr|spo|fio|peep|psv|simv|cpap|bipap|ps|pc|ac|vc|tv|q|x|g|hh|hunt|fisher|mfisher|asa|na|k|mg|mcg|ml|cc|kg|cm|mm|hgb|hct|wbc|plt|inr|cr|bun|evd|ett|og|ng|jp|piv|cvl|picc|tmax|wk|wks|yo|yof|yom|po|iv|bid|tid|qid|prn|covid|keppra|dex|on|in|of|to|by|is|as|no|or|up|bm|bp|day|days|age|goal|last|max|min|rate|dose|sat|sats|temp|vent|net|out|uop|cvp|abg|ph|co2|o2|pt|ot|pr|post|pre)$/i;
 function roomTokenOk(tok){
   const alpha=String(tok||"").match(/^[A-Za-z]+/);
   return !(alpha&&NOT_A_ROOM_RE.test(alpha[0]));
@@ -5914,16 +5931,20 @@ function roomTokenOk(tok){
 // the same shorthand must not be read as the patient either
 function nameTokenOk(tok){
   const t=String(tok||"").trim();
-  return !!t&&!NOT_A_ROOM_RE.test(t)&&!/^(?:nc|ra|gtt|hs|sq|im|ett|tf|npo|cpp|abx|cx|gcs|hob|map)$/i.test(t);
+  return !!t&&!NOT_A_ROOM_RE.test(t)&&!/^(?:nc|ra|gtt|hs|sq|im|ett|tf|npo|cpp|abx|cx|gcs|hob|map|fx|dx|hx|sx|rx|tx|fu|pod|pbd|eta|prn)$/i.test(t);
 }
+// C5, T6, L2 and S1 are room numbers on some floors and spine levels in a
+// problem line. What follows the token decides which: a 3-letter name after it
+// is a patient in that room, a level range or spine word is a level.
 function spineLevelToken(raw,token,end){
   const s=String(raw||""),t=String(token||"").toUpperCase().replace(/\s+/g,"");
-  if(!/^C\d+$/.test(t))return false;
+  if(/^[CTLS]\d{1,2}-[CTLS]?\d{1,2}$/.test(t))return true;      // C5-6, L4-5, T10-11
+  if(!/^[CTLS]\d{1,2}$/.test(t))return false;
   const tail=s.slice(end,end+36);
   if(/^\s*(?:[-–—:;,]?\s*)[A-Za-z]{3}(?![A-Za-z])/.test(tail))return false;
   if(/^\s*[,/]\s*\d/.test(tail))return true;
-  if(/^\s*(?:-|to|through|and)\s*C?\d/i.test(tail))return true;
-  return /^\s*(?:fx|fracture|stenosis|disc|herniation|radiculopathy|myelopathy|cord|injury|laminectomy|lami)\b/i.test(tail);
+  if(/^\s*(?:-|to|through|and)\s*[CTLS]?\d/i.test(tail))return true;
+  return /^\s*(?:fx|fracture|stenosis|disc|discectomy|herniation|radiculopath|myelopath|cord|injury|laminectomy|lami|fusion|acdf|tlif|plif|corpectomy|instrumentation|screws?|level)\b/i.test(tail);
 }
 function firstRoomToken(raw){
   const s=String(raw||""),re=new RegExp("\\b("+ROUND_BED_RE+")\\b","ig");
@@ -6704,8 +6725,7 @@ function roundExamIntact(id){
   const r=examRecord(id);if(!r)return;
   const mode=r.examMode||"basic",limbs=r.examLimbs||((mode==="spine"||mode==="four")?"unilateral":"bilateral");
   const el=document.getElementById("rexam_"+id),previous=el?el.value.trim():r.exam||"";
-  r.examHist=r.examHist||[];
-  if(previous&&previous.toLowerCase()!=="intact"&&!r.examHist.some(h=>h.text===previous))r.examHist.push({ts:Date.now(),text:previous});
+  if(previous&&previous.toLowerCase()!=="intact")examHistRecord(r,previous);
   const text=examIntactText(mode,limbs);
   r.examFields=examGivenFields(examStructFromText(text));r.examFieldsCustom=true;r.examFieldLayout="given";
   roundExamSave(id,{value:text},true);
@@ -7230,12 +7250,27 @@ function roundPrevExamText(r){
   const h=(r.examHist||[]).slice().reverse().find(x=>x&&x.text);
   return h?h.text:(r.prevExam||"");
 }
+function examTextKey(t){return String(t||"").replace(/\s+/g," ").trim().toLowerCase()}
+// One exam per change: an identical re-read only re-times the entry it matches.
+function examHistRecord(r,text,ts){
+  if(!r)return false;
+  const v=String(text||"").trim();
+  r.examHist=Array.isArray(r.examHist)?r.examHist:[];
+  if(!v)return false;
+  const now=ts||Date.now(),last=r.examHist[r.examHist.length-1];
+  if(last&&examTextKey(last.text)===examTextKey(v)){
+    if(now>(last.ts||0))last.ts=now;
+    last.text=v;
+    return false;
+  }
+  r.examHist.push({ts:now,text:v});
+  r.examHist=r.examHist.slice(-3);
+  return true;
+}
 function roundPrevExamSave(id,el){
   const r=examRecord(id);if(!r)return;
   r.prevExam=el.value.trim();
-  r.examHist=r.examHist||[];
-  if(r.prevExam&&!r.examHist.some(x=>x&&x.text===r.prevExam))r.examHist.push({ts:Date.now(),text:r.prevExam});
-  r.examHist=r.examHist.slice(-3);
+  examHistRecord(r,r.prevExam);
   r.updatedAt=Date.now();save();
 }
 const examHistOpen={};
@@ -7451,14 +7486,9 @@ function roundExamSave(id,el,explicit){
   if(/^intact$/i.test(v)){roundExamIntact(id);return}
   if(!explicit&&!editedExamInputs.has(id)&&r.exam===v)return;
   editedExamInputs.delete(id);
-  const beforeHist=(r.examHist||[]).length;
-  r.examHist=r.examHist||[];
+  let added=false;
   if(v){
-    const last=r.examHist[r.examHist.length-1];
-    if(!last||String(last.text||"").trim()!==v){
-      r.examHist.push({ts:Date.now(),text:v});
-      r.examHist=r.examHist.slice(-3);
-    }
+    added=examHistRecord(r,v);
     r.exam=v;r.examAt=sxNow();stampF(r,"exam");
     r.prevExam=v;stampF(r,"prevExam");
   }else{
@@ -7466,7 +7496,7 @@ function roundExamSave(id,el,explicit){
   }
   // saving is not a request to open the field builder — the Fields button is
   r.updatedAt=Date.now();renderExamCards(id);save();
-  if(explicit)showToast((r.examHist||[]).length>beforeHist?"Exam saved to trend":"Exam saved");
+  if(explicit)showToast(added?"Exam saved to trend":v?"Same exam — time updated":"Exam saved");
 }
 function roundExamPreset(id,kind){
   roundExamUseBase(id,kind==="spine"?"spine":kind==="intubated"?"intubated":kind==="pediatric"?"pediatric":"basic");
@@ -13860,7 +13890,11 @@ function mergeFields(primary,secondary){
     // "primary deliberately emptied it just now" is not, so an explicit stamp
     // on an empty field still has to win on time.
     const pStamped=!!(primary.fAt&&primary.fAt[k]!==undefined);
-    if((!pHas&&!pStamped)||ss>ps){
+    // The other side's record-level updatedAt is not a stamp on THIS field.
+    // Without it, a device that touched the card after my edit — but never
+    // edited this field — brought its own stale copy back over mine.
+    const sStamped=!!(secondary.fAt&&secondary.fAt[k]!==undefined)||(k==="exam"&&!!secondary.examAt);
+    if((!pHas&&!pStamped)||(ss>ps&&(sStamped||!pStamped))){
       primary[k]=secondary[k];
       const st=(secondary.fAt&&secondary.fAt[k])||ss;
       if(st){primary.fAt=primary.fAt||{};primary.fAt[k]=st}
@@ -13879,10 +13913,12 @@ function mergeFields(primary,secondary){
         if(val===undefined||val===null||val==="")return;
         const key=k+"."+f;
         const pStamp=ownSlotAt[key];
+        const sStamp=(secondary.slotAt||{})[key];
         const ps=pStamp||primary.updatedAt||0;
-        const ss=(secondary.slotAt&&secondary.slotAt[key])||secondary.updatedAt||0;
+        const ss=sStamp||secondary.updatedAt||0;
         const pHas=primary.slots[k][f]!==undefined&&primary.slots[k][f]!==null&&primary.slots[k][f]!=="";
-        if((!pHas&&!pStamp)||ss>ps){
+        // a box I stamped is only given up to a box the other side stamped later
+        if((!pHas&&!pStamp)||(ss>ps&&(sStamp||!pStamp))){
           primary.slots[k][f]=val;
           if(ss){primary.slotAt=primary.slotAt||{};primary.slotAt[key]=ss}
         }
@@ -13896,9 +13932,10 @@ function mergeFields(primary,secondary){
     Object.keys(secondary.so).forEach(k=>{
       const sv=secondary.so[k];
       if(sv===undefined)return;
-      const ps=(primary.soAt&&primary.soAt[k])||primary.updatedAt||0;
-      const ss=(secondary.soAt&&secondary.soAt[k])||secondary.updatedAt||0;
-      if(ss>ps||(primary.so[k]===undefined&&ss===ps)){
+      const pStamp=(primary.soAt||{})[k],sStamp=(secondary.soAt||{})[k];
+      const ps=pStamp||primary.updatedAt||0;
+      const ss=sStamp||secondary.updatedAt||0;
+      if((ss>ps&&(sStamp||!pStamp))||(primary.so[k]===undefined&&ss===ps)){
         primary.so[k]=sv;
         if(ss){primary.soAt=primary.soAt||{};primary.soAt[k]=ss}
       }
