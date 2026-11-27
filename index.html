@@ -992,7 +992,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.293 · 2026-11-25</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.294 · 2026-11-26</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1852,6 +1852,7 @@ Lap approach to abdomen: look up SICU/TICU/Vascular/GS attending on call that da
       <input type="password" id="ghtok" placeholder="ghp_…" autocomplete="off">
       <div style="font-size:11.5px;color:var(--mut);margin-top:5px">Create at github.com → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token → check only <b>gist</b>.</div>
     </div>
+    <div id="syncbackups"></div>
     <div class="sheetbtns">
       <button class="btn sec" onclick="hideSync()">Close</button>
       <button class="btn sec" onclick="disconnectSync()">Disconnect</button>
@@ -13654,7 +13655,7 @@ function renderCapture(){
 }
 // ---------- sync engine (private GitHub Gist) ----------
 const SYNC_FILE="nsgy-triage-sync.json";
-const TK="nsgy_gh_token",GK="nsgy_gh_gist",SK_DIRTY="nsgy_sync_dirty_at",SK_RETRY="nsgy_sync_retry_at",SK_LAST="nsgy_sync_last_ok";
+const TK="nsgy_gh_token",GK="nsgy_gh_gist",SK_DIRTY="nsgy_sync_dirty_at",SK_RETRY="nsgy_sync_retry_at",SK_LAST="nsgy_sync_last_ok",SK_SYNCED="nsgy_sync_state_sig",SK_PREV="nsgy_state_before_sync";
 let pushT=null,retryT=null,syncing=false,syncAgain=false,syncFail=0,syncBlocked="",syncStartedAt=0,syncRunSeq=0;
 const MIN_SYNC_GAP=4000;      // never hit the API faster than this
 let lastSyncAt=0,rateRemaining=null;
@@ -13680,9 +13681,43 @@ function setDot(){
   const t=syncBlocked||SYNC_DOT_TITLE[st];
   d.title=t;d.setAttribute("aria-label","Sync status: "+t);
 }
-function markSyncDirty(){const cfg=syncCfg();if(cfg.token)localStorage.setItem(SK_DIRTY,String(Date.now()))}
+// An edit counts as unsynced work whether or not sync is set up on this
+// device: notes typed before a token is pasted must still be pushed, never
+// thrown away by the first pull.
+function markSyncDirty(){try{localStorage.setItem(SK_DIRTY,String(Date.now()))}catch(e){}}
 function clearSyncDirty(){localStorage.removeItem(SK_DIRTY);localStorage.removeItem(SK_RETRY)}
 function hasSyncDirty(){return !!localStorage.getItem(SK_DIRTY)}
+// A flag can go missing — cleared storage, a crash, an edit made while sync
+// was disconnected. What is actually on this device cannot, so the signature
+// of the last state we know GitHub has is the real answer.
+function stateSig(state){
+  const s=savedContentFingerprint(state||S);
+  let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;
+  return s.length+":"+h.toString(36);
+}
+function markSynced(){try{localStorage.setItem(SK_SYNCED,stateSig(S))}catch(e){}}
+function localChangesPending(){
+  if(hasSyncDirty())return true;
+  let sig="";try{sig=localStorage.getItem(SK_SYNCED)||""}catch(e){}
+  if(!sig)return true;                      // never recorded — assume there is work here
+  try{return sig!==stateSig(S)}catch(e){return true}
+}
+// Keep the last couple of states this device held before a sync was applied,
+// so a merge that goes wrong is one tap away from being undone.
+function snapshotBeforeSync(){
+  try{
+    const cur=localStorage.getItem(LS);if(!cur)return;
+    let prev=[];try{prev=JSON.parse(localStorage.getItem(SK_PREV)||"[]")||[]}catch(e){prev=[]}
+    if(prev[0]&&prev[0].j===cur)return;
+    prev.unshift({at:Date.now(),j:cur});
+    while(prev.length>2)prev.pop();
+    try{localStorage.setItem(SK_PREV,JSON.stringify(prev))}
+    catch(e){try{localStorage.setItem(SK_PREV,JSON.stringify(prev.slice(0,1)))}catch(e2){}}
+  }catch(e){}
+}
+function syncBackups(){
+  try{return JSON.parse(localStorage.getItem(SK_PREV)||"[]")||[]}catch(e){return []}
+}
 function syncFetchTimeout(auto){return auto?18000:35000}
 function syncFetchOpts(opts,auto){
   opts=Object.assign({},opts||{});
@@ -13926,7 +13961,10 @@ function mergeFields(primary,secondary){
     // Without it, a device that touched the card after my edit — but never
     // edited this field — brought its own stale copy back over mine.
     const sStamped=!!(secondary.fAt&&secondary.fAt[k]!==undefined)||(k==="exam"&&!!secondary.examAt);
-    if((!pHas&&!pStamped)||(ss>ps&&(sStamped||!pStamped))){
+    // A field someone actually edited always beats one nobody did. Whichever
+    // record happens to be merged first must not decide this: without that,
+    // the device that merely opened the card last won every field on it.
+    if((!pHas&&!pStamped)||(sStamped&&!pStamped)||(ss>ps&&sStamped===pStamped)){
       primary[k]=secondary[k];
       const st=(secondary.fAt&&secondary.fAt[k])||ss;
       if(st){primary.fAt=primary.fAt||{};primary.fAt[k]=st}
@@ -13949,8 +13987,9 @@ function mergeFields(primary,secondary){
         const ps=pStamp||primary.updatedAt||0;
         const ss=sStamp||secondary.updatedAt||0;
         const pHas=primary.slots[k][f]!==undefined&&primary.slots[k][f]!==null&&primary.slots[k][f]!=="";
-        // a box I stamped is only given up to a box the other side stamped later
-        if((!pHas&&!pStamp)||(ss>ps&&(sStamp||!pStamp))){
+        // a box someone filled beats one nobody touched, whichever side we
+        // happen to be merging from
+        if((!pHas&&!pStamp)||(!!sStamp&&!pStamp)||(ss>ps&&!!sStamp===!!pStamp)){
           primary.slots[k][f]=val;
           if(ss){primary.slotAt=primary.slotAt||{};primary.slotAt[key]=ss}
         }
@@ -13967,7 +14006,7 @@ function mergeFields(primary,secondary){
       const pStamp=(primary.soAt||{})[k],sStamp=(secondary.soAt||{})[k];
       const ps=pStamp||primary.updatedAt||0;
       const ss=sStamp||secondary.updatedAt||0;
-      if((ss>ps&&(sStamp||!pStamp))||(primary.so[k]===undefined&&ss===ps)){
+      if((!!sStamp&&!pStamp)||(ss>ps&&!!sStamp===!!pStamp)||(primary.so[k]===undefined&&ss===ps)){
         primary.so[k]=sv;
         if(ss){primary.soAt=primary.soAt||{};primary.soAt[k]=ss}
       }
@@ -14144,11 +14183,17 @@ async function doSync(auto){
       gistCache=remote;
     }
     if(autosaveT)flushAutosave();
-    const localHadChanges=hasSyncDirty();
-    // A clean device opening the app pulls the saved remote state, never pushes
-    // its stale cache. Offline edits still merge by their original edit stamps.
+    snapshotBeforeSync();
+    // Is there work here GitHub has not got? Asked of the content itself, so a
+    // missing flag cannot answer "no" for a day's worth of notes.
+    const localHadChanges=localChangesPending();
+    // What is on this device is never thrown away to take the remote copy:
+    // the two are merged, field by field, by when each one was actually
+    // edited. A stale cache loses every field on its own merits and a card
+    // deleted elsewhere stays deleted through its tombstone — but a note
+    // typed here that GitHub has never seen always survives.
     const remoteSnapshot=JSON.parse(JSON.stringify(remote));
-    const merged=mergeState(localHadChanges?S:{},remoteSnapshot);
+    const merged=mergeState(S,remoteSnapshot);
     preserveLocalCardView(S,merged);
     slotCustomScan(merged);                 // rows another device named arrive with it
     S.consults=merged.consults;S.rounds=merged.rounds;S.formerWounds=merged.formerWounds;S.tomb=merged.tomb;S.day=merged.day;S.roundCycleAt=merged.roundCycleAt;S.round24=merged.round24;S.round24At=merged.round24At;S.roundGroupFloor=merged.roundGroupFloor;S.roundGroupFloorAt=merged.roundGroupFloorAt;S.boardAutoTimersOff=merged.boardAutoTimersOff;S.boardAutoTimersAt=merged.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
@@ -14171,7 +14216,7 @@ async function doSync(auto){
     try{renderAllSafe()}finally{syncApplying=false}
     startupCompactBoard=false;
     lastSaved=JSON.stringify(S);localStorage.setItem(LS,lastSaved);
-    if((localStorage.getItem(SK_DIRTY)||"")===dirtyAtStart)clearSyncDirty();
+    if((localStorage.getItem(SK_DIRTY)||"")===dirtyAtStart){clearSyncDirty();markSynced()}
     setDot();
     const ss=document.getElementById("syncstat");if(ss)ss.innerHTML="Last sync OK — gist <b>"+cfg.gist.slice(0,8)+"…</b> at "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
   }catch(e){
@@ -14211,9 +14256,42 @@ function openSync(){
     :"Not connected. Paste your token below, then Connect.";
   const cb=document.getElementById("syncConnectBtn");
   if(cb)cb.textContent=cfg.token&&cfg.gist?"Re-scan & repair":"Connect";
+  renderSyncBackups();
   document.getElementById("ovSync").classList.add("show");
 }
 function hideSync(){document.getElementById("ovSync").classList.remove("show")}
+function cardCountOf(d){return ((d&&d.consults)||[]).length+((d&&d.rounds)||[]).length+((d&&d.formerWounds)||[]).length}
+function renderSyncBackups(){
+  const box=document.getElementById("syncbackups");if(!box)return;
+  const list=syncBackups();
+  if(!list.length){box.innerHTML="";return}
+  box.innerHTML='<div class="fld"><label>Before the last sync, on this device</label>'+
+    '<div style="font-size:12px;color:var(--mut);margin-bottom:6px">Kept here in case a sync ever takes something away. Restoring merges that copy back in — nothing newer is lost.</div>'+
+    list.map((b,i)=>{
+      let n=0;try{n=cardCountOf(JSON.parse(b.j))}catch(e){}
+      return '<div class="qbtns"><button type="button" onclick="restoreSyncBackup('+i+')">↺ Restore '+
+        esc(new Date(b.at).toLocaleString([],{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}))+
+        " · "+n+' cards</button></div>';
+    }).join("")+'</div>';
+}
+function restoreSyncBackup(i){
+  const b=syncBackups()[i];if(!b)return;
+  let d=null;try{d=JSON.parse(b.j)}catch(e){}
+  if(!d||!d.consults){showToast("That copy could not be read");return}
+  const before=JSON.stringify(S);
+  if(!confirm("Merge the copy from "+new Date(b.at).toLocaleString()+" ("+cardCountOf(d)+" cards) back in? Nothing newer on this device is lost."))return;
+  const merged=mergeState(migrate(d),JSON.parse(before));
+  preserveLocalCardView(S,merged);
+  slotCustomScan(merged);
+  S.consults=merged.consults;S.rounds=merged.rounds;S.formerWounds=merged.formerWounds;S.tomb=merged.tomb;S.day=merged.day;
+  markSyncDirty();save();renderAllSafe();renderSyncBackups();
+  showToast("Restored — "+cardCountOf(S)+" cards",()=>{
+    const old=JSON.parse(before);
+    S.consults=old.consults;S.rounds=old.rounds;S.formerWounds=old.formerWounds;S.tomb=old.tomb;S.day=old.day;
+    markSyncDirty();save();renderAllSafe();renderSyncBackups();
+  },"Undo");
+  schedulePush();
+}
 // last-resort escape hatch when a device is stuck on an old cached build
 async function forceAppUpdate(){
   try{

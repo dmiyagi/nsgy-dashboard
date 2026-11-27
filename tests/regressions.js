@@ -62,6 +62,37 @@ slotM=mergeFields({updatedAt:100,slots:{},slotAt:{}},{updatedAt:90,slots:{bp:{go
 assert(slotM.slots.bp&&slotM.slots.bp.goal==='SBP<160','A box only the other side has did not arrive');
 let soM=mergeFields({updatedAt:100,so:{'Neuro plan':'q1h checks'},soAt:{'Neuro plan':900}},{updatedAt:1000,so:{'Neuro plan':'stale'}});
 assert(soM.so['Neuro plan']==='q1h checks','An unstamped stale template field overwrote a stamped one');
+// ...and that must not depend on which record the merge happens to start from:
+// the device that merely opened the card last used to win every field on it.
+const mineRec=()=>({id:'r1',created:1,updatedAt:100,exam:'my new exam',examAt:900,fAt:{exam:900,note:900},note:'my notes',
+  so:{'Neuro plan':'my plan'},soAt:{'Neuro plan':900},slots:{na:{goal:'my goal'}},slotAt:{'na.goal':900},steps:[],tasks:[]});
+const touchedRec=()=>({id:'r1',created:1,updatedAt:5000,exam:'their old exam',note:'their old note',
+  so:{'Neuro plan':'their old plan'},slots:{na:{goal:'their old goal'}},steps:[],tasks:[]});
+[[touchedRec(),mineRec(),'their record merged first'],[mineRec(),touchedRec(),'my record merged first']].forEach(([a,b,how])=>{
+  const m=mergeWorkRecord(a,b);
+  assert(m.exam==='my new exam','Exam lost to a card that was only opened ('+how+')');
+  assert(m.note==='my notes','Note lost to a card that was only opened ('+how+')');
+  assert(m.so['Neuro plan']==='my plan','Template field lost to a card that was only opened ('+how+')');
+  assert(m.slots.na.goal==='my goal','Box lost to a card that was only opened ('+how+')');
+});
+// a genuinely newer edit on the other device still wins, whichever way round
+const realEdit=()=>{const t=touchedRec();t.fAt={exam:9000,note:9000};t.examAt=9000;t.soAt={'Neuro plan':9000};t.slotAt={'na.goal':9000};return t};
+[[mineRec(),realEdit()],[realEdit(),mineRec()]].forEach(pairRec=>{
+  const m=mergeWorkRecord(pairRec[0],pairRec[1]);
+  assert(m.exam==='their old exam'&&m.note==='their old note'&&m.so['Neuro plan']==='their old plan'&&m.slots.na.goal==='their old goal',
+    'A genuinely newer edit on the other device was dropped');
+});
+// work this device holds is never discarded for the remote copy
+const localOnly={tombFormat:2,consults:[],formerWounds:[],tomb:{},day:{date:'',checks:{}},
+  rounds:[{id:'r1',created:1,updatedAt:100,fAt:{note:900},note:'typed here today',steps:[],tasks:[]},
+          {id:'r2',created:2,updatedAt:100,fAt:{note:900},note:'a card the gist never saw',steps:[],tasks:[]}]};
+const remoteOld={tombFormat:2,consults:[],formerWounds:[],tomb:{},day:{date:'',checks:{}},
+  rounds:[{id:'r1',created:1,updatedAt:5000,note:'',steps:[],tasks:[]}]};
+const pulled=mergeState(JSON.parse(JSON.stringify(localOnly)),JSON.parse(JSON.stringify(remoteOld)));
+assert((pulled.rounds.find(r=>r.id==='r1')||{}).note==='typed here today','A pull wiped a note this device had typed');
+assert(!!pulled.rounds.find(r=>r.id==='r2'),'A pull removed a card the gist had never seen');
+const remoteDeleted=JSON.parse(JSON.stringify(remoteOld));remoteDeleted.tomb={r2:Date.now()-1000};
+assert(!mergeState(JSON.parse(JSON.stringify(localOnly)),remoteDeleted).rounds.find(r=>r.id==='r2'),'A card deleted on the other device came back');
 soM=mergeFields({updatedAt:100,so:{'Neuro plan':'q1h checks'},soAt:{'Neuro plan':900}},{updatedAt:1000,so:{'Neuro plan':'newer'},soAt:{'Neuro plan':950}});
 assert(soM.so['Neuro plan']==='newer','A genuinely newer template edit was ignored');
 let legacyPair=mergeFields({updatedAt:100,note:'mine',slots:{na:{goal:'mine'}}},{updatedAt:900,note:'theirs',slots:{na:{goal:'theirs'}}});
@@ -282,16 +313,17 @@ if(typeof console!=='undefined')console.log(reliabilityResult);
 if(typeof report==='function')report(reliabilityResult);
 
 // Exercise the actual GET/merge/PATCH path with two saved device snapshots.
-const syncNames=['doSync','preserveLocalCardView','parseSyncDocument','normalizeDeletionStamps','mergeState','mergeWorkRecord','workRemoved','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','syncDoc'];
+const syncNames=['doSync','savedContentFingerprint','stateSig','markSynced','localChangesPending','snapshotBeforeSync','syncBackups','preserveLocalCardView','parseSyncDocument','normalizeDeletionStamps','mergeState','mergeWorkRecord','workRemoved','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','syncDoc'];
 const syncSetup=`
 const assert=(v,m)=>{if(!v)throw new Error(m)};
 const workKey=t=>String(t||'').trim().toLowerCase(),wasDone=(o,t)=>(o.doneKeys||[]).includes(workKey(t));
 const TOMB_KEEP_MS=45*24*3600*1000;
 ${appSource.match(/const MERGE_FIELDS=\[[\s\S]*?\];/)[0]}
-const SYNC_FILE='board',SK_DIRTY='dirty',SK_LAST='last',LS='local',MIN_SYNC_GAP=0;
+const SYNC_FILE='board',SK_DIRTY='dirty',SK_LAST='last',LS='local',MIN_SYNC_GAP=0,SK_SYNCED='sig',SK_PREV='prev';
+const isFatalSyncError=()=>false,fatalSyncHint=()=>'',scheduleSyncRetry=()=>{},showToast=()=>{},alert=()=>{},slotCustomScan=()=>{};
 let dirty='',syncing=false,syncAgain=false,syncBlocked='',lastSyncAt=0,syncRunSeq=0,syncStartedAt=0,pushT=0,retryT=0,gistCache=null,gistEtag='',syncFail=0,syncApplying=false,startupCompactBoard=true,lastSaved='',BOARD_AUTO_TIMERS_OFF=false;
 let patches=0,autosaveT=null;const flushAutosave=()=>{};
-const values={},localStorage={getItem:k=>k==='dirty'?dirty:values[k],setItem:(k,v)=>{values[k]=v}};
+const values={},localStorage={getItem:k=>k==='dirty'?dirty:(values[k]===undefined?null:values[k]),setItem:(k,v)=>{values[k]=v},removeItem:k=>{delete values[k]}};
 const cfg={token:'mock',gist:'mock'};
 const syncCfg=()=>cfg,recoverStaleSync=()=>{},setDot=()=>{},openSync=()=>{},syncPausedUntil=()=>0,shouldPullSync=()=>true,hasSyncDirty=()=>!!dirty;
 const clearTimeout=()=>{},schedulePush=()=>{},clearSyncDirty=()=>{dirty=''},renderAllSafe=()=>{},compactBoardForStartup=()=>{if(startupCompactBoard)S.consults.forEach(c=>c.collapsed=true)};
@@ -339,6 +371,21 @@ return (async()=>{
   const before=patches;S.consults[0].collapsed=false;dirty='';await doSync(true);
   assert(S.consults[0].collapsed===false,'Sync closed a locally open card: '+receiver);
   assert(patches===before,'Display-only reopening wrote remote data: '+receiver);
+  // 2026-11-26: a day of notes was lost this way. The device had the notes, the
+  // dirty flag did not survive, and the pull replaced everything with the gist.
+  remote=seed();S=clone(remote);dirty='';patches=0;markSynced();
+  S.consults[0].note='a day of notes typed here';S.consults[0].fAt.note=900;S.consults[0].updatedAt=900;
+  S.consults.push({id:'new',note:'a card the gist never saw',created:910,updatedAt:910,fAt:{note:910},sx:[],tasks:[]});
+  remote.consults[0].updatedAt=5000;            // the other device only opened the card
+  dirty='';                                      // ...and the flag is gone
+  assert(localChangesPending(),'Unflagged work was not seen as unsynced: '+receiver);
+  await doSync(true);
+  assert(S.consults[0].note==='a day of notes typed here','A pull wiped a day of notes: '+receiver);
+  assert(!!S.consults.find(c=>c.id==='new'),'A pull removed a card the gist never saw: '+receiver);
+  assert(remote.consults[0].note==='a day of notes typed here','Unflagged notes were never pushed: '+receiver);
+  assert(!!remote.consults.find(c=>c.id==='new'),'An unflagged new card was never pushed: '+receiver);
+  const quiet=patches;await doSync(true);
+  assert(patches===quiet,'A second sync with nothing new wrote again: '+receiver);
   if(typeof report==='function')report(sender+' → '+receiver+' sync checks PASS');
  }
  return 'Bidirectional sync lifecycle checks PASS';
