@@ -138,6 +138,22 @@ const dress={id:'p3',type:'PROC',prob:'remove dssg',steps:[],tasks:[],wf:{}};
 if(visibleWorkflowSet(dress).map(x=>x[0]).join(',')!=='supplies,doproc,handoff')throw new Error('Dressing removal changed');
 return 'Drain pull workflow checks PASS';`)(PROC_WF);report(wfResult);
 
+// Copying a whole list: one patient per row, tabs only between columns.
+const copyResult=new Function(`
+${['copyCell','copyTableText'].map(fn).join('\n')}
+const rows=[['EXX','NCCU06','52F aSAH pcomm coiled POD2','quiet night\\nno events'],
+            ['JON','4E12','28M MVC R crani SDH','pulled line overnight'],
+            ['SMI','C5','L4-5 TLIF POD1','']];
+const text=copyTableText(rows);
+const lines=text.split('\\n');
+if(lines.length!==3)throw new Error('Patients did not come out one per row: '+lines.length);
+lines.forEach((l,i)=>{if(l.split('\\t').length!==4)throw new Error('Row '+i+' is not four columns: '+l)});
+if(lines[0].indexOf('quiet night no events')<0)throw new Error('A multi-line note broke the row: '+lines[0]);
+if(copyCell('  spaced   out  ')!=='spaced out')throw new Error('Cell text was not tidied');
+if(copyCell(null)!==''||copyCell(undefined)!=='')throw new Error('An empty field did not come out blank');
+if(copyCell('tab\\there').indexOf('\\t')>=0)throw new Error('A tab inside a field would split a column');
+return 'Copy-as-columns checks PASS';`)();report(copyResult);
+
 const shortResult=new Function(`
 const SO_PROFILES={},SO_PROFILE_ONLY={nccushort:true},SO_TMPLS={nccushort:{name:'Short NCCU',fields:[]}};
 const soProfileCache={},SLOT_CUSTOM={},SO_SLOTS=[];
