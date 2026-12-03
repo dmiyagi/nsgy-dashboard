@@ -152,6 +152,11 @@ if(lines[0].indexOf('quiet night no events')<0)throw new Error('A multi-line not
 if(copyCell('  spaced   out  ')!=='spaced out')throw new Error('Cell text was not tidied');
 if(copyCell(null)!==''||copyCell(undefined)!=='')throw new Error('An empty field did not come out blank');
 if(copyCell('tab\\there').indexOf('\\t')>=0)throw new Error('A tab inside a field would split a column');
+// the sign-out list carries the morning baseline as its own column too
+const five=copyTableText([['EXX','NCCU06','52F aSAH POD2','stable overnight','follows commands. q1h checks.'],
+                          ['JON','4E12','28M MVC SDH','','drowsy, left drift.']]).split('\\n');
+five.forEach((l,i)=>{if(l.split('\\t').length!==5)throw new Error('Sign-out row '+i+' is not five columns: '+l)});
+if(five[1].split('\\t')[3]!=='')throw new Error('An empty morning box shifted the row instead of leaving a blank column');
 return 'Copy-as-columns checks PASS';`)();report(copyResult);
 
 const shortResult=new Function(`

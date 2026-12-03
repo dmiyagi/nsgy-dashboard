@@ -992,7 +992,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.295 · 2026-12-02</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.296 · 2026-12-02</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1767,7 +1767,7 @@ Lap approach to abdomen: look up SICU/TICU/Vascular/GS attending on call that da
       <button class="btn sec" onclick="hidePresent()">Close</button>
       <button class="btn sec" id="presentSizeBtn" onclick="togglePresentSize()">A− Smaller</button>
       <button class="btn" onclick="copyPresentAll()">⧉ Copy all</button>
-      <button class="btn sec" onclick="copyPresentTable()" title="Every patient as columns — letters, room, one-liner, sign-out — one row each">⧉ Copy table</button>
+      <button class="btn sec" onclick="copyPresentTable()" title="Every patient as columns — letters, room, one-liner, morning baseline, sign-out — one row each">⧉ Copy table</button>
     </div>
   </div>
 </div>
@@ -9194,8 +9194,8 @@ function copyPresentTable(){
   const list=soPresentPatients();
   bare.forEach(x=>{if(Array.isArray(x.sx)&&!x.sx.length)delete x.sx});
   if(!list.length){showToast("Nothing filled in yet to copy");return}
-  toClip(copyTableText(list.map(copyView).map(r=>[copyLettersOf(r),copyRoomOf(r),roundProblemText(r),sxHasContent(r)?sxText(r):soSpeakText(r)])));
-  showToast(list.length+" patient"+(list.length===1?"":"s")+" copied — letters, room, one-liner, sign-out");
+  toClip(copyTableText(list.map(copyView).map(r=>[copyLettersOf(r),copyRoomOf(r),roundProblemText(r),r.morningNotes||"",sxHasContent(r)?sxText(r):soSpeakText(r)])));
+  showToast(list.length+" patient"+(list.length===1?"":"s")+" copied — letters, room, one-liner, morning, sign-out");
 }
 // sign-out builder (works for rounds cards or chart-check consults)
 let soId=null;
