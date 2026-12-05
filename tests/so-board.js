@@ -169,6 +169,22 @@ if(todos!=='Repeat CTH at 6am · Wean cardene')throw new Error('Open to-dos came
 if(copyTodosOf({steps:[]})!=='')throw new Error('A card with no to-dos did not come out blank');
 return 'Copy-as-columns checks PASS';`)();report(copyResult);
 
+// The imaging light: on when a study is still waiting, off otherwise.
+const imgResult=new Function(`
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const examLatestEntry=()=>({text:'',ts:0});
+${['slotVal','roundImagingPendingText','roundImagingIndicator'].map(fn).join('\n')}
+const on=roundImagingIndicator({slots:{imaging:{goal:'CTH at 6am'}}});
+if(on.indexOf('imgind')<0)throw new Error('No light for a study that is still pending');
+if(on.indexOf('Imaging pending — CTH at 6am')<0)throw new Error('The light does not say what is pending: '+on);
+if(roundImagingIndicator({slots:{}})!=='')throw new Error('A light appeared with no imaging box');
+if(roundImagingIndicator({})!=='')throw new Error('A light appeared on a card with no boxes at all');
+if(roundImagingIndicator({slots:{imaging:{cur:'CTH yesterday stable'}}})!=='')throw new Error('A resulted study still showed as pending');
+if(roundImagingIndicator({slots:{imaging:{goal:'   '}}})!=='')throw new Error('A blank imaging box lit the light');
+if(roundImagingIndicator(null)!=='')throw new Error('A missing card threw instead of showing nothing');
+if(roundImagingIndicator({slots:{imaging:{goal:'MRI "with" <contrast>'}}}).indexOf('<contrast>')>=0)throw new Error('The hover text was not escaped');
+return 'Imaging pending light checks PASS';`)();report(imgResult);
+
 const shortResult=new Function(`
 const SO_PROFILES={},SO_PROFILE_ONLY={nccushort:true},SO_TMPLS={nccushort:{name:'Short NCCU',fields:[]}};
 const soProfileCache={},SLOT_CUSTOM={},SO_SLOTS=[];
