@@ -185,6 +185,33 @@ if(roundImagingIndicator(null)!=='')throw new Error('A missing card threw instea
 if(roundImagingIndicator({slots:{imaging:{goal:'MRI "with" <contrast>'}}}).indexOf('<contrast>')>=0)throw new Error('The hover text was not escaped');
 return 'Imaging pending light checks PASS';`)();report(imgResult);
 
+// The SO board is the rounds list: rounds patients and chart checks, nothing else.
+const boardResult=new Function(`
+const soComparator=()=>((a,b)=>(a.created||0)-(b.created||0));
+let S={rounds:[],consults:[]};
+${['nccuIsRound','soOnActiveList','soBoardEligible','nccuPatients'].map(fn).join('\n')}
+S.rounds=[{id:'r1',created:1,nccuSO:true},
+          {id:'rw',created:2,nccuSO:true,listMode:'wound'},
+          {id:'ro',created:3}];
+S.consults=[{id:'cc',type:'CHART',created:4,nccuSO:true},
+            {id:'cx',type:'CONSULT',created:5,nccuSO:true},
+            {id:'cp',type:'PROC',created:6,nccuSO:true},
+            {id:'cd',type:'CHART',created:7,nccuSO:true,closed:true},
+            {id:'ch',type:'CHART',created:8,nccuSO:true,listHidden:true},
+            {id:'cl',type:'CONSULT',created:9,nccuSO:true,roundId:'r1'}];
+const ids=nccuPatients().map(x=>x.id);
+if(ids.indexOf('r1')<0)throw new Error('A rounds patient fell off the SO board');
+if(ids.indexOf('cc')<0)throw new Error('A chart check fell off the SO board');
+if(ids.indexOf('cx')>=0)throw new Error('A plain consult is still on the SO board');
+if(ids.indexOf('cp')>=0)throw new Error('A procedure card is still on the SO board');
+if(ids.indexOf('cl')>=0)throw new Error('A consult linked to a rounds card is still on the SO board');
+if(ids.indexOf('rw')>=0)throw new Error('A wound-list card is on the SO board');
+if(ids.indexOf('ro')>=0)throw new Error('A rounds card that was never added is on the SO board');
+if(ids.indexOf('cd')>=0||ids.indexOf('ch')>=0)throw new Error('A closed or hidden chart check is on the SO board');
+if(ids.length!==2)throw new Error('The SO board holds more than the rounds list: '+ids.join(','));
+if(!soBoardEligible({type:'CHART'})||soBoardEligible({type:'CONSULT'})||soBoardEligible(null))throw new Error('Eligibility is wrong');
+return 'SO board membership checks PASS';`)();report(boardResult);
+
 const shortResult=new Function(`
 const SO_PROFILES={},SO_PROFILE_ONLY={nccushort:true},SO_TMPLS={nccushort:{name:'Short NCCU',fields:[]}};
 const soProfileCache={},SLOT_CUSTOM={},SO_SLOTS=[];

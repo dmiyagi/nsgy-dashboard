@@ -993,7 +993,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.298 · 2026-12-04</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.299 · 2026-12-04</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -12447,10 +12447,14 @@ function soOnActiveList(r){
   if((S.rounds||[]).indexOf(r)>=0)return !r.listMode||r.listMode==="rounds";
   return !r.closed&&!r.listHidden;
 }
+// The SO board is the rounds list: a patient on rounds, or a chart check,
+// which is a row on that list too. A consult that is on neither — a linked
+// copy, or an old card carrying the flag — is not signed out from here.
+function soBoardEligible(c){return !!(c&&(nccuIsRound(c)||c.type==="CHART"))}
 function nccuPatients(){
   const out=[],seen=new Set();
   (S.rounds||[]).filter(r=>r.nccuSO&&soOnActiveList(r)).forEach(r=>{out.push(r);seen.add(r.id)});
-  (S.consults||[]).filter(c=>c.nccuSO&&soOnActiveList(c)&&!seen.has(c.roundId||c.id)).forEach(c=>out.push(c));
+  (S.consults||[]).filter(c=>c.nccuSO&&c.type==="CHART"&&soOnActiveList(c)&&!seen.has(c.roundId||c.id)).forEach(c=>out.push(c));
   return out.sort(soComparator());
 }
 function nccuCompactTodoHtml(r){
