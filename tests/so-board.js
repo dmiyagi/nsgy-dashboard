@@ -138,25 +138,35 @@ const dress={id:'p3',type:'PROC',prob:'remove dssg',steps:[],tasks:[],wf:{}};
 if(visibleWorkflowSet(dress).map(x=>x[0]).join(',')!=='supplies,doproc,handoff')throw new Error('Dressing removal changed');
 return 'Drain pull workflow checks PASS';`)(PROC_WF);report(wfResult);
 
-// Copying a whole list: one patient per row, tabs only between columns.
+// Copying a whole list: one patient per block, a blank line between them,
+// tabs only between columns.
 const copyResult=new Function(`
-${['copyCell','copyTableText'].map(fn).join('\n')}
-const rows=[['EXX','NCCU06','52F aSAH pcomm coiled POD2','quiet night\\nno events'],
-            ['JON','4E12','28M MVC R crani SDH','pulled line overnight'],
-            ['SMI','C5','L4-5 TLIF POD1','']];
+const nccuIsRound=r=>!r.type;
+${['copyCell','copyTableText','nccuTodoArr','copyTodosOf'].map(fn).join('\n')}
+const rows=[['EXX','NCCU06','52F aSAH pcomm coiled POD2','follows commands, PERRL','quiet night\\nno events','Repeat CTH at 6am'],
+            ['JON','4E12','28M MVC R crani SDH','drowsy, left drift','pulled line overnight',''],
+            ['SMI','C5','L4-5 TLIF POD1','moving all four','','Brace fitting']];
 const text=copyTableText(rows);
-const lines=text.split('\\n');
-if(lines.length!==3)throw new Error('Patients did not come out one per row: '+lines.length);
-lines.forEach((l,i)=>{if(l.split('\\t').length!==4)throw new Error('Row '+i+' is not four columns: '+l)});
-if(lines[0].indexOf('quiet night no events')<0)throw new Error('A multi-line note broke the row: '+lines[0]);
+const blocks=text.split('\\n\\n');
+if(blocks.length!==3)throw new Error('Patients are not separated by a blank line: '+blocks.length);
+blocks.forEach((b,i)=>{
+  if(b.indexOf('\\n')>=0)throw new Error('Patient '+i+' runs over more than one line');
+  if(b.split('\\t').length!==6)throw new Error('Patient '+i+' is not six columns: '+b);
+});
+if(blocks[0].indexOf('quiet night no events')<0)throw new Error('A multi-line note broke the row: '+blocks[0]);
+if(blocks[1].split('\\t')[5]!=='')throw new Error('A patient with no to-dos shifted the row instead of leaving a blank column');
 if(copyCell('  spaced   out  ')!=='spaced out')throw new Error('Cell text was not tidied');
 if(copyCell(null)!==''||copyCell(undefined)!=='')throw new Error('An empty field did not come out blank');
 if(copyCell('tab\\there').indexOf('\\t')>=0)throw new Error('A tab inside a field would split a column');
-// the sign-out list carries the morning baseline as its own column too
-const five=copyTableText([['EXX','NCCU06','52F aSAH POD2','stable overnight','follows commands. q1h checks.'],
-                          ['JON','4E12','28M MVC SDH','','drowsy, left drift.']]).split('\\n');
-five.forEach((l,i)=>{if(l.split('\\t').length!==5)throw new Error('Sign-out row '+i+' is not five columns: '+l)});
-if(five[1].split('\\t')[3]!=='')throw new Error('An empty morning box shifted the row instead of leaving a blank column');
+// the sign-out list carries the morning baseline and the sign-out as well
+const seven=copyTableText([['EXX','NCCU06','52F aSAH POD2','follows commands','stable overnight','q1h checks.','Repeat CTH'],
+                           ['JON','4E12','28M MVC SDH','drowsy','','drowsy, left drift.','']]).split('\\n\\n');
+seven.forEach((b,i)=>{if(b.split('\\t').length!==7)throw new Error('Sign-out patient '+i+' is not seven columns: '+b)});
+if(seven[1].split('\\t')[4]!=='')throw new Error('An empty morning box shifted the row instead of leaving a blank column');
+// only open to-dos are handed over
+const todos=copyTodosOf({steps:[{t:'Repeat CTH at 6am',done:false},{t:'Call family',done:true},{t:'Wean cardene',done:false},{t:'   ',done:false}]});
+if(todos!=='Repeat CTH at 6am · Wean cardene')throw new Error('Open to-dos came out wrong: '+todos);
+if(copyTodosOf({steps:[]})!=='')throw new Error('A card with no to-dos did not come out blank');
 return 'Copy-as-columns checks PASS';`)();report(copyResult);
 
 const shortResult=new Function(`
