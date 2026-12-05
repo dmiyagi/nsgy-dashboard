@@ -212,6 +212,45 @@ if(ids.length!==2)throw new Error('The SO board holds more than the rounds list:
 if(!soBoardEligible({type:'CHART'})||soBoardEligible({type:'CONSULT'})||soBoardEligible(null))throw new Error('Eligibility is wrong');
 return 'SO board membership checks PASS';`)();report(boardResult);
 
+// One format for the whole board, with an Undo that puts every card back.
+const tmplAllResult=new Function(`
+const SO_TMPLS={nccu:{name:'NCCU'},nccushort:{name:'Short NCCU'},floor:{name:'Floor'}};
+const soComparator=()=>((a,b)=>(a.created||0)-(b.created||0));
+let S={rounds:[],consults:[]},toasts=[],undo=null;
+const stampF=(r,k)=>{r.fAt=r.fAt||{};r.fAt[k]=1},syncLinkedSo=()=>{},findAny=id=>S.rounds.concat(S.consults).find(x=>x.id===id);
+const showToast=(m,fn)=>{toasts.push(m);undo=fn||null};
+const buildSOChips=()=>{},buildSOFields=()=>{},renderSoBoardBtn=()=>{},renderRounds=()=>{},renderNccu=()=>{},flushAutosave=()=>{},soId=null;
+const document={getElementById:()=>null};
+const esc=t=>String(t);
+${['nccuIsRound','soOnActiveList','soBoardEligible','nccuPatients','soSetTemplateAll'].map(fn).join('\n')}
+S.rounds=[{id:'a1',created:1,nccuSO:true,soT:'nccu',slotOrder:['exam','neuroplan','na'],exam:'follows commands',slots:{na:{goal:'Na 145'}}},
+          {id:'a2',created:2,nccuSO:true,soT:'floor',exam:'drowsy'},
+          {id:'off',created:3,soT:'floor'}];
+S.consults=[{id:'cc',type:'CHART',created:4,nccuSO:true,soT:'floor'},
+            {id:'cx',type:'CONSULT',created:5,nccuSO:true,soT:'floor'}];
+const content=JSON.stringify([S.rounds[0].exam,S.rounds[0].slots,S.rounds[1].exam]);
+soSetTemplateAll('nccushort');
+if(S.rounds[0].soT!=='nccushort'||S.rounds[1].soT!=='nccushort')throw new Error('A board patient was left on the old format');
+if(S.consults[0].soT!=='nccushort')throw new Error('A chart check on the board was left behind');
+if(S.consults[1].soT!=='floor')throw new Error('A consult that is not on the board was changed');
+if(S.rounds[2].soT!=='floor')throw new Error('A card that is not on the SO board was changed');
+if(JSON.stringify([S.rounds[0].exam,S.rounds[0].slots,S.rounds[1].exam])!==content)throw new Error('Switching the format changed what was typed');
+if(S.rounds[0].slotOrder)throw new Error('A hand-placed order survived the format change');
+if(!S.rounds[0].fAt||!S.rounds[0].fAt.soT)throw new Error('The change was not stamped, so it would not sync');
+if(!/2 patients|3 patients/.test(toasts[toasts.length-1]))throw new Error('The toast did not say how many moved: '+toasts[toasts.length-1]);
+if(!undo)throw new Error('No Undo was offered');
+undo();
+if(S.rounds[0].soT!=='nccu'||S.rounds[1].soT!=='floor'||S.consults[0].soT!=='floor')throw new Error('Undo did not put the formats back');
+if(JSON.stringify(S.rounds[0].slotOrder)!==JSON.stringify(['exam','neuroplan','na']))throw new Error('Undo did not put the hand-placed order back');
+soSetTemplateAll('nccushort');
+const stamps=S.rounds.map(r=>r.updatedAt).join(',');
+soSetTemplateAll('nccushort');
+if(S.rounds.map(r=>r.updatedAt).join(',')!==stamps)throw new Error('Running it again when every card matches still churned the cards');
+if(!/already on Short NCCU/.test(toasts[toasts.length-1]))throw new Error('It did not say everything already matched: '+toasts[toasts.length-1]);
+soSetTemplateAll('nope');
+if(S.rounds[0].soT!=='nccushort')throw new Error('An unknown format was applied');
+return 'Format-for-all checks PASS';`)();report(tmplAllResult);
+
 const shortResult=new Function(`
 const SO_PROFILES={},SO_PROFILE_ONLY={nccushort:true},SO_TMPLS={nccushort:{name:'Short NCCU',fields:[]}};
 const soProfileCache={},SLOT_CUSTOM={},SO_SLOTS=[];

@@ -993,7 +993,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.299 · 2026-12-04</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.300 · 2026-12-05</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1077,6 +1077,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
     <button class="btn sec sm" id="nccuExpandBtn" onclick="setNccuCompact(false)">⊞ Expand</button>
     <button class="btn sec sm" onclick="openSweep()" title="Step through patients one at a time">✎ Chart check</button>
     <button class="btn sm" onclick="openPresent()" title="Read the sign-out straight off the screen">▶︎ Present</button>
+    <select class="btn sec sm" id="soTmplAll" onchange="soSetTemplateAll(this.value);this.value=''" title="Put every patient on the SO board into one sign-out format"><option value="">Format for all…</option></select>
     <span class="sortbtns" id="soSortBtns">
       <button data-m="rounds" onclick="setSoSort('rounds')">Rounds order</button>
       <button data-m="room" onclick="setSoSort('room')">Room</button>
@@ -9308,6 +9309,41 @@ function soPickTemplate(id,key){
     buildSOChips();buildSOFields();renderNccu();flushAutosave();
   },"Undo");
 }
+// The same switch for the whole board: one format for every patient on it.
+function renderSoTmplAll(){
+  const el=document.getElementById("soTmplAll");if(!el)return;
+  const keys=Object.keys(SO_TMPLS);
+  const want='<option value="">Format for all…</option>'+keys.map(k=>'<option value="'+esc(k)+'">'+esc(SO_TMPLS[k].name)+' — all</option>').join("");
+  if(el.innerHTML!==want)el.innerHTML=want;
+  el.value="";
+}
+function soSetTemplateAll(key){
+  if(!SO_TMPLS[key])return;
+  const list=nccuPatients();
+  if(!list.length){showToast("No patients on the SO board yet");return}
+  const before=list.map(r=>({id:r.id,soT:r.soT,order:Array.isArray(r.slotOrder)?r.slotOrder.slice():undefined}));
+  let n=0,orders=0;
+  list.forEach(r=>{
+    if(r.soT===key)return;
+    r.soT=key;stampF(r,"soT");
+    if(Array.isArray(r.slotOrder)&&r.slotOrder.length){delete r.slotOrder;stampF(r,"slotOrder");orders++}
+    r.updatedAt=Date.now();syncLinkedSo(r);n++;
+  });
+  if(!n){showToast("Every patient is already on "+SO_TMPLS[key].name);return}
+  if(soId){buildSOChips();buildSOFields()}
+  renderSoBoardBtn();renderRounds();renderNccu();flushAutosave();
+  showToast(n+" patient"+(n===1?"":"s")+" on "+SO_TMPLS[key].name+(orders?" · hand-placed order let go on "+orders:""),()=>{
+    before.forEach(b=>{
+      const r=findAny(b.id);if(!r)return;
+      if(b.soT===undefined)delete r.soT;else r.soT=b.soT;
+      stampF(r,"soT");
+      if(b.order){r.slotOrder=b.order;stampF(r,"slotOrder")}
+      r.updatedAt=Date.now();syncLinkedSo(r);
+    });
+    if(soId){buildSOChips();buildSOFields()}
+    renderSoBoardBtn();renderRounds();renderNccu();flushAutosave();
+  },"Undo");
+}
 // Whatever the boxes already know, the template should not ask for again.
 // Some template fields ask for a whole section rather than one parameter.
 const SO_TEMPLATE_COMPOSITE=[
@@ -12573,6 +12609,7 @@ function nccuRemove(id){
 function renderNccu(){
   const el=document.getElementById("nccucards");if(!el)return;
   renderNccuHighlightChips();
+  renderSoTmplAll();
   const db=document.getElementById("nccuDiffBtn");if(db)db.classList.toggle("on",nccuDiff);
   const sb=document.getElementById("soSortBtns");
   if(sb)Array.from(sb.children).forEach(b=>b.classList.toggle("on",b.dataset.m===soSortMode()));
