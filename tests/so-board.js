@@ -328,5 +328,14 @@ const mbSyncResult=(function(){
   if(!mf)throw new Error('MERGE_FIELDS not found');
   ["mbPrev","mbSeen"].forEach(k=>{if(mf[0].indexOf('"'+k+'"')<0)throw new Error(k+' missing from MERGE_FIELDS')});
   if(source.indexOf('stampF(r,"mbSeen")')<0)throw new Error('mbSeen not stamped when cleared');
+  // the marker belongs to the SO board only
+  const card=source.match(/function nccuCardHtml\(r\)\{[\s\S]*?\n\}\n/);
+  if(!card)throw new Error('nccuCardHtml not found');
+  if((card[0].match(/roundBaselineChip\(r\)/g)||[]).length!==2)throw new Error('baseline chip missing from an SO card layout');
+  if(card[0].indexOf("roundBaselineDiffHtml(r)")<0)throw new Error('baseline wording missing from the SO card');
+  const rows=source.match(/function roundRowCard\(r[\s\S]*?\n\}\n/);
+  if(rows&&rows[0].indexOf("roundBaselineChip")>=0)throw new Error('baseline chip leaked onto the rounds row');
+  const notes=source.match(/function patientHandoffNotesHtml\(r\)\{[\s\S]*?\n\}\n/);
+  if(notes&&notes[0].indexOf("roundBaselineDiffHtml")>=0)throw new Error('baseline wording leaked onto the rounds card');
   return 'Baseline highlight sync checks PASS';
 })();report(mbSyncResult);
