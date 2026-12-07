@@ -234,6 +234,9 @@ const stampF=(r,k)=>{r.fAt=r.fAt||{};r.fAt[k]=Date.now()},touch=r=>{r.updatedAt=
 const syncRoundTodosToBoard=(r,lines)=>boardTasks.push(...lines),renderRounds=()=>{},save=()=>{},autosave=()=>{},showToast=()=>{};
 const todayStr=()=>'2026-10-12',sxNow=()=>Date.now(),renderNccu=()=>{},findAny=id=>S.rounds.find(r=>r.id===id)||null;
 let soNotesBatch=false;const fieldStamp=(r,k)=>(r.fAt&&r.fAt[k])||r.updatedAt||0;
+// the word-diff engine itself is covered by so-board.js / so-change-reset.js
+const nccuDiffParts=(a,b)=>[{t:String(b||""),s:"add"}];
+const nccuTokenHtml=(t,mark)=>mark?'<mark class="chg">'+esc(t)+'</mark>':esc(t);
 const sxAll=r=>r.sx||[],sxHasContent=r=>!!(r.sx&&r.sx.length);
 const routeDaytimeUpdate=()=>{};
 const slotKeyForLabel=()=>'',slotAddCustomRow=()=>'',slotDef=()=>null,slotFieldForText=()=>'cur';
@@ -265,7 +268,7 @@ patientHandoffNotesSaveNow('existing',{closest:()=>({querySelectorAll:()=>noteIn
 if(explicitWrites!==1||patient.daytimeNotes!=='Afternoon explicit'||patient.morningNotes!=='Morning explicit'||patient.previousDayNotes!=='Previous explicit')throw new Error('Explicit save did not persist all three patient note areas');
 return 'Handoff sorting checks PASS';
 `;
-const handoffResult=new Function(handoffSetup+['parseBlocks','handoffNotesKey','handoffNotesRecord','handoffNotesSave','sortHandoffNotes','soRollDay','soRestoreDay','lastMatch','seedValue','seedMergeValue','slotSeedApply','soFileLabelledLines','slotLabelSplit','slotAliasFor','soRefreshFromText','soRefreshFromBaseline','soRefreshFromDaytime','patientHandoffNotesRefresh','patientHandoffNotesSave','patientHandoffNotesSaveNow','previousDayNotesText','patientHandoffNotesHtml'].map(extract).join('\n')+handoffChecks)();
+const handoffResult=new Function(handoffSetup+['parseBlocks','handoffNotesKey','handoffNotesRecord','handoffNotesSave','sortHandoffNotes','soRollDay','soRestoreDay','lastMatch','seedValue','seedMergeValue','slotSeedApply','soFileLabelledLines','slotLabelSplit','slotAliasFor','soRefreshFromText','soRefreshFromBaseline','soRefreshFromDaytime','patientHandoffNotesRefresh','patientHandoffNotesSave','patientHandoffNotesSaveNow','previousDayNotesText','sameDayAs','roundBaselineStamp','roundBaselineFresh','roundOutdatedBits','roundBaselineDiffHtml','patientHandoffNotesHtml'].map(extract).join('\n')+handoffChecks)();
 if(typeof console!=='undefined')console.log(handoffResult);
 if(typeof report==='function')report(handoffResult);
 

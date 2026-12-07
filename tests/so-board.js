@@ -286,3 +286,47 @@ togRoundCollapse('r');if(S.rounds[0].examOpen)throw new Error('Reopening card re
 S.rounds[0].examOpen=true;collapseRounds(true);if(S.rounds[0].examOpen||S.consults[0].examOpen)throw new Error('Compact all did not close exam trends');
 S.consults[0].examOpen=true;collapseChartChecks(true);if(S.consults[0].examOpen)throw new Error('Chart Compact did not close exam trend');
 return 'Compact card / exam trend checks PASS';`)();report(compactExamResult);
+
+// ---------- Morning-baseline change highlight ----------
+function mbFn(n){
+  const m=source.match(new RegExp("\\nfunction "+n+"\\([\\s\\S]*?\\n\\}\\n"));
+  if(!m)throw new Error("could not find "+n);
+  return m[0];
+}
+const mbResult=new Function(`
+${mbFn("sameDayAs")}
+${mbFn("roundBaselineFresh")}
+${mbFn("roundOutdatedBits")}
+function fieldStamp(r,k){return (r.fAt||{})[k]||0}
+function roundBaselineStamp(r){return fieldStamp(r,"morningNotes")}
+const now=Date.now();
+const mk=o=>Object.assign({morningNotes:"base",fAt:{morningNotes:now},slotAt:{}},o);
+
+if(!roundBaselineFresh(mk({})))throw new Error('Fresh baseline did not flag');
+if(roundBaselineFresh(mk({mbSeen:now+1})))throw new Error('Acknowledged baseline still flagged');
+if(roundBaselineFresh(mk({morningNotes:"   "})))throw new Error('Empty baseline flagged');
+if(roundBaselineFresh(mk({fAt:{morningNotes:now-36*3600*1000}})))throw new Error("Yesterday's baseline flagged");
+if(roundBaselineFresh(mk({fAt:{}})))throw new Error('Unstamped baseline flagged');
+
+// what is older than the baseline, and what is not
+const at=now;
+let bits=roundOutdatedBits({exam:"AOx3",plan:"watch",fAt:{exam:at-1000,plan:at-1000},slotAt:{"a.b":at-1000}},at);
+if(bits.join()!=="exam,plan,sign-out boxes")throw new Error('Outdated bits wrong: '+bits.join());
+bits=roundOutdatedBits({exam:"AOx3",plan:"watch",fAt:{exam:at+1000,plan:at+1000},slotAt:{"a.b":at+1000}},at);
+if(bits.length)throw new Error('Fresher fields reported as older: '+bits.join());
+bits=roundOutdatedBits({exam:"",plan:"",fAt:{exam:at-1000,plan:at-1000},slotAt:{}},at);
+if(bits.length)throw new Error('Empty fields reported as older: '+bits.join());
+return 'Morning-baseline highlight checks PASS';`)();report(mbResult);
+
+// the replaced baseline is kept, and both new fields travel between devices
+const mbSyncResult=(function(){
+  const save=source.match(/if\(kind==="morning"\)\{[\s\S]*?\n  \}/);
+  if(!save)throw new Error('morning baseline capture missing from patientHandoffNotesSave');
+  if(save[0].indexOf("r.mbPrev=was")<0)throw new Error('previous baseline not kept');
+  if(save[0].indexOf('stampF(r,"mbPrev")')<0)throw new Error('mbPrev not stamped');
+  const mf=source.match(/const MERGE_FIELDS=\[[\s\S]*?\];/);
+  if(!mf)throw new Error('MERGE_FIELDS not found');
+  ["mbPrev","mbSeen"].forEach(k=>{if(mf[0].indexOf('"'+k+'"')<0)throw new Error(k+' missing from MERGE_FIELDS')});
+  if(source.indexOf('stampF(r,"mbSeen")')<0)throw new Error('mbSeen not stamped when cleared');
+  return 'Baseline highlight sync checks PASS';
+})();report(mbSyncResult);
