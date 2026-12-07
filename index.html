@@ -310,6 +310,11 @@ button.tbtn.set{border-color:var(--e2);color:var(--e2)}
 .keyterm{background:rgba(242,211,75,.22);color:#ffe987;border-radius:3px;padding:0 2px;font-weight:900}
 .todoind{width:9px;height:9px;border-radius:50%;border:1px solid var(--e2);background:var(--e2);box-shadow:0 0 0 2px rgba(255,161,62,.12);display:inline-block;flex:0 0 auto}
 .imgind{width:9px;height:9px;border-radius:50%;border:1px solid var(--acc);background:var(--acc);box-shadow:0 0 0 2px rgba(90,162,255,.14);display:inline-block;flex:0 0 auto}
+.mbchg{font-size:10.5px;font-weight:800;line-height:1;padding:3px 7px;border-radius:7px;border:1px solid var(--purp);color:var(--purp);background:rgba(180,139,255,.10);cursor:pointer;font-family:var(--font);white-space:nowrap;flex:0 0 auto}
+.mbchg.stale{border-color:var(--e2);color:var(--e2);background:rgba(255,159,60,.10)}
+.mbdiff{margin-top:4px;font-size:12px;line-height:1.45;color:var(--mut);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.mbdifflab{display:block;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--purp);margin-bottom:2px}
+.mbstale{display:block;margin-top:3px;font-size:10.5px;font-weight:700;color:var(--e2)}
 .crow .ract{color:var(--text);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:50px}
 .crow .ract.doneitem{color:var(--ok);text-decoration:line-through}
 .crow .rdl{font-size:11px;white-space:nowrap;flex:0 0 auto;background:var(--card2);border:1px solid var(--line);border-radius:7px;padding:2px 6px}
@@ -6099,6 +6104,11 @@ function patientHandoffNotesSave(id,kind,el){
       soRestoreDay(rr,before);renderRounds();renderNccu();flushAutosave();
     },"Undo");
   }
+  if(kind==="morning"){
+    // keep what the baseline said before, so the rounds list can show what moved
+    const was=String(r.morningNotes||"");
+    if(was!==String(el.value||"")){r.mbPrev=was;stampF(r,"mbPrev")}
+  }
   r[key]=el.value;stampF(r,key);
   if(kind==="previous"&&r.note){r.note="";stampF(r,"note")}
   touch(r);autosave();
@@ -6375,11 +6385,71 @@ function scratchRender(){
   if(ta&&document.activeElement!==ta)ta.value=scratchTextOf();
   scratchRenderList();
 }
+// ---------- a new morning baseline marks the card on the rounds list ----------
+// Updating the baseline is the moment the rest of the card can go out of date,
+// so the list says which cards moved and what on them is older than the move.
+function roundBaselineStamp(r){return r?fieldStamp(r,"morningNotes")||0:0}
+function sameDayAs(ts){
+  if(!ts)return false;
+  const d=new Date(ts),n=new Date();
+  return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate();
+}
+function roundBaselineFresh(r){
+  if(!r||!String(r.morningNotes||"").trim())return 0;
+  const at=roundBaselineStamp(r);
+  if(!at||!sameDayAs(at))return 0;              // yesterday's baseline is not news
+  return at>(r.mbSeen||0)?at:0;
+}
+// what on this card was last touched before the baseline moved
+function roundOutdatedBits(r,at){
+  const bits=[];
+  if(String(r.exam||"").trim()&&fieldStamp(r,"exam")<at)bits.push("exam");
+  if(String(r.plan||r.planDraft||"").trim()&&Math.max(fieldStamp(r,"plan"),fieldStamp(r,"planDraft"))<at)bits.push("plan");
+  const sa=r.slotAt||{},newest=Object.keys(sa).reduce((m,k)=>Math.max(m,sa[k]||0),0);
+  if(newest&&newest<at)bits.push("sign-out boxes");
+  return bits;
+}
+function roundBaselineChip(r){
+  const at=roundBaselineFresh(r);
+  if(!at)return "";
+  const bits=roundOutdatedBits(r,at);
+  const when=new Date(at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  const t="Morning baseline updated "+when+(bits.length?" — "+bits.join(", ")+" older than that":" — nothing else on the card is older")+". Tap to clear.";
+  return '<button type="button" class="mbchg'+(bits.length?" stale":"")+'" title="'+esc(t)+'" aria-label="'+esc(t)+'" '+
+    'onclick="event.stopPropagation();roundBaselineSeen(\''+r.id+'\')">Δ '+esc(when)+(bits.length?" · "+bits.length+" older":"")+'</button>';
+}
+function roundBaselineSeen(id){
+  const r=findAny(id);if(!r)return;
+  const was=r.mbSeen;
+  r.mbSeen=sxNow();stampF(r,"mbSeen");
+  r.updatedAt=Date.now();renderRounds();renderNccu();flushAutosave();
+  showToast("Baseline change cleared — "+soLabel(r),()=>{
+    const rr=findAny(id);if(!rr)return;
+    if(was===undefined)delete rr.mbSeen;else rr.mbSeen=was;
+    stampF(rr,"mbSeen");rr.updatedAt=Date.now();renderRounds();renderNccu();flushAutosave();
+  },"Undo");
+}
+// the words the new baseline added, read straight off the card
+function roundBaselineDiffHtml(r){
+  const at=roundBaselineFresh(r);if(!at)return "";
+  const cur=String(r.morningNotes||"");if(!cur.trim())return "";
+  const prev=String(r.mbPrev||"");
+  const parts=prev.trim()?nccuDiffParts(prev,cur):[{t:cur,s:"add"}];
+  const html=parts.map(p=>{
+    if(!String(p.t||"").trim())return esc(p.t);
+    if(p.s==="same")return nccuTokenHtml(p.t,false);
+    if(p.s==="add")return nccuTokenHtml(p.t,true);
+    return "";
+  }).join("");
+  const bits=roundOutdatedBits(r,at);
+  return '<div class="mbdiff"><span class="mbdifflab">New in the baseline</span>'+html+
+    (bits.length?'<span class="mbstale">'+esc(bits.join(" · "))+' older than this</span>':"")+'</div>';
+}
 function patientHandoffNotesHtml(r){
   return '<div class="handoffnotes" aria-label="Patient sign-out notes"><h3>Sign-out notes</h3>'+
     [["daytime","Afternoon rounds / new daytime information"],["morning","Morning baseline / sign-out notes"],["previous","Previous-day notes"]].map(([kind,label])=>{
       const key=handoffNotesKey(kind),text=kind==="previous"?previousDayNotesText(r):r[key]||"";
-      return '<div class="fld"><label>'+label+'</label><textarea class="evta" data-note-kind="'+kind+'" rows="2" style="width:100%;height:48px;min-height:48px;resize:vertical" oninput="patientHandoffNotesSave(\''+r.id+'\',\''+kind+'\',this)"'+((kind==="morning"||kind==="daytime")?' onblur="patientHandoffNotesRefresh(\''+r.id+'\',this,\''+kind+'\')"':"")+'>'+esc(text)+'</textarea>'+ (kind==="daytime"?'<div class="notehint">Type what you are told through the day — it files into the sign-out boxes when you tap away'+
+      return '<div class="fld"><label>'+label+'</label><textarea class="evta" data-note-kind="'+kind+'" rows="2" style="width:100%;height:48px;min-height:48px;resize:vertical" oninput="patientHandoffNotesSave(\''+r.id+'\',\''+kind+'\',this)"'+((kind==="morning"||kind==="daytime")?' onblur="patientHandoffNotesRefresh(\''+r.id+'\',this,\''+kind+'\')"':"")+'>'+esc(text)+'</textarea>'+ (kind==="morning"?roundBaselineDiffHtml(r):"")+ (kind==="daytime"?'<div class="notehint">Type what you are told through the day — it files into the sign-out boxes when you tap away'+
          (sxHasContent(r)?' · <span class="sxcount">'+sxAll(r).length+' line'+(sxAll(r).length>1?"s":"")+'</span>':"")+'</div>':"")+'</div>';
     }).join("")+'<div class="qbtns"><button type="button" onclick="event.stopPropagation();patientHandoffNotesSaveNow(\''+r.id+'\',this)">Save notes</button>'+
       '<button type="button" title="Move this morning\'s notes down to Previous-day and start a clean day — board values are kept" '+
@@ -7775,6 +7845,7 @@ function roundRowCard(r){
     noExamBadge(r)+
     roundTodoIndicator(r)+
     roundImagingIndicator(r)+
+    roundBaselineChip(r)+
     (dl?'<span class="rdl dl '+dl.cls+'">'+clockIcon()+dl.txt.replace("due in ","").replace("OVERDUE ","−")+'</span>':"")+
     (r.worry?'<span class="bg warn">!</span>':"")+
     (roundRoom(r)?'<span class="rwho'+(r.soCcResp?" roomresp":"")+((r.nccuSO&&nccuReady(r))?" sodoneroom":"")+'">'+esc(roundRoom(r))+'</span>':"")+
@@ -7828,7 +7899,7 @@ function renderRounds(){
     const worry=r.worry?'<span class="bg warn">! 2–3×/day</span>':"";
     const nccu=soMemberBadge(r);
     return '<div class="card hastrash'+(roundIsFloor(r)?' floorcard':'')+(r.seen?' closedc':'')+'" data-id="'+r.id+'" style="border-left-color:'+(r.seen?'var(--ok)':(r.worry?'var(--e3)':(roundIsFloor(r)?'#5aa7ff':'var(--acc)')))+'">'+trashBtn(r.id,"round")+
-     '<div class="badges">'+roundIdentityBadges(r)+roundTodoIndicator(r)+roundImagingIndicator(r)+soTmplBadge(r)+worry+nccu+tags+rColBtn(r)+'</div>'+
+     '<div class="badges">'+roundIdentityBadges(r)+roundTodoIndicator(r)+roundImagingIndicator(r)+roundBaselineChip(r)+soTmplBadge(r)+worry+nccu+tags+rColBtn(r)+'</div>'+
      '<div class="state" style="color:#c8d3e4">'+oneLinerKeyHtml(roundProblemText(r))+'</div>'+
      rStepsHtml(r)+
      '<textarea class="evta rplan" id="rplan_'+r.id+'" placeholder="Plan / to-dos from rounds… (saves as you type)" style="min-height:34px;margin-top:5px" oninput="roundPlanPreview(\''+r.id+'\',this)" onchange="planSave(\''+r.id+'\',this)" onblur="if(this.value.trim())planSave(\''+r.id+'\',this)">'+esc(r.planDraft||"")+'</textarea>'+
@@ -14028,7 +14099,7 @@ function mergeSxArray(primary,secondary,pOwner,sOwner){
 // Fields edited independently on two devices must both survive. Each carries
 // its own stamp in `fAt`; without one we fall back to the record stamp.
 const MERGE_FIELDS=["listMode","listHidden","noExamNow","exam","prevExam","note","plan","planDraft","label","raw","loc","prob","state",
-  "morningNotes","daytimeNotes","previousDayNotes","diWatchLegacy","followupNotes","roundAutoTimersOff","action","trig","owner","team","attg","qs","fname","phone","soT","sxCond","sxHide","sxOrder","soSnap","soSnapDay",
+  "morningNotes","daytimeNotes","previousDayNotes","mbPrev","mbSeen","diWatchLegacy","followupNotes","roundAutoTimersOff","action","trig","owner","team","attg","qs","fname","phone","soT","sxCond","sxHide","sxOrder","soSnap","soSnapDay",
   "slotsOn","slotsOff","slotOrder","slotPrev","exGrid","slotFields",
   "soBoardOn","soExtra","soSuggestOff","soBoxOrder","soDayKey","slotRows","scratch","scratchDone","soProfileOff"];
 function stampF(rec,k){if(!rec)return;rec.fAt=rec.fAt||{};rec.fAt[k]=sxNow()}
