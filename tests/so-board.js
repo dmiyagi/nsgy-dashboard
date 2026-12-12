@@ -373,3 +373,76 @@ const soPullWiring=(function(){
   if(source.indexOf("function soPullUndoAll()")<0)throw new Error('a pull cannot be undone');
   return 'SO auto-pull wiring checks PASS';
 })();report(soPullWiring);
+
+// ---------- Grouping by tag ----------
+const tagGroupResult=new Function(`
+${(source.match(/function roundPrimaryTag\([\s\S]*?\n\}\n/)||[""])[0]}
+${(source.match(/function roundHasTag\([\s\S]*?\n\}\n/)||[""])[0]}
+${(source.match(/function roundTagsInUse\([\s\S]*?\n\}\n/)||[""])[0]}
+${(source.match(/const ROUND_GROUP_ALL="\*";/)||[""])[0]}
+${(source.match(/function roundTagSections\([\s\S]*?\n\}\n/)||[""])[0]}
+function normalizeRoundTags(t){const o=[];(t||[]).forEach(x=>{x=String(x||"").trim();if(x&&o.indexOf(x)<0)o.push(x)});return o.slice(0,4)}
+const S={};
+const mk=(id,tags)=>({id:id,tags:tags});
+const arr=[mk("a",["5E"]),mk("b",["5E"]),mk("c",["7W"]),mk("d",[]),mk("e",["7W","5E"])];
+
+if(roundTagsInUse(arr).join()!=="5E,7W")throw new Error('Tags in use wrong: '+roundTagsInUse(arr));
+if(roundPrimaryTag(arr[4])!=="7W")throw new Error('A card files under its first tag');
+if(!roundHasTag(arr[4],"5E"))throw new Error('A later tag is not seen');
+
+S.roundGroupTag="";
+if(roundTagSections(arr)!==null)throw new Error('Sections built while grouping is off');
+
+// every tag: each card lands in exactly one section
+S.roundGroupTag="*";
+let sec=roundTagSections(arr);
+if(sec.map(x=>x[0]+":"+x[1].length).join(" ")!=="5E:2 7W:2 No tag:1")
+  throw new Error('Every-tag sections wrong: '+sec.map(x=>x[0]+":"+x[1].length).join(" "));
+let seen={};sec.forEach(x=>x[1].forEach(r=>{if(seen[r.id])throw new Error('Card '+r.id+' rendered twice');seen[r.id]=1}));
+if(Object.keys(seen).length!==arr.length)throw new Error('A card was dropped from the sections');
+
+// one tag: that tag, then everyone else — the card tagged second still counts
+S.roundGroupTag="5E";
+sec=roundTagSections(arr);
+if(sec.map(x=>x[0]+":"+x[1].length).join(" ")!=="5E:3 Everyone else:2")
+  throw new Error('Single-tag sections wrong: '+sec.map(x=>x[0]+":"+x[1].length).join(" "));
+seen={};sec.forEach(x=>x[1].forEach(r=>{if(seen[r.id])throw new Error('Card '+r.id+' rendered twice');seen[r.id]=1}));
+if(Object.keys(seen).length!==arr.length)throw new Error('A card was dropped from the single-tag sections');
+return 'Tag grouping checks PASS';`)();report(tagGroupResult);
+
+// chart checks count as patients, and they carry their tags into the list
+const chartCountResult=(function(){
+  const rc=source.match(/const total=list\.length\+chartItems\.length;[\s\S]*?archived\.length\+" archived":""\);/);
+  if(!rc)throw new Error('The count does not include chart checks');
+  if(rc[0].indexOf('" · incl "+chartItems.length+" chart check"')<0)throw new Error('The count does not say how many are chart checks');
+  const proxy=source.match(/function chartCheckRoundProxy\(c\)\{[\s\S]*?\n\}\n/)[0];
+  if(proxy.indexOf("((c&&c.tags)||[]).concat(roundTags(raw||label))")<0)throw new Error("A chart check's own tags are dropped");
+  if(proxy.indexOf("normalizeRoundTags((r.tags||[]).concat(c&&c.tags||[]))")<0)throw new Error("A linked chart check's tags are dropped");
+  return 'Chart checks counted as patients PASS';
+})();report(chartCountResult);
+
+// the setting is saved, stamped, shipped and merged like every other list setting
+const tagSaveResult=(function(){
+  const need=[
+    ['d.roundGroupTag=String(d.roundGroupTag||"");','migrate does not default the setting'],
+    ['d.roundGroupTagAt=d.roundGroupTagAt||0;','migrate does not default the stamp'],
+    ['roundGroupTag:String(S.roundGroupTag||""),roundGroupTagAt:S.roundGroupTagAt||0,','the setting is not in syncDoc'],
+    ['const lgt=local.roundGroupTagAt||0,rgt=remote.roundGroupTagAt||0;','merge does not compare the stamps'],
+    ['roundGroupTag:roundGroupTag,roundGroupTagAt:roundGroupTagAt,','merge does not return the setting'],
+    ['S.roundGroupTag=merged.roundGroupTag;S.roundGroupTagAt=merged.roundGroupTagAt;','a sync result does not apply the setting'],
+    ['S.roundGroupTag=m.roundGroupTag;S.roundGroupTagAt=m.roundGroupTagAt;','a restored backup does not apply the setting']
+  ];
+  need.forEach(([frag,msg])=>{if(source.indexOf(frag)<0)throw new Error(msg)});
+  const setter=source.match(/function setRoundGroupTag\(v\)\{[\s\S]*?\n\}\n/)[0];
+  if(setter.indexOf("S.roundGroupTagAt=Date.now()")<0)throw new Error('the setter does not stamp the change');
+  if(setter.indexOf("save()")<0)throw new Error('the setter does not save');
+  // last write wins, both directions
+  const win=(lv,lat,rv,rat)=>{
+    const lgt=lat||0,rgt=rat||0;
+    return (lgt||rgt)?(lgt>=rgt?String(lv||""):String(rv||"")):String(lv||rv||"");
+  };
+  if(win("5E",2000,"7W",9000)!=="7W")throw new Error('A newer remote choice did not win');
+  if(win("5E",9000,"7W",2000)!=="5E")throw new Error('A newer local choice did not win');
+  if(win("",0,"7W",0)!=="7W")throw new Error('An unstamped setting was lost');
+  return 'Tag grouping save/sync checks PASS';
+})();report(tagSaveResult);

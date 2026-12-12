@@ -506,6 +506,8 @@ button.bg.chgreset{font-family:var(--font);cursor:pointer;line-height:1.45}
 button.bg.chgreset:hover{background:var(--e1);color:#231d00}
 #nccuResetBtn{border-color:var(--e1);color:var(--e1)}
 #nccuDiffBtn.on{border-color:var(--e1);color:var(--e1)}
+#roundGroupTagSel.on{border-color:var(--acc);color:var(--acc)}
+.tagsec>summary{color:var(--acc);font-weight:800}
 .sopullwrap{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .sopullnote{font-size:11px;font-weight:800;color:var(--ok);white-space:nowrap}
 .nccunext{display:flex;align-items:center;gap:8px;margin-top:9px;padding:7px 9px;background:var(--card2);border:1px solid var(--line);border-left:2px solid var(--teal);border-radius:8px;flex-wrap:nowrap;overflow:hidden}
@@ -1000,7 +1002,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.302 · 2026-12-11</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.303 · 2026-12-12</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1161,6 +1163,7 @@ B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
       <button class="btn sec sm" id="soAllBtn" onclick="toggleSoAll()" title="Put every rounds patient and chart check on the SO board">● SO all</button>
       <button class="btn sec sm autotimer" id="roundTimersBtn" onclick="setRoundAutoTimers(!roundAutoTimersOff())">Auto timers</button>
       <button class="btn sec sm" id="floorGroupBtn" onclick="toggleFloorGroup()">Floors</button>
+      <select class="btn sec sm" id="roundGroupTagSel" onchange="setRoundGroupTag(this.value)" title="Break the rounds list into sections by tag — a floor, a service, anything you tag"><option value="">Group by tag…</option></select>
     </div>
     <div class="toolgrp">
       <button class="btn sec sm" onclick="exportRoundsToSel()">⇉ Export chart checks</button>
@@ -3722,6 +3725,8 @@ function migrate(d){
   d.round24At=d.round24At||0;
   d.roundGroupFloor=!!d.roundGroupFloor;
   d.roundGroupFloorAt=d.roundGroupFloorAt||0;
+  d.roundGroupTag=String(d.roundGroupTag||"");
+  d.roundGroupTagAt=d.roundGroupTagAt||0;
   d.boardAutoTimersOff=!!d.boardAutoTimersOff;
   d.boardAutoTimersAt=d.boardAutoTimersAt||0;
   BOARD_AUTO_TIMERS_OFF=d.boardAutoTimersOff;
@@ -7697,6 +7702,56 @@ function toggleFloorGroup(){
   S.roundGroupFloorAt=Date.now();          // the list opens the way you left it
   renderRounds();save();
 }
+// ---------- sections by tag ----------
+// A card carries up to four tags; the first is the one it files under, so a
+// card appears once and once only however many tags it has.
+function roundPrimaryTag(r){
+  const t=normalizeRoundTags((r&&r.tags)||[]);
+  return t.length?t[0]:"";
+}
+function roundHasTag(r,tag){
+  return normalizeRoundTags((r&&r.tags)||[]).indexOf(tag)>=0;
+}
+// every tag in use on the list right now, commonest first
+function roundTagsInUse(arr){
+  const n={};
+  (arr||[]).forEach(r=>normalizeRoundTags((r&&r.tags)||[]).forEach(t=>{n[t]=(n[t]||0)+1}));
+  return Object.keys(n).sort((a,b)=>(n[b]-n[a])||a.localeCompare(b));
+}
+const ROUND_GROUP_ALL="*";
+function setRoundGroupTag(v){
+  S.roundGroupTag=String(v||"");
+  S.roundGroupTagAt=Date.now();          // the list opens the way you left it
+  renderRounds();save();
+}
+function renderRoundGroupTagSel(arr){
+  const el=document.getElementById("roundGroupTagSel");if(!el)return;
+  const cur=String(S.roundGroupTag||"");
+  const tags=roundTagsInUse(arr);
+  if(cur&&cur!==ROUND_GROUP_ALL&&tags.indexOf(cur)<0)tags.unshift(cur);
+  el.innerHTML='<option value="">Group by tag…</option>'+
+    '<option value="'+ROUND_GROUP_ALL+'">Every tag</option>'+
+    tags.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join("");
+  el.value=cur;
+  el.classList.toggle("on",!!cur);
+}
+// [label, cards] for each section, in the order they should read
+function roundTagSections(arr){
+  const mode=String(S.roundGroupTag||"");
+  if(!mode)return null;
+  if(mode!==ROUND_GROUP_ALL){
+    const hit=arr.filter(r=>roundHasTag(r,mode)),rest=arr.filter(r=>!roundHasTag(r,mode));
+    return [[mode,hit],["Everyone else",rest]];
+  }
+  const order=roundTagsInUse(arr),buckets={};
+  order.forEach(t=>{buckets[t]=[]});
+  const untagged=[];
+  arr.forEach(r=>{
+    const t=roundPrimaryTag(r);
+    if(t&&buckets[t])buckets[t].push(r);else untagged.push(r);
+  });
+  return order.map(t=>[t,buckets[t]]).filter(x=>x[1].length).concat(untagged.length?[["No tag",untagged]]:[]);
+}
 function toggleRoundFloor(id){
   const r=S.rounds.find(x=>x.id===id);if(!r)return;
   r.isFloor=roundIsFloor(r)?false:true;
@@ -7791,6 +7846,9 @@ function chartCheckRoundProxy(c){
   if(linked){
     const r=Object.assign({},linked);
     if(!r.raw&&raw)r.raw=raw;
+    // a tag put on the chart check groups it too, alongside the patient's own
+    const merged=normalizeRoundTags((r.tags||[]).concat(c&&c.tags||[]));
+    if(merged.length)r.tags=merged;
     return r;
   }
   const label=roundLabel([c&&c.loc,patientLast3(c)].filter(Boolean).join(" "))||roundLabel(raw)||c.loc||"Chart check";
@@ -7798,7 +7856,7 @@ function chartCheckRoundProxy(c){
     id:c.id,
     label:label,
     raw:raw||label,
-    tags:normalizeRoundTags(roundTags(raw||label)),
+    tags:normalizeRoundTags(((c&&c.tags)||[]).concat(roundTags(raw||label))),
     team:c.team||teamFromText(raw),
     attg:c.attg||attgFromText(raw),
     soCcResp:c.soCcResp,
@@ -7880,8 +7938,13 @@ function renderRounds(){
   const archived=visible.filter(roundArchived).slice().sort((a,b)=>(a.archiveUntil||0)-(b.archiveUntil||0));
   const list=roundsOnScreen().list;
   autoScheduleRoundDateTasksFor(visible);
-  const rc=document.getElementById("roundcount");if(rc)rc.textContent=list.length+" patient"+(list.length===1?"":"s")+(archived.length?" · "+archived.length+" archived":"");
   const chartItems=(S.consults||[]).filter(c=>!c.closed&&!c.listHidden&&c.type==="CHART"&&matchSearch(c)).map(c=>Object.assign(chartCheckRoundProxy(c),{_chartCard:c})).filter(r=>!soCcOnly||r.soCcResp);
+  // a chart check is a patient you are responsible for, so it counts as one
+  const total=list.length+chartItems.length;
+  const rc=document.getElementById("roundcount");
+  if(rc)rc.textContent=total+" patient"+(total===1?"":"s")+
+    (chartItems.length?" · incl "+chartItems.length+" chart check"+(chartItems.length===1?"":"s"):"")+
+    (archived.length?" · "+archived.length+" archived":"");
   const woundMix=S.roundGroupFloor?[]:woundMixRows();
   const woundItems=woundMix.map(([w,former])=>Object.assign({},w,{_woundCard:w,_woundFormer:former}));
   const woundMixed=new Set(woundMix.map(([w])=>w.id));
@@ -7923,7 +7986,17 @@ function renderRounds(){
      '</div>';
   }).join("");
   let mainHtml="";
-  if(list.length&&S.roundGroupFloor){
+  const groupPool=list.concat(chartItems,woundItems);
+  renderRoundGroupTagSel(groupPool);
+  const sections=S.roundGroupTag?roundTagSections(groupPool.slice().sort(cmp)):null;
+  if(sections){
+    mainHtml=sections.length
+      ? sections.map(([label,rows])=>
+          '<details class="closedsec tagsec" open><summary>'+esc(label)+' ('+rows.length+')</summary>'+
+          (rows.length?renderRoundList(rows):'<div class="empty" style="padding:14px 10px">Nobody here.</div>')+
+          '</details>').join("")
+      : '<div class="empty">Nothing on the list to group yet.</div>';
+  }else if(list.length&&S.roundGroupFloor){
     const floors=list.filter(roundIsFloor),other=list.filter(r=>!roundIsFloor(r));
     mainHtml=(other.length?renderRoundList(other):'<div class="empty" style="padding:14px 10px">No ICU/ED/other patients in this view.</div>')+
       (floors.length?'<details class="closedsec floorsec" open><summary>Floor patients ('+floors.length+')</summary>'+renderRoundList(floors)+'</details>':"");
@@ -7933,7 +8006,7 @@ function renderRounds(){
     const mixed=list.concat(S.roundGroupFloor?[]:chartItems,woundItems).sort(cmp);
     mainHtml=mixed.length?renderRoundList(mixed):'<div class="empty">Paste your list above and hit Sort — each line becomes a rounding card.</div>';
   }
-  el.innerHTML=mainHtml+renderRoundArchive(archived)+(S.roundGroupFloor?renderRoundChartCheckList():"")+
+  el.innerHTML=mainHtml+renderRoundArchive(archived)+((S.roundGroupFloor&&!sections)?renderRoundChartCheckList():"")+
     renderRoundWoundList(visible.concat(S.rounds.filter(r=>r.listMode==="wound"&&matchSearch(r))),woundMixed)+trashHtml("round");
 }
 function roundAutoTimersOff(){return !!((S.consults||[]).find(c=>c.type==="HANDOFF_NOTES")||{}).roundAutoTimersOff}
@@ -14111,7 +14184,7 @@ async function fetchGistFile(f,auto){
   if(!r.ok){const e=new Error("GitHub raw "+r.status);e.status=r.status;throw e}
   return r.text();
 }
-function syncDoc(){return {tombFormat:2,consults:S.consults,rounds:S.rounds||[],formerWounds:S.formerWounds||[],tomb:S.tomb||{},day:S.day,roundCycleAt:S.roundCycleAt||0,round24:!!S.round24,round24At:S.round24At||0,roundGroupFloor:!!S.roundGroupFloor,roundGroupFloorAt:S.roundGroupFloorAt||0,boardAutoTimersOff:!!S.boardAutoTimersOff,boardAutoTimersAt:S.boardAutoTimersAt||0,ts:Date.now()}}
+function syncDoc(){return {tombFormat:2,consults:S.consults,rounds:S.rounds||[],formerWounds:S.formerWounds||[],tomb:S.tomb||{},day:S.day,roundCycleAt:S.roundCycleAt||0,round24:!!S.round24,round24At:S.round24At||0,roundGroupFloor:!!S.roundGroupFloor,roundGroupFloorAt:S.roundGroupFloorAt||0,roundGroupTag:String(S.roundGroupTag||""),roundGroupTagAt:S.roundGroupTagAt||0,boardAutoTimersOff:!!S.boardAutoTimersOff,boardAutoTimersAt:S.boardAutoTimersAt||0,ts:Date.now()}}
 const TOMB_KEEP_MS=45*24*3600*1000;
 function tombStamp(){return Date.now()}
 function tombSet(id,ts){
@@ -14389,10 +14462,15 @@ function mergeState(local,remote){
   const lgf=local.roundGroupFloorAt||0,rgf=remote.roundGroupFloorAt||0;
   const roundGroupFloorAt=Math.max(lgf,rgf);
   const roundGroupFloor=(lgf||rgf)?(lgf>=rgf?!!local.roundGroupFloor:!!remote.roundGroupFloor):!!(local.roundGroupFloor||remote.roundGroupFloor);
+  // the tag the list is grouped by is a setting like the rest: the newer edit wins
+  const lgt=local.roundGroupTagAt||0,rgt=remote.roundGroupTagAt||0;
+  const roundGroupTagAt=Math.max(lgt,rgt);
+  const roundGroupTag=(lgt||rgt)?(lgt>=rgt?String(local.roundGroupTag||""):String(remote.roundGroupTag||""))
+    :String(local.roundGroupTag||remote.roundGroupTag||"");
   const lat=local.boardAutoTimersAt||0,rat=remote.boardAutoTimersAt||0;
   const boardAutoTimersAt=Math.max(lat,rat);
   const boardAutoTimersOff=(lat||rat)?(lat>=rat?!!local.boardAutoTimersOff:!!remote.boardAutoTimersOff):!!(local.boardAutoTimersOff||remote.boardAutoTimersOff);
-  return {tombFormat:2,consults:consults,rounds:rounds,formerWounds:formerWounds,tomb:tomb,day:day,roundCycleAt:roundCycleAt,round24:round24,round24At:round24At,roundGroupFloor:roundGroupFloor,roundGroupFloorAt:roundGroupFloorAt,boardAutoTimersOff:boardAutoTimersOff,boardAutoTimersAt:boardAutoTimersAt};
+  return {tombFormat:2,consults:consults,rounds:rounds,formerWounds:formerWounds,tomb:tomb,day:day,roundCycleAt:roundCycleAt,round24:round24,round24At:round24At,roundGroupFloor:roundGroupFloor,roundGroupFloorAt:roundGroupFloorAt,roundGroupTag:roundGroupTag,roundGroupTagAt:roundGroupTagAt,boardAutoTimersOff:boardAutoTimersOff,boardAutoTimersAt:boardAutoTimersAt};
 }
 function parseSyncDocument(content){
   const doc=JSON.parse(content);
@@ -14452,7 +14530,7 @@ async function doSync(auto){
     const merged=mergeState(S,remoteSnapshot);
     preserveLocalCardView(S,merged);
     slotCustomScan(merged);                 // rows another device named arrive with it
-    S.consults=merged.consults;S.rounds=merged.rounds;S.formerWounds=merged.formerWounds;S.tomb=merged.tomb;S.day=merged.day;S.roundCycleAt=merged.roundCycleAt;S.round24=merged.round24;S.round24At=merged.round24At;S.roundGroupFloor=merged.roundGroupFloor;S.roundGroupFloorAt=merged.roundGroupFloorAt;S.boardAutoTimersOff=merged.boardAutoTimersOff;S.boardAutoTimersAt=merged.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
+    S.consults=merged.consults;S.rounds=merged.rounds;S.formerWounds=merged.formerWounds;S.tomb=merged.tomb;S.day=merged.day;S.roundCycleAt=merged.roundCycleAt;S.round24=merged.round24;S.round24At=merged.round24At;S.roundGroupFloor=merged.roundGroupFloor;S.roundGroupFloorAt=merged.roundGroupFloorAt;S.roundGroupTag=merged.roundGroupTag;S.roundGroupTagAt=merged.roundGroupTagAt;S.boardAutoTimersOff=merged.boardAutoTimersOff;S.boardAutoTimersAt=merged.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
     compactBoardForStartup();
     // Show the fetched/merged cards before waiting for a possible upload.
     renderAllSafe();
@@ -14576,7 +14654,7 @@ async function findAllSyncGists(){
 function absorbRemote(remote){
   const m=mergeState(S,remote);
   slotCustomScan(m);
-  S.consults=m.consults;S.rounds=m.rounds;S.formerWounds=m.formerWounds;S.tomb=m.tomb;S.day=m.day;S.roundCycleAt=m.roundCycleAt;S.round24=m.round24;S.round24At=m.round24At;S.roundGroupFloor=m.roundGroupFloor;S.roundGroupFloorAt=m.roundGroupFloorAt;S.boardAutoTimersOff=m.boardAutoTimersOff;S.boardAutoTimersAt=m.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
+  S.consults=m.consults;S.rounds=m.rounds;S.formerWounds=m.formerWounds;S.tomb=m.tomb;S.day=m.day;S.roundCycleAt=m.roundCycleAt;S.round24=m.round24;S.round24At=m.round24At;S.roundGroupFloor=m.roundGroupFloor;S.roundGroupFloorAt=m.roundGroupFloorAt;S.roundGroupTag=m.roundGroupTag;S.roundGroupTagAt=m.roundGroupTagAt;S.boardAutoTimersOff=m.boardAutoTimersOff;S.boardAutoTimersAt=m.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
 }
 // if an earlier build ever made a second sync gist, pull its contents in rather
 // than stranding whatever was written there
