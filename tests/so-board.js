@@ -339,3 +339,37 @@ const mbSyncResult=(function(){
   if(notes&&notes[0].indexOf("roundBaselineDiffHtml")>=0)throw new Error('baseline wording leaked onto the rounds card');
   return 'Baseline highlight sync checks PASS';
 })();report(mbSyncResult);
+
+// ---------- Rounds auto-updates the SO board ----------
+const soPullResult=new Function(`
+${(source.match(/function soPullParts\([\s\S]*?\n\}\n/)||[""])[0]}
+${(source.match(/function soPullSame\([^\n]*\n/)||[""])[0]}
+function examLatestText(r){return String(r.exam||"")}
+function roundProblemText(r){return String(r.raw||"")}
+const r={morningNotes:"a",daytimeNotes:"b",exam:"c",raw:"d"};
+const p=soPullParts(r);
+if(p.m!=="a"||p.d!=="b"||p.e!=="c"||p.o!=="d")throw new Error('Pull parts read the wrong fields');
+if(!soPullSame(p,soPullParts(r)))throw new Error('Unchanged card reported as changed');
+if(soPullSame(p,null))throw new Error('A card never pulled was treated as current');
+["morningNotes","daytimeNotes","exam","raw"].forEach(k=>{
+  const c=Object.assign({},r);c[k]=c[k]+"!";
+  if(soPullSame(p,soPullParts(c)))throw new Error('A change to '+k+' did not trigger a pull');
+});
+return 'SO pull signature checks PASS';`)();report(soPullResult);
+
+const soPullWiring=(function(){
+  const fn=(source.match(/function soAutoPull\(r\)\{[\s\S]*?\n\}\n/)||[""])[0];
+  if(!fn)throw new Error('soAutoPull not found');
+  if(fn.indexOf("if(soPullSame(was,now))return 0")<0)throw new Error('pull does not stop when nothing moved');
+  if(fn.indexOf("soRefreshFromBaseline")<0||fn.indexOf("soRefreshFromDaytime")<0)throw new Error('notes are not refiled on a pull');
+  if(fn.indexOf('was&&was.o!==now.o')<0)throw new Error('the one-liner follows rounds without rounds having moved');
+  if(fn.indexOf('r.soSnap["One-liner"]')<0)throw new Error('a replaced one-liner is not kept for the change view');
+  const all=(source.match(/function soAutoPullAll\(\)\{[\s\S]*?\n\}\n/)||[""])[0];
+  if(all.indexOf("if(soPulling)return 0")<0)throw new Error('no re-entry guard on the board pull');
+  if(all.indexOf("if(n)autosave()")<0)throw new Error('a pull that changed nothing still saves');
+  const render=(source.match(/function renderNccu\(\)\{[\s\S]*?renderNccuHighlightChips/)||[""])[0];
+  if(render.indexOf("soAutoPullAll()")<0)throw new Error('the board does not pull when it opens');
+  if(source.indexOf("let nccuCompact=true,nccuDiff=true")<0)throw new Error("today's changes are not shown by default");
+  if(source.indexOf("function soPullUndoAll()")<0)throw new Error('a pull cannot be undone');
+  return 'SO auto-pull wiring checks PASS';
+})();report(soPullWiring);

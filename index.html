@@ -506,6 +506,8 @@ button.bg.chgreset{font-family:var(--font);cursor:pointer;line-height:1.45}
 button.bg.chgreset:hover{background:var(--e1);color:#231d00}
 #nccuResetBtn{border-color:var(--e1);color:var(--e1)}
 #nccuDiffBtn.on{border-color:var(--e1);color:var(--e1)}
+.sopullwrap{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.sopullnote{font-size:11px;font-weight:800;color:var(--ok);white-space:nowrap}
 .nccunext{display:flex;align-items:center;gap:8px;margin-top:9px;padding:7px 9px;background:var(--card2);border:1px solid var(--line);border-left:2px solid var(--teal);border-radius:8px;flex-wrap:nowrap;overflow:hidden}
 .nccunext .ract{flex:1;min-width:40px;font-size:12.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nccunext.none .ract{color:var(--mut);font-style:italic}
@@ -998,7 +1000,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.301 · 2026-12-07</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.302 · 2026-12-11</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1100,6 +1102,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
     </div>
     <button class="btn sec sm" onclick="copyNccuSignout()">Copy SO board</button>
     <button class="btn sec sm" onclick="renderNccu()">Refresh</button>
+    <div id="soPullNote" class="sopullwrap"></div>
   </div>
   <div id="nccucards"></div>
 </section>
@@ -9835,7 +9838,7 @@ const NCCU_FIELDS=[
   ["Endo","Endo"],
   ["Prophylaxis","Prophylaxis"]
 ];
-let nccuCompact=true,nccuDiff=false,nccuHighlights=[];
+let nccuCompact=true,nccuDiff=true,nccuHighlights=[];
 const nccuSessionViews=new Map();
 let openNccuTodoTimer=null; // "<id>:<i>"
 // ---- change highlighting: what moved since this card was last marked seen ----
@@ -12677,8 +12680,82 @@ function nccuRemove(id){
     renderNccu();renderRounds();flushAutosave();
   });
 }
+// ---------- the rounds card is the source; the board follows it ----------
+// The board used to take a value from the rounds card once and then keep it,
+// so a sign-out opened later could read back something written hours ago.
+// Now every open compares the board against what rounds actually says and
+// pulls anything that moved — once per real change, not once per render.
+let soPulling=false,soPullUndo=null,soPullCount=0;
+function soPullParts(r){
+  return {
+    m:String((r&&r.morningNotes)||""),
+    d:String((r&&r.daytimeNotes)||""),
+    e:String(examLatestText(r)||""),
+    o:String(roundProblemText(r)||"")
+  };
+}
+function soPullSame(a,b){return !!a&&!!b&&a.m===b.m&&a.d===b.d&&a.e===b.e&&a.o===b.o}
+function soPullSnapshot(r){
+  try{return {id:r.id,slots:JSON.parse(JSON.stringify(r.slots||{})),so:JSON.parse(JSON.stringify(r.so||{}))}}
+  catch(e){return null}
+}
+function soAutoPull(r){
+  if(!r)return 0;
+  const now=soPullParts(r),was=r.soPull;
+  if(soPullSame(was,now))return 0;
+  const before=soPullSnapshot(r);
+  let n=0;
+  // what the notes say files into the boxes, exactly as Save notes does
+  if(!was||was.m!==now.m)n+=soRefreshFromBaseline(r)||0;
+  if(!was||was.d!==now.d)n+=soRefreshFromDaytime(r)||0;
+  // the one-liner follows the rounds list, but only when rounds itself moved
+  if(was&&was.o!==now.o&&now.o){
+    r.so=r.so||{};
+    if(String(r.so["One-liner"]||"")!==now.o){
+      // keep what it said, so Δ Changes shows the swap
+      if(r.soSnapDay!==todayStr()){r.soSnap={};r.soSnapDay=todayStr()}
+      r.soSnap=r.soSnap||{};
+      if(r.soSnap["One-liner"]===undefined)r.soSnap["One-liner"]=String(r.so["One-liner"]||"");
+      r.so["One-liner"]=now.o;stampSo(r,"One-liner");n++;
+    }
+  }
+  r.soPull=now;
+  if(n){stampF(r,"soPull");r.updatedAt=Date.now();if(before)(soPullUndo=soPullUndo||[]).push(before)}
+  return n;
+}
+// run for the whole board, with one Undo covering the lot
+function soAutoPullAll(){
+  if(soPulling)return 0;
+  soPulling=true;
+  let n=0;
+  try{nccuPatients().forEach(r=>{n+=soAutoPull(r)})}
+  finally{soPulling=false}
+  if(n)autosave();
+  return n;
+}
+function renderSoPullNote(n){
+  const el=document.getElementById("soPullNote");if(!el)return;
+  if(n)soPullCount=n;
+  if(!soPullCount||!(soPullUndo||[]).length){el.innerHTML="";return}
+  el.innerHTML='<span class="sopullnote">⟳ pulled '+soPullCount+' update'+(soPullCount>1?"s":"")+
+    ' from rounds</span><button type="button" class="btn sec sm" onclick="soPullUndoAll()">Undo</button>';
+}
+function soPullUndoAll(){
+  const snaps=soPullUndo||[];
+  snaps.forEach(sn=>{
+    const r=findAny(sn.id);if(!r)return;
+    r.slots=sn.slots;r.so=sn.so;
+    stampF(r,"slots");Object.keys(sn.so||{}).forEach(k=>stampSo(r,k));
+    r.updatedAt=Date.now();
+  });
+  soPullUndo=null;soPullCount=0;
+  renderNccu();flushAutosave();
+  showToast("Put the board back the way it was — rounds will not pull those again");
+}
 function renderNccu(){
   const el=document.getElementById("nccucards");if(!el)return;
+  const pulled=soAutoPullAll();
+  renderSoPullNote(pulled);
   renderNccuHighlightChips();
   renderSoTmplAll();
   const db=document.getElementById("nccuDiffBtn");if(db)db.classList.toggle("on",nccuDiff);
