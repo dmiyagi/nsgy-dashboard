@@ -446,3 +446,65 @@ const tagSaveResult=(function(){
   if(win("",0,"7W",0)!=="7W")throw new Error('An unstamped setting was lost');
   return 'Tag grouping save/sync checks PASS';
 })();report(tagSaveResult);
+
+// ---------- Find in context ----------
+const ctxResult=new Function(`
+${(source.match(/function ctxClauses\([\s\S]*?\n\}\n/)||[""])[0]}
+${(source.match(/const CTX_MAX=\d+;/)||[""])[0]}
+${(source.match(/function ctxSnippets\([\s\S]*?\n\}\n/)||[""])[0]}
+function rxEsc(s){return String(s).replace(/[.*+?^\${}()|[\\]\\\\]/g,"\\\\$&")}
+
+// a full stop only ends a clause when a space or the end follows it
+let c=ctxClauses("cardene gtt 0.5 mg/hr for SBP < 140. Na 138, keep > 135");
+if(c.length!==3)throw new Error('Clause split wrong: '+JSON.stringify(c));
+if(c[0].indexOf("0.5")<0)throw new Error('A decimal was split apart');
+c=ctxClauses("keppra 1g q.12h, dex 2.5 mg");
+if(c.length!==2||c[0].indexOf("q.12h")<0)throw new Error('A dose abbreviation was split apart: '+JSON.stringify(c));
+if(ctxClauses("one\\ntwo, three").length!==3)throw new Error('Line breaks do not split');
+
+// the clause a term sits in comes back, and only that clause
+let s=ctxSnippets("Na 138, cardene gtt for SBP less than 140, keppra 1g BID","cardene");
+if(s.length!==1||s[0]!=="cardene gtt for SBP less than 140")throw new Error('Wrong clause: '+JSON.stringify(s));
+if(ctxSnippets("keppra 1g BID","cardene").length)throw new Error('A term that is absent still matched');
+if(!ctxSnippets("Cardene GTT at 3","CARDENE").length)throw new Error('Matching is case sensitive');
+
+// a bare mention is widened, because it says nothing on its own
+s=ctxSnippets("on cardene, titrate to SBP under 140","cardene");
+if(s[0].indexOf("titrate")<0)throw new Error('A bare hit was not widened: '+JSON.stringify(s));
+
+// long clauses are cut, not dumped whole
+s=ctxSnippets("cardene "+new Array(60).join("word "),"cardene");
+if(s[0].length>CTX_MAX)throw new Error('A long clause was not trimmed');
+if(s[0].slice(-1)!=="\\u2026")throw new Error('A trimmed clause does not say it was trimmed');
+return 'Find-in-context checks PASS';`)();report(ctxResult);
+
+const ctxWiring=(function(){
+  const src=source.match(/function roundCtxSources\(r\)\{[\s\S]*?\n\}\n/)[0];
+  ["One-liner","Exam","To-do","Baseline","Daytime","Previous"].forEach(l=>{
+    if(src.indexOf('"'+l+'"')<0)throw new Error(l+' is not searched');
+  });
+  if(src.indexOf("copyView(r)")<0)throw new Error('the slot scan reads the card itself, which lazily writes to it');
+  if(source.indexOf("roundCtxHtml(r)+'</div>'")<0)throw new Error('the context box is missing from the collapsed row');
+  const rr=source.match(/function renderRounds\(\)\{[\s\S]*?const groupPool=/)[0];
+  if(rr.indexOf("roundCtxOnly&&roundCtxTerms.length")<0)throw new Error('Only matches does not narrow the list');
+  if(rr.indexOf("renderRoundCtxChips(ctxCount)")<0)throw new Error('the term chips are never drawn');
+  return 'Find-in-context wiring checks PASS';
+})();report(ctxWiring);
+
+// ---------- SO boxes: one line until opened, and draggable ----------
+const slotOpenResult=(function(){
+  const row=source.match(/function slotRowHtml\(r,k,first,last,tier\)\{[\s\S]*?\n\}\n/)[0];
+  if(row.indexOf("const open=slotIsOpen(r.id,k)")<0)throw new Error('a row does not know whether it is open');
+  if(row.indexOf('(open?\'<div class="slotfields')<0)throw new Error('the fields are drawn even when the box is closed');
+  if(row.indexOf('(open?"":\'<span class="slotsum')<0)throw new Error('a closed box does not show what it says');
+  ["slotDragStart","slotDragOver","slotDrop","slotDragEnd"].forEach(f=>{
+    if(row.indexOf(f)<0)throw new Error(f+' is not wired to the row');
+  });
+  if(row.indexOf("slotGrabTap")<0)throw new Error('there is no tap-to-move for touch');
+  if(source.indexOf("function slotIsOpen(id,k){return !!slotOpen[slotOpenKey(id,k)]}")<0)throw new Error('boxes do not default to closed');
+  const reorder=source.match(/function slotReorder\([\s\S]*?\n\}\n/)[0];
+  if(reorder.indexOf('stampF(r,"slotOrder")')<0)throw new Error('a dragged order is not stamped');
+  if(reorder.indexOf("flushAutosave()")<0)throw new Error('a dragged order is not saved');
+  if(source.indexOf("slotOpenAll")<0||source.indexOf("Open fields")<0||source.indexOf("Close fields")<0)throw new Error('no open-all / close-all control');
+  return 'SO box collapse + drag checks PASS';
+})();report(slotOpenResult);

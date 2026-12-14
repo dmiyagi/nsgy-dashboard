@@ -508,6 +508,10 @@ button.bg.chgreset:hover{background:var(--e1);color:#231d00}
 #nccuDiffBtn.on{border-color:var(--e1);color:var(--e1)}
 #roundGroupTagSel.on{border-color:var(--acc);color:var(--acc)}
 .tagsec>summary{color:var(--acc);font-weight:800}
+.ctxbox{display:flex;flex-direction:column;gap:3px;margin:4px 0 2px;padding:5px 7px;background:var(--card2);border:1px solid var(--line);border-radius:8px}
+.ctxrow{font-size:11.5px;line-height:1.4;color:var(--text)}
+.ctxlab{display:inline-block;min-width:62px;font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin-right:6px}
+.ctxmore{color:var(--mut);font-style:italic}
 .sopullwrap{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .sopullnote{font-size:11px;font-weight:800;color:var(--ok);white-space:nowrap}
 .nccunext{display:flex;align-items:center;gap:8px;margin-top:9px;padding:7px 9px;background:var(--card2);border:1px solid var(--line);border-left:2px solid var(--teal);border-radius:8px;flex-wrap:nowrap;overflow:hidden}
@@ -729,7 +733,7 @@ select.sxrole{min-width:92px;max-width:132px;padding-right:4px}
   margin:10px 0 5px;padding-top:6px;border-top:1px solid rgba(139,167,214,.16)}
 .slotgroup:first-child{margin-top:0;padding-top:0;border-top:none}
 /* one section = one rounded block: its name reads first, its boxes are the detail */
-.slotrow{display:grid;grid-template-columns:116px minmax(0,1fr) 50px;gap:8px;align-items:center;
+.slotrow{display:grid;grid-template-columns:15px 116px minmax(0,1fr) 50px;gap:8px;align-items:center;
   margin-bottom:6px;padding:6px 7px;background:var(--card);border:1px solid var(--line);border-radius:11px}
 .slotrow:focus-within{border-color:rgba(90,162,255,.55)}
 .slotrow.empty{background:transparent;border-style:dashed;border-color:rgba(139,167,214,.18)}
@@ -765,6 +769,16 @@ select.sxrole{min-width:92px;max-width:132px;padding-right:4px}
   font-family:var(--font);font-size:12px;padding:4px 6px;max-width:190px}
 .tcexam button{border:1px solid var(--teal);background:transparent;color:var(--teal);border-radius:7px;
   font-size:11.5px;font-weight:700;padding:4px 10px;cursor:pointer;font-family:var(--font)}
+.slotgrip{cursor:grab;color:var(--mut);font-size:12px;line-height:1;text-align:center;user-select:none;touch-action:none}
+.slotgrip:active{cursor:grabbing}
+.slotrow.held{outline:2px dashed var(--acc);outline-offset:1px}
+.slotrow.slotdragover{border-color:var(--acc);box-shadow:0 -2px 0 var(--acc) inset}
+.slothead{cursor:pointer;display:flex;align-items:center;gap:4px}
+.slotcar{color:var(--mut);font-size:9px}
+.slotsum{min-width:0;font-size:12px;line-height:1.35;color:var(--text);cursor:pointer;
+  overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.slotsum.blank{color:var(--mut)}
+.slotrow.open{align-items:start}
 .slotctl{display:flex;gap:1px;align-items:center}
 .slotctl button{border:none;background:transparent;color:var(--mut);font-size:12px;cursor:pointer;
   font-family:var(--font);line-height:1;padding:2px 3px}
@@ -1002,7 +1016,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.303 · 2026-12-12</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.304 · 2026-12-13</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1163,6 +1177,8 @@ B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
       <button class="btn sec sm" id="soAllBtn" onclick="toggleSoAll()" title="Put every rounds patient and chart check on the SO board">● SO all</button>
       <button class="btn sec sm autotimer" id="roundTimersBtn" onclick="setRoundAutoTimers(!roundAutoTimersOff())">Auto timers</button>
       <button class="btn sec sm" id="floorGroupBtn" onclick="toggleFloorGroup()">Floors</button>
+      <input class="nccuhighlight" id="roundCtxInput" placeholder="Find in context — cardene…" title="Type a word and each card shows the clause it sits in" onkeydown="roundCtxKey(event)">
+      <div class="nccuhchips" id="roundCtxChips"></div>
       <select class="btn sec sm" id="roundGroupTagSel" onchange="setRoundGroupTag(this.value)" title="Break the rounds list into sections by tag — a floor, a service, anything you tag"><option value="">Group by tag…</option></select>
     </div>
     <div class="toolgrp">
@@ -7884,6 +7900,101 @@ function roundPrimaryDxTag(r){
   const tags=normalizeRoundTags((r.tags||[]).concat(roundTags([r.raw,r.label].filter(Boolean).join(" "))));
   return pr.find(x=>tags.includes(x))||tags[0]||"";
 }
+// ---------- pull the clause a word sits in ----------
+// Typing "cardene" should not just mark the word — it should hand back the bit
+// of the note that says something: "cardene gtt for SBP < 140". Clauses break
+// on , ; and a sentence stop, which is a full stop followed by a space or the
+// end — so 0.5, q.6h and 2.5 mg stay in one piece.
+function ctxClauses(text){
+  const t=String(text||"").replace(/[\r\n]+/g,"; ").replace(/\s+/g," ");
+  const out=[];let buf="";
+  for(let i=0;i<t.length;i++){
+    const ch=t[i],next=t[i+1];
+    const stop=(ch===","||ch===";"||ch==="\u00b7")||(ch==="."&&(next===undefined||next===" "));
+    if(stop){if(buf.trim())out.push(buf.trim());buf=""}
+    else buf+=ch;
+  }
+  if(buf.trim())out.push(buf.trim());
+  return out;
+}
+const CTX_MAX=160;
+// the clause the term is in — and the next one too when the hit is bare,
+// because "cardene gtt" on its own tells you nothing you did not type
+function ctxSnippets(text,term){
+  const t=String(term||"").trim();if(!t)return [];
+  const re=new RegExp(rxEsc(t),"i");
+  const cl=ctxClauses(text),out=[];
+  cl.forEach((c,i)=>{
+    if(!re.test(c))return;
+    let s=c;
+    if(s.split(/\s+/).length<4&&cl[i+1])s=s+", "+cl[i+1];
+    if(s.length>CTX_MAX)s=s.slice(0,CTX_MAX-1).replace(/\s\S*$/,"")+"…";
+    out.push(s);
+  });
+  return out;
+}
+// everywhere on a card that words live
+function roundCtxSources(r){
+  const out=[],add=(l,t)=>{t=String(t||"").trim();if(t)out.push([l,t])};
+  add("One-liner",roundProblemText(r));
+  add("Exam",examLatestText(r));
+  (r.steps||[]).filter(x=>!effectivelyDone(r,x)).forEach(x=>add("To-do",x.t));
+  add("Baseline",r.morningNotes);
+  add("Daytime",r.daytimeNotes);
+  add("Previous",previousDayNotesText(r));
+  // the sign-out boxes are read off a copy: working out which rows are active
+  // lazily fills fields on the card, and looking is not editing
+  try{
+    const v=copyView(r);
+    (slotActiveKeys(v)||[]).forEach(k=>{
+      const d=slotDef(k);if(!d)return;
+      (slotVisibleFields(v,k)||[]).forEach(f=>add(d.l,slotVal(v,k,f[0])));
+    });
+  }catch(e){}
+  return out;
+}
+let roundCtxTerms=[],roundCtxOnly=false;
+function roundCtxHits(r){
+  if(!roundCtxTerms.length)return [];
+  const src=roundCtxSources(r),seen={},rows=[];
+  roundCtxTerms.forEach(term=>{
+    src.forEach(([label,text])=>{
+      ctxSnippets(text,term).forEach(sn=>{
+        const key=label+"\u0001"+sn.toLowerCase();
+        if(seen[key])return;seen[key]=1;
+        rows.push([term,label,sn]);
+      });
+    });
+  });
+  return rows;
+}
+function ctxMarkHtml(sn,term){
+  const re=new RegExp("("+rxEsc(esc(term))+")","gi");
+  return esc(sn).replace(re,'<mark class="chg">$1</mark>');
+}
+function roundCtxHtml(r){
+  const rows=roundCtxHits(r);
+  if(!rows.length)return "";
+  return '<div class="ctxbox">'+rows.slice(0,4).map(x=>
+    '<span class="ctxrow"><span class="ctxlab">'+esc(x[1])+'</span>'+ctxMarkHtml(x[2],x[0])+'</span>').join("")+
+    (rows.length>4?'<span class="ctxrow ctxmore">+'+(rows.length-4)+' more</span>':"")+'</div>';
+}
+function roundCtxKey(e){if(e.key==="Enter"||e.key===","){e.preventDefault();addRoundCtx()}}
+function addRoundCtx(){
+  const el=document.getElementById("roundCtxInput");if(!el)return;
+  String(el.value||"").split(",").map(x=>x.trim()).filter(Boolean)
+    .forEach(v=>{if(v.length>1&&!roundCtxTerms.some(x=>x.toLowerCase()===v.toLowerCase()))roundCtxTerms.push(v)});
+  el.value="";renderRounds();
+}
+function removeRoundCtx(i){roundCtxTerms.splice(i,1);if(!roundCtxTerms.length)roundCtxOnly=false;renderRounds()}
+function clearRoundCtx(){roundCtxTerms=[];roundCtxOnly=false;renderRounds()}
+function toggleRoundCtxOnly(){roundCtxOnly=!roundCtxOnly;renderRounds()}
+function renderRoundCtxChips(n){
+  const el=document.getElementById("roundCtxChips");if(!el)return;
+  el.innerHTML=roundCtxTerms.map((h,i)=>'<span class="nccuhchip"><span>'+esc(h)+'</span><button type="button" title="Remove" onclick="removeRoundCtx('+i+')">×</button></span>').join("")+
+    (roundCtxTerms.length?'<button class="btn sec sm'+(roundCtxOnly?" on":"")+'" type="button" onclick="toggleRoundCtxOnly()">Only matches ('+n+')</button>'+
+      '<button class="nccuclear" type="button" onclick="clearRoundCtx()">clear all</button>':"");
+}
 function roundRowCard(r){
   const nx=(r.steps||[]).find(s=>!effectivelyDone(r,s));
   const nxi=nx?(r.steps||[]).indexOf(nx):-1;
@@ -7914,7 +8025,7 @@ function roundRowCard(r){
     soReadyBadge(r)+
     '<span class="rprob">'+oneLinerKeyHtml(roundProblemText(r))+'</span>'+
     (nx?roundStepBox(r,nxi)+'<span class="ract">'+esc(nx.t)+'</span>':'<span class="ract"></span>')+
-    '<span class="car">▸</span></div></div>';
+    '<span class="car">▸</span></div>'+roundCtxHtml(r)+'</div>';
 }
 function renderRounds(){
   renderPace();
@@ -7936,9 +8047,9 @@ function renderRounds(){
   const cmp=roundSortComparator();
   const visible=roundsOnScreen().visible;
   const archived=visible.filter(roundArchived).slice().sort((a,b)=>(a.archiveUntil||0)-(b.archiveUntil||0));
-  const list=roundsOnScreen().list;
+  let list=roundsOnScreen().list;
   autoScheduleRoundDateTasksFor(visible);
-  const chartItems=(S.consults||[]).filter(c=>!c.closed&&!c.listHidden&&c.type==="CHART"&&matchSearch(c)).map(c=>Object.assign(chartCheckRoundProxy(c),{_chartCard:c})).filter(r=>!soCcOnly||r.soCcResp);
+  let chartItems=(S.consults||[]).filter(c=>!c.closed&&!c.listHidden&&c.type==="CHART"&&matchSearch(c)).map(c=>Object.assign(chartCheckRoundProxy(c),{_chartCard:c})).filter(r=>!soCcOnly||r.soCcResp);
   // a chart check is a patient you are responsible for, so it counts as one
   const total=list.length+chartItems.length;
   const rc=document.getElementById("roundcount");
@@ -7946,7 +8057,7 @@ function renderRounds(){
     (chartItems.length?" · incl "+chartItems.length+" chart check"+(chartItems.length===1?"":"s"):"")+
     (archived.length?" · "+archived.length+" archived":"");
   const woundMix=S.roundGroupFloor?[]:woundMixRows();
-  const woundItems=woundMix.map(([w,former])=>Object.assign({},w,{_woundCard:w,_woundFormer:former}));
+  let woundItems=woundMix.map(([w,former])=>Object.assign({},w,{_woundCard:w,_woundFormer:former}));
   const woundMixed=new Set(woundMix.map(([w])=>w.id));
   const renderRoundList=arr=>arr.map(r=>{
     if(r._chartCard)return chartCheckListRow(r._chartCard);
@@ -7966,6 +8077,7 @@ function renderRounds(){
     return '<div class="card hastrash'+(roundIsFloor(r)?' floorcard':'')+(r.seen?' closedc':'')+'" data-id="'+r.id+'" style="border-left-color:'+(r.seen?'var(--ok)':(r.worry?'var(--e3)':(roundIsFloor(r)?'#5aa7ff':'var(--acc)')))+'">'+trashBtn(r.id,"round")+
      '<div class="badges">'+roundIdentityBadges(r)+roundTodoIndicator(r)+roundImagingIndicator(r)+soTmplBadge(r)+worry+nccu+tags+rColBtn(r)+'</div>'+
      '<div class="state" style="color:#c8d3e4">'+oneLinerKeyHtml(roundProblemText(r))+'</div>'+
+     roundCtxHtml(r)+
      rStepsHtml(r)+
      '<textarea class="evta rplan" id="rplan_'+r.id+'" placeholder="Plan / to-dos from rounds… (saves as you type)" style="min-height:34px;margin-top:5px" oninput="roundPlanPreview(\''+r.id+'\',this)" onchange="planSave(\''+r.id+'\',this)" onblur="if(this.value.trim())planSave(\''+r.id+'\',this)">'+esc(r.planDraft||"")+'</textarea>'+
      '<div class="roundsugg" id="rsugg_'+r.id+'">'+roundSuggestHtml(r)+'</div>'+
@@ -7986,6 +8098,13 @@ function renderRounds(){
      '</div>';
   }).join("");
   let mainHtml="";
+  // "Only matches" narrows what is drawn, never what is stored or copied
+  const ctxMatch=r=>!roundCtxTerms.length||roundCtxHits(r).length>0;
+  const ctxCount=list.concat(chartItems,woundItems).filter(ctxMatch).length;
+  renderRoundCtxChips(ctxCount);
+  if(roundCtxOnly&&roundCtxTerms.length){
+    list=list.filter(ctxMatch);chartItems=chartItems.filter(ctxMatch);woundItems=woundItems.filter(ctxMatch);
+  }
   const groupPool=list.concat(chartItems,woundItems);
   renderRoundGroupTagSel(groupPool);
   const sections=S.roundGroupTag?roundTagSections(groupPool.slice().sort(cmp)):null;
@@ -11899,9 +12018,83 @@ function slotAddFromSelect(id,el){
   slotToggle(id,k);
 }
 // ---------- slot UI: one row per parameter, goal then current ----------
+// ---------- a box reads as one line until you open it ----------
+// An expanded card used to put every input on screen at once, which is a wall
+// of boxes to read past. Now each box shows its name and what it currently
+// says; tapping it opens the fields to type in. Closed is the default.
+let slotOpen={},slotGrab=null;
+function slotOpenKey(id,k){return id+"."+k}
+function slotIsOpen(id,k){return !!slotOpen[slotOpenKey(id,k)]}
+function slotRowToggle(id,k){
+  const key=slotOpenKey(id,k);
+  if(slotOpen[key])delete slotOpen[key];else slotOpen[key]=true;
+  renderNccu();
+}
+function slotOpenAll(id,on){
+  const r=findAny(id);if(!r)return;
+  slotActiveKeys(r).forEach(k=>{
+    const key=slotOpenKey(id,k);
+    if(on)slotOpen[key]=true;else delete slotOpen[key];
+  });
+  renderNccu();
+}
+// what the box says right now, in the words the sign-out would use
+function slotSummary(r,k){
+  const d=slotDef(k);if(!d)return "";
+  const vals={};
+  (slotVisibleFields(r,k)||[]).forEach(x=>{vals[x[0]]=slotVal(r,k,x[0])});
+  let out="";
+  try{out=d.fmt?String(d.fmt(vals)||""):""}catch(e){out=""}
+  if(!out)out=Object.keys(vals).map(f=>String(vals[f]||"").trim()).filter(Boolean).join(", ");
+  return out;
+}
+// ---------- moving a box by hand ----------
+function slotReorder(id,from,to,after){
+  const r=findAny(id);if(!r||from===to)return;
+  const keys=slotActiveKeys(r);
+  const i=keys.indexOf(from);if(i<0)return;
+  keys.splice(i,1);
+  let j=keys.indexOf(to);
+  if(j<0)return;
+  keys.splice(after?j+1:j,0,from);
+  r.slotOrder=keys;stampF(r,"slotOrder");
+  r.updatedAt=Date.now();renderNccu();flushAutosave();
+}
+function slotDragStart(ev,id,k){
+  slotGrab={id:id,k:k};
+  try{ev.dataTransfer.effectAllowed="move";ev.dataTransfer.setData("text/plain",k)}catch(e){}
+}
+function slotDragOver(ev,id,k){
+  if(!slotGrab||slotGrab.id!==id||slotGrab.k===k)return;
+  ev.preventDefault();
+  try{ev.dataTransfer.dropEffect="move"}catch(e){}
+  const el=ev.currentTarget;
+  if(el&&el.classList)el.classList.add("slotdragover");
+}
+function slotDragLeave(ev){const el=ev.currentTarget;if(el&&el.classList)el.classList.remove("slotdragover")}
+function slotDrop(ev,id,k){
+  ev.preventDefault();ev.stopPropagation();
+  const el=ev.currentTarget;if(el&&el.classList)el.classList.remove("slotdragover");
+  if(!slotGrab||slotGrab.id!==id)return;
+  const box=el.getBoundingClientRect();
+  const after=(ev.clientY||0)>(box.top+box.height/2);
+  const from=slotGrab.k;slotGrab=null;
+  slotReorder(id,from,k,after);
+}
+function slotDragEnd(){slotGrab=null;document.querySelectorAll(".slotdragover").forEach(e=>e.classList.remove("slotdragover"))}
+// a finger cannot drag: tap the handle to pick a box up, tap another to drop it
+function slotGrabTap(id,k){
+  if(slotGrab&&slotGrab.id===id&&slotGrab.k===k){slotGrab=null;renderNccu();return}
+  if(slotGrab&&slotGrab.id===id){const from=slotGrab.k;slotGrab=null;slotReorder(id,from,k,false);return}
+  slotGrab={id:id,k:k};renderNccu();
+  showToast("Picked up — tap the ⠿ on the row you want it above",()=>{slotGrab=null;renderNccu()},"Cancel");
+}
 function slotRowHtml(r,k,first,last,tier){
   const d=slotDef(k);if(!d)return "";
   const f=slotVisibleFields(r,k);
+  const open=slotIsOpen(r.id,k);
+  const held=!!(slotGrab&&slotGrab.id===r.id&&slotGrab.k===k);
+  const summary=slotSummary(r,k);
   const inp=(fk,ph)=>{
     const live=slotIsLive(r,k,fk),was=slotPrev(r,k,fk);
     return '<div class="slotcell">'+
@@ -11913,12 +12106,20 @@ function slotRowHtml(r,k,first,last,tier){
     '</div>';
   };
   const empty=!f.some(x=>String(slotVal(r,k,x[0])||"").trim());
-  return '<div class="slotrow'+(empty?" empty":"")+(tier?" "+tier:"")+'" data-slot="'+k+'">'+
-    '<em title="'+esc(d.l)+'">'+esc(d.l)+'</em>'+
-    '<div class="slotfields'+(f.length>2?" three":"")+'">'+f.map(x=>inp(x[0],x[1])).join("")+
-      '<button type="button" class="slotmore" title="Add another box to '+esc(d.l)+'" '+
+  const q=s=>esc(s);
+  return '<div class="slotrow'+(empty?" empty":"")+(open?" open":"")+(held?" held":"")+(tier?" "+tier:"")+'" data-slot="'+k+'"'+
+    ' ondragover="slotDragOver(event,\''+r.id+'\',\''+k+'\')" ondragleave="slotDragLeave(event)" ondrop="slotDrop(event,\''+r.id+'\',\''+k+'\')">'+
+    '<span class="slotgrip" draggable="true" title="Drag to move this box — or tap to pick it up" aria-label="Move '+q(d.l)+'"'+
+      ' ondragstart="slotDragStart(event,\''+r.id+'\',\''+k+'\')" ondragend="slotDragEnd()"'+
+      ' onclick="event.stopPropagation();slotGrabTap(\''+r.id+'\',\''+k+'\')">⠿</span>'+
+    '<em title="'+q(d.l)+'" class="slothead" onclick="event.stopPropagation();slotRowToggle(\''+r.id+'\',\''+k+'\')">'+
+      '<span class="slotcar">'+(open?"▾":"▸")+'</span>'+q(d.l)+'</em>'+
+    (open?"":'<span class="slotsum'+(summary?"":" blank")+'" onclick="event.stopPropagation();slotRowToggle(\''+r.id+'\',\''+k+'\')">'+
+      (summary?nccuTextHtml(summary):"—")+'</span>')+
+    (open?'<div class="slotfields'+(f.length>2?" three":"")+'">'+f.map(x=>inp(x[0],x[1])).join("")+
+      '<button type="button" class="slotmore" title="Add another box to '+q(d.l)+'" '+
         'onclick="event.stopPropagation();slotAddField(\''+r.id+'\',\''+k+'\')">＋</button>'+
-    '</div>'+
+    '</div>':"")+
     '<span class="slotctl">'+
       '<button type="button" title="Move up"'+(first?" disabled":"")+' onclick="event.stopPropagation();slotMove(\''+r.id+'\',\''+k+'\',-1)">↑</button>'+
       '<button type="button" title="Move down"'+(last?" disabled":"")+' onclick="event.stopPropagation();slotMove(\''+r.id+'\',\''+k+'\',1)">↓</button>'+
@@ -11955,6 +12156,10 @@ function slotBoardHtml(r){
       '<option value="">＋ add a parameter…</option>'+
       rest.map(s=>'<option value="'+s.k+'">'+esc(s.l)+'</option>').join("")+
       '<option value="__new">＋ box with my own name…</option>'+'</select>':"")+
+    '<button type="button" class="slotseed" title="Open every box on this card for typing" '+
+      'onclick="event.stopPropagation();slotOpenAll(\''+r.id+'\',true)">⊞ Open fields</button>'+
+    '<button type="button" class="slotseed" title="Close every box back to one line" '+
+      'onclick="event.stopPropagation();slotOpenAll(\''+r.id+'\',false)">⊟ Close fields</button>'+
     '<button type="button" class="slotseed" title="Pull goals and values out of the sign-out notes" '+
       'onclick="event.stopPropagation();slotSeedFromNotes(\''+r.id+'\')">⤓ From notes</button>'+
     (Array.isArray(r.slotOrder)&&r.slotOrder.length?'<button type="button" class="slotseed" title="Back to the default order" '+
