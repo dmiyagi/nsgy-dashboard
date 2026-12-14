@@ -169,21 +169,28 @@ if(todos!=='Repeat CTH at 6am · Wean cardene')throw new Error('Open to-dos came
 if(copyTodosOf({steps:[]})!=='')throw new Error('A card with no to-dos did not come out blank');
 return 'Copy-as-columns checks PASS';`)();report(copyResult);
 
-// The imaging light: on when a study is still waiting, off otherwise.
-const imgResult=new Function(`
-const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const examLatestEntry=()=>({text:'',ts:0});
-${['slotVal','roundImagingPendingText','roundImagingIndicator'].map(fn).join('\n')}
-const on=roundImagingIndicator({slots:{imaging:{goal:'CTH at 6am'}}});
-if(on.indexOf('imgind')<0)throw new Error('No light for a study that is still pending');
-if(on.indexOf('Imaging pending — CTH at 6am')<0)throw new Error('The light does not say what is pending: '+on);
-if(roundImagingIndicator({slots:{}})!=='')throw new Error('A light appeared with no imaging box');
-if(roundImagingIndicator({})!=='')throw new Error('A light appeared on a card with no boxes at all');
-if(roundImagingIndicator({slots:{imaging:{cur:'CTH yesterday stable'}}})!=='')throw new Error('A resulted study still showed as pending');
-if(roundImagingIndicator({slots:{imaging:{goal:'   '}}})!=='')throw new Error('A blank imaging box lit the light');
-if(roundImagingIndicator(null)!=='')throw new Error('A missing card threw instead of showing nothing');
-if(roundImagingIndicator({slots:{imaging:{goal:'MRI "with" <contrast>'}}}).indexOf('<contrast>')>=0)throw new Error('The hover text was not escaped');
-return 'Imaging pending light checks PASS';`)();report(imgResult);
+// ---------- one light per thing, and one SO badge ----------
+// Pending to-dos are the only dot on a rounds row now: the blue imaging light
+// is gone, and SO is said once, after the three letters.
+const rowLightsResult=(function(){
+  ["roundImagingIndicator","roundImagingPendingText",".imgind",".roomresp","sodoneroom"].forEach(x=>{
+    if(source.indexOf(x)>=0)throw new Error(x+' is still in the app');
+  });
+  const row=source.match(/function roundRowCard\(r\)\{[\s\S]*?\n\}\n/)[0];
+  if(row.indexOf("roundTodoIndicator(r)")<0)throw new Error('the to-do light is gone from the row');
+  if(row.indexOf("soMemberBadge")>=0)throw new Error('the row still carries a second SO badge');
+  if(row.indexOf('class="rwho"')<0)throw new Error('the room pill changed shape');
+  const open=source.match(/'<div class="badges">'\+roundIdentityBadges\(r\)[^\n]*/)[0];
+  if(open.indexOf("soMemberBadge")>=0||open.indexOf("+nccu+")>=0)throw new Error('the open card still carries a second SO badge');
+  const ident=source.match(/function roundIdentityBadges\(r,mask\)\{[\s\S]*?\n\}\n/)[0];
+  if(ident.indexOf("soReadyBadge(r)")<0)throw new Error('the SO badge after the initials is gone');
+  if(ident.indexOf("roomresp")>=0)throw new Error('the room pill still carries an SO dot');
+  // pending to-dos read red
+  const css=source.match(/\.todoind\{[^}]*\}/)[0];
+  if(css.indexOf("var(--e3)")<0)throw new Error('the to-do light is not red');
+  if(css.indexOf("var(--e2)")>=0)throw new Error('the to-do light is still orange');
+  return 'Row lights / single SO badge checks PASS';
+})();report(rowLightsResult);
 
 // The SO board is the rounds list: rounds patients and chart checks, nothing else.
 const boardResult=new Function(`
@@ -508,3 +515,18 @@ const slotOpenResult=(function(){
   if(source.indexOf("slotOpenAll")<0||source.indexOf("Open fields")<0||source.indexOf("Close fields")<0)throw new Error('no open-all / close-all control');
   return 'SO box collapse + drag checks PASS';
 })();report(slotOpenResult);
+
+// ---------- the to-do line sits inside the capture box ----------
+const capTodoResult=(function(){
+  const unit=source.match(/<div class="capunit">[\s\S]*?<\/div>\s*<div id="capsugg">/);
+  if(!unit)throw new Error('the capture box and the to-do line are not one unit');
+  if(unit[0].indexOf('id="cap"')<0)throw new Error('the Type anything box is not in the unit');
+  if(unit[0].indexOf('id="boardTodoText"')<0)throw new Error('the to-do input is not in the unit');
+  if(unit[0].indexOf('class="capin"')>=0)throw new Error('the to-do input still wears the hero input style');
+  if(unit[0].indexOf('class="capsub"')<0)throw new Error('the to-do input does not use the quiet style');
+  if(unit[0].indexOf("addBoardTodo()")<0)throw new Error('the Add button is gone');
+  if(unit[0].indexOf("event.key==='Enter'")<0)throw new Error('Enter no longer adds a to-do');
+  if(unit[0].indexOf('id="boardTodoPatient"')<0)throw new Error('the patient attachment is gone');
+  if(source.indexOf(".captodo{")<0||source.indexOf("border-top:0")<0)throw new Error('the to-do line is not attached to the box above it');
+  return 'Capture-box to-do line checks PASS';
+})();report(capTodoResult);

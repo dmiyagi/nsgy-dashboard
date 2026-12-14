@@ -149,9 +149,6 @@ section.view.active{display:block}
 .bg.w3{background:#0d3a4a;color:var(--w3);border:1px solid var(--w3)}
 .bg.mod{background:transparent;border:1px solid var(--line);color:var(--mut);font-weight:700}
 .bg.warn{background:#3a1220;color:var(--e3);border:1px solid var(--e3)}
-.bg.roomresp,.rwho.roomresp{box-shadow:none;position:relative}
-.bg.roomresp::before,.rwho.roomresp::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--e3);margin-right:5px;vertical-align:middle}
-.bg.roomresp.sodoneroom::before,.rwho.roomresp.sodoneroom::before{background:var(--ok);box-shadow:0 0 5px rgba(63,214,143,.6)}
 .card .who{font-weight:700;font-size:15px}
 .card .prob{color:var(--acc);font-weight:600}
 .card .state{font-size:13px;color:var(--mut);margin:3px 0}
@@ -260,6 +257,22 @@ details.closedsec>summary{color:var(--mut);font-size:13px;cursor:pointer}
 .capin::placeholder{color:var(--mut);font-size:13px}
 .capin-hero{font-size:18px;font-weight:600;padding:18px 16px;border-width:2.5px;box-shadow:0 6px 22px rgba(90,162,255,.28)}
 .capin-hero::placeholder{font-size:16px;font-weight:400}
+/* the to-do line is part of the capture box, not a second one competing with it */
+.capunit{margin-bottom:8px}
+.capunit .capin-hero{margin-bottom:0;border-bottom-left-radius:5px;border-bottom-right-radius:5px}
+.captodo{display:flex;gap:6px;align-items:center;background:var(--card2);
+  border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:4px 11px}
+.captodoico{color:var(--mut);font-size:11px;flex:0 0 auto}
+.captodo .capsub{flex:1;min-width:110px;background:transparent;border:0;box-shadow:none;
+  margin:0;padding:4px 0;color:var(--text);font-family:var(--font);font-size:13px}
+.captodo .capsub::placeholder{color:var(--mut);font-size:12.5px}
+.captodo .capsub:focus{outline:none}
+.captodo:focus-within{border-color:rgba(90,162,255,.45)}
+.captodo select{background:transparent;border:0;color:var(--mut);font-family:var(--font);
+  font-size:11.5px;max-width:118px;padding:2px}
+.captodobtn{border:0;background:transparent;color:var(--mut);font-family:var(--font);
+  font-size:12px;font-weight:700;cursor:pointer;padding:3px 7px;border-radius:7px}
+.captodobtn:hover{color:var(--acc);background:rgba(90,162,255,.10)}
 .roundentry{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:10px;align-items:stretch;margin-bottom:10px}
 .roundentry .evta{margin-bottom:0}
 .roundentrytools{display:flex;flex-direction:column;gap:8px}
@@ -308,8 +321,7 @@ button.tbtn.set{border-color:var(--e2);color:var(--e2)}
 .crow .rwho{font-weight:700;white-space:nowrap;font-size:13.5px}
 .crow .rprob{color:var(--acc);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:36px;font-size:13px}
 .keyterm{background:rgba(242,211,75,.22);color:#ffe987;border-radius:3px;padding:0 2px;font-weight:900}
-.todoind{width:9px;height:9px;border-radius:50%;border:1px solid var(--e2);background:var(--e2);box-shadow:0 0 0 2px rgba(255,161,62,.12);display:inline-block;flex:0 0 auto}
-.imgind{width:9px;height:9px;border-radius:50%;border:1px solid var(--acc);background:var(--acc);box-shadow:0 0 0 2px rgba(90,162,255,.14);display:inline-block;flex:0 0 auto}
+.todoind{width:9px;height:9px;border-radius:50%;border:1px solid var(--e3);background:var(--e3);box-shadow:0 0 0 2px rgba(255,92,106,.14);display:inline-block;flex:0 0 auto}
 .mbchg{font-size:10.5px;font-weight:800;line-height:1;padding:3px 7px;border-radius:7px;border:1px solid var(--purp);color:var(--purp);background:rgba(180,139,255,.10);cursor:pointer;font-family:var(--font);white-space:nowrap;flex:0 0 auto}
 .mbchg.stale{border-color:var(--e2);color:var(--e2);background:rgba(255,159,60,.10)}
 .mbdiff{margin-top:4px;font-size:12px;line-height:1.45;color:var(--mut);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
@@ -1016,7 +1028,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.304 · 2026-12-13</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.305 · 2026-12-13</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1039,13 +1051,16 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
 <!-- ============ BOARD ============ -->
 <section class="view active" id="view-board">
   <div class="banner">Use only HIPAA-compliant data — bed + first three letters of last name, never full names or MRNs. Data is never stored on any server. Wipe everything with the Set button below.</div>
-  <input id="cap" class="capin capin-hero" placeholder="Type anything…" autocomplete="off">
-  <div id="capsugg"></div>
-  <div class="rowflex" style="margin:8px 0">
-    <input class="capin" id="boardTodoText" aria-label="To-do" placeholder="Add any to-do…" style="flex:1;min-width:180px;margin:0" onkeydown="if(event.key==='Enter'){event.preventDefault();addBoardTodo()}">
-    <select id="boardTodoPatient" aria-label="Optional patient attachment"><option value="">No patient</option></select>
-    <button class="btn sec sm" onclick="addBoardTodo()">＋ Add to-do</button>
+  <div class="capunit">
+    <input id="cap" class="capin capin-hero" placeholder="Type anything…" autocomplete="off">
+    <div class="captodo">
+      <span class="captodoico" aria-hidden="true">✓</span>
+      <input class="capsub" id="boardTodoText" aria-label="To-do" placeholder="…or a quick to-do" onkeydown="if(event.key==='Enter'){event.preventDefault();addBoardTodo()}">
+      <select id="boardTodoPatient" aria-label="Optional patient attachment"><option value="">No patient</option></select>
+      <button type="button" class="captodobtn" onclick="addBoardTodo()">Add</button>
+    </div>
   </div>
+  <div id="capsugg"></div>
   <details class="addmenu scratchmenu" id="scratchpad" ontoggle="scratchToggleOpen(this.open)">
     <summary>✎ Scratch pad ▾ <span id="scratchcount" class="sxcount"></span></summary>
     <div id="scratchbody"></div>
@@ -6618,13 +6633,6 @@ function roundStepBox(r,i){
 }
 // A study that is still waiting on the card: what the Imaging pending box asks
 // for. Reading a box never writes to the card, so this is safe to draw.
-function roundImagingPendingText(r){return String((r&&slotVal(r,"imaging","goal"))||"").trim()}
-function roundImagingIndicator(r){
-  const g=roundImagingPendingText(r);
-  if(!g)return "";
-  const t="Imaging pending — "+g;
-  return '<span class="imgind" title="'+esc(t)+'" aria-label="'+esc(t)+'"></span>';
-}
 function roundTodoIndicator(r){
   const n=((r&&r.steps)||[]).concat((r&&r.tasks)||[]).filter(s=>!effectivelyDone(r,s)).length;
   return n?'<span class="todoind" title="'+n+' pending to-do'+(n===1?"":"s")+'" aria-label="'+n+' pending to-do'+(n===1?"":"s")+'"></span>':"";
@@ -7837,8 +7845,7 @@ function toggleNoExamNow(id){
 }
 function roundIdentityBadges(r,mask){
   const room=roundRoom(r),team=roundTeam(r),pt=maskPt(roundPatient3(r),!mask),attg=roundAttg(r);
-  const soDone=!!(r.nccuSO&&nccuReady(r));
-  return (room?'<span class="bg t'+(r.soCcResp?" roomresp":"")+(soDone?" sodoneroom":"")+'">'+esc(room)+'</span>':"")+
+  return (room?'<span class="bg t">'+esc(room)+'</span>':"")+
     (team?'<span class="bg '+teamBadgeClass(team)+'">'+esc(team)+'</span>':"")+
     (pt?'<span class="bg mod">'+esc(pt)+'</span>':"")+
     (attg?'<span class="bg mod">'+esc(attg)+'</span>':"")+
@@ -8007,8 +8014,7 @@ function roundRowCard(r){
     dx?'<span class="bg primarydx">'+esc(dx)+'</span>':"",
     roundAttg(r)?'<span class="bg mod">'+esc(roundAttg(r))+'</span>':"",
     roundIsFloor(r)?'<span class="bg floor">Floor</span>':"",
-    otherTags,
-    soMemberBadge(r)
+    otherTags
   ].filter(Boolean).join("");
   return '<div class="card crowwrap hastrash'+(roundIsFloor(r)?' floorcard':'')+'" data-id="'+r.id+'" style="border-left-color:'+(r.worry?'var(--e3)':(roundIsFloor(r)?'#5aa7ff':'var(--acc)'))+'">'+trashBtn(r.id,"round")+
    '<div class="crow" onclick="togRoundCollapse(\''+r.id+'\')">'+
@@ -8016,10 +8022,9 @@ function roundRowCard(r){
     chartDotsHtml(r)+
     noExamBadge(r)+
     roundTodoIndicator(r)+
-    roundImagingIndicator(r)+
     (dl?'<span class="rdl dl '+dl.cls+'">'+clockIcon()+dl.txt.replace("due in ","").replace("OVERDUE ","−")+'</span>':"")+
     (r.worry?'<span class="bg warn">!</span>':"")+
-    (roundRoom(r)?'<span class="rwho'+(r.soCcResp?" roomresp":"")+((r.nccuSO&&nccuReady(r))?" sodoneroom":"")+'">'+esc(roundRoom(r))+'</span>':"")+
+    (roundRoom(r)?'<span class="rwho">'+esc(roundRoom(r))+'</span>':"")+
     (roundPatient3(r)?'<span class="rwho" title="initial only on the list — open the card for the name">'+esc(maskPt(roundPatient3(r),false))+'</span>':"")+
     (tags?'<span class="rtags">'+tags+'</span>':"")+
     soReadyBadge(r)+
@@ -8073,9 +8078,8 @@ function renderRounds(){
     if(r.collapsed)return roundRowCard(r);
     const tags=(r.tags||[]).map(t=>'<span class="bg mod">'+esc(t)+'</span>').join("");
     const worry=r.worry?'<span class="bg warn">! 2–3×/day</span>':"";
-    const nccu=soMemberBadge(r);
     return '<div class="card hastrash'+(roundIsFloor(r)?' floorcard':'')+(r.seen?' closedc':'')+'" data-id="'+r.id+'" style="border-left-color:'+(r.seen?'var(--ok)':(r.worry?'var(--e3)':(roundIsFloor(r)?'#5aa7ff':'var(--acc)')))+'">'+trashBtn(r.id,"round")+
-     '<div class="badges">'+roundIdentityBadges(r)+roundTodoIndicator(r)+roundImagingIndicator(r)+soTmplBadge(r)+worry+nccu+tags+rColBtn(r)+'</div>'+
+     '<div class="badges">'+roundIdentityBadges(r)+roundTodoIndicator(r)+soTmplBadge(r)+worry+tags+rColBtn(r)+'</div>'+
      '<div class="state" style="color:#c8d3e4">'+oneLinerKeyHtml(roundProblemText(r))+'</div>'+
      roundCtxHtml(r)+
      rStepsHtml(r)+
