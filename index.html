@@ -257,22 +257,6 @@ details.closedsec>summary{color:var(--mut);font-size:13px;cursor:pointer}
 .capin::placeholder{color:var(--mut);font-size:13px}
 .capin-hero{font-size:18px;font-weight:600;padding:18px 16px;border-width:2.5px;box-shadow:0 6px 22px rgba(90,162,255,.28)}
 .capin-hero::placeholder{font-size:16px;font-weight:400}
-/* the to-do line is part of the capture box, not a second one competing with it */
-.capunit{margin-bottom:8px}
-.capunit .capin-hero{margin-bottom:0;border-bottom-left-radius:5px;border-bottom-right-radius:5px}
-.captodo{display:flex;gap:6px;align-items:center;background:var(--card2);
-  border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:4px 11px}
-.captodoico{color:var(--mut);font-size:11px;flex:0 0 auto}
-.captodo .capsub{flex:1;min-width:110px;background:transparent;border:0;box-shadow:none;
-  margin:0;padding:4px 0;color:var(--text);font-family:var(--font);font-size:13px}
-.captodo .capsub::placeholder{color:var(--mut);font-size:12.5px}
-.captodo .capsub:focus{outline:none}
-.captodo:focus-within{border-color:rgba(90,162,255,.45)}
-.captodo select{background:transparent;border:0;color:var(--mut);font-family:var(--font);
-  font-size:11.5px;max-width:118px;padding:2px}
-.captodobtn{border:0;background:transparent;color:var(--mut);font-family:var(--font);
-  font-size:12px;font-weight:700;cursor:pointer;padding:3px 7px;border-radius:7px}
-.captodobtn:hover{color:var(--acc);background:rgba(90,162,255,.10)}
 .roundentry{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:10px;align-items:stretch;margin-bottom:10px}
 .roundentry .evta{margin-bottom:0}
 .roundentrytools{display:flex;flex-direction:column;gap:8px}
@@ -1028,7 +1012,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.306 · 2026-12-13</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.307 · 2026-12-13</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1051,15 +1035,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
 <!-- ============ BOARD ============ -->
 <section class="view active" id="view-board">
   <div class="banner">Use only HIPAA-compliant data — bed + first three letters of last name, never full names or MRNs. Data is never stored on any server. Wipe everything with the Set button below.</div>
-  <div class="capunit">
-    <input id="cap" class="capin capin-hero" placeholder="Type anything…" autocomplete="off">
-    <div class="captodo">
-      <span class="captodoico" aria-hidden="true">✓</span>
-      <input class="capsub" id="boardTodoText" aria-label="To-do" placeholder="…or a quick to-do" onkeydown="if(event.key==='Enter'){event.preventDefault();addBoardTodo()}">
-      <select id="boardTodoPatient" aria-label="Optional patient attachment"><option value="">No patient</option></select>
-      <button type="button" class="captodobtn" onclick="addBoardTodo()">Add</button>
-    </div>
-  </div>
+  <input id="cap" class="capin capin-hero" placeholder="Type anything — a consult, a to-do, a question…" autocomplete="off">
   <div id="capsugg"></div>
   <details class="addmenu scratchmenu" id="scratchpad" ontoggle="scratchToggleOpen(this.open)">
     <summary>✎ Scratch pad ▾ <span id="scratchcount" class="sxcount"></span></summary>
@@ -1164,7 +1140,6 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
 
 <!-- ============ ROUNDS ============ -->
 <section class="view" id="view-rounds">
-  <div id="pacebar"></div>
   <div class="roundentry">
     <textarea id="dropbox" class="evta" style="min-height:110px;width:100%" placeholder="Example: Loc/Bed + 3-4 letters of last name + handoff one-liner
 B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
@@ -4772,9 +4747,6 @@ function boardTodoPatientChoices(){
 function boardTodoPatientOptions(selected){
   return '<option value="">No patient</option>'+boardTodoPatientChoices().map(x=>'<option value="'+esc(x.value)+'"'+(selected===x.value?' selected':'')+'>'+esc(x.label)+'</option>').join("");
 }
-function renderBoardTodoPatients(){
-  const el=document.getElementById("boardTodoPatient");if(el)el.innerHTML=boardTodoPatientOptions(el.value);
-}
 function attachBoardTodo(c,value){
   c.roundId=null;c.sourceId=null;c.loc="";c.team="";c.attg="";
   const [kind,id]=String(value||"").split(":");
@@ -4787,12 +4759,12 @@ function attachBoardTodo(c,value){
   }
   c.todoPatient=value||"";touch(c);
 }
+// a to-do comes in through the capture box now, so the text always arrives here
 function addBoardTodo(text,patient){
-  const input=document.getElementById("boardTodoText"),select=document.getElementById("boardTodoPatient");
-  const task=String(text===undefined?(input?input.value:""):text).trim();if(!task)return;
+  const task=String(text==null?"":text).trim();if(!task)return;
   const c=blankC();applyTypeDefaults(c,"TODO",{fresh:true});c.E=0;c.prob=task;c.tasks=[{t:task,done:false}];
-  attachBoardTodo(c,patient===undefined?(select?select.value:""):patient);
-  S.consults.push(c);if(input)input.value="";
+  attachBoardTodo(c,patient||"");
+  S.consults.push(c);
   render();save();showToast("To-do added"+(c.loc?" — "+c.loc:""));
 }
 function changeBoardTodoPatient(id,value){
@@ -4805,7 +4777,6 @@ function boardTodoAttachmentHtml(c){
   return '<div class="rowflex"><label>Patient (optional) <select aria-label="Patient attachment" onchange="changeBoardTodoPatient(\''+c.id+'\',this.value)">'+boardTodoPatientOptions(value)+'</select></label></div>';
 }
 function render(){
-  renderBoardTodoPatients();
   scratchRender();
   const baseAct=S.consults.filter(c=>boardVisible(c)&&!c.closed&&!isHiddenSnoozed(c)&&matchSearch(c));
   renderTypeFilters(baseAct);
@@ -5726,7 +5697,8 @@ function paceBarHtml(){
   '</div>';
 }
 function renderPace(){
-  ["pacebar","pacebarday"].forEach(id=>{
+  // the rounds list no longer carries it; the Day view still does
+  ["pacebarday"].forEach(id=>{
     const el=document.getElementById(id);
     if(el)el.innerHTML=paceBarHtml();
   });
@@ -14093,7 +14065,16 @@ function renderCapture(){
   const pathAbbrev=knownPathAbbrev(text);
   const quickProcText=/\b(?:remove (?:staples?|dssg|drssg|dressings?)|(?:staple|dssg|drssg|dressing) removal|rm (?:dssg|drssg)|evd tap|tap evd|evd (?:csf|sample|culture|draw)|evd flush|flush(?:ing)? (?:the )?evd|intrathecal|it (?:cardene|nicardipine|meds?|medication|tpa|abx|baclofen)|\btpa\b|baclofen pump|pump (?:check|interrogat|refill|reprogram)|shunt (?:dial|setting|program|re-?program|check)|valve (?:setting|check)|re-?program.{0,20}(?:shunt|valve))\b/i.test(text);
   const knownProcCue=procMatch(text)||/\b(?:evd|bolt|licox|lumbar drain|\bld\b|seps|halo|shunt tap|shuntogram|fontanelle tap|reservoir tap|lp|lumbar puncture|drain pull|jp|blake|dssg|dressing removal|staples?|sutures?|prolenes?)\b/i.test(text);
-  if(text.length<4&&!pathAbbrev&&!knownProcCue&&!scoreShortcutsFor(text).length){el.innerHTML="";return}
+  if(text.length<4&&!pathAbbrev&&!knownProcCue&&!scoreShortcutsFor(text).length){
+    // "call Dr K" is three words and a valid to-do — the only way to add one
+    // now is through this box, so a short entry still gets the offer
+    if(text.length>=2){
+      capActions=[{fn:()=>{addBoardTodo(text,"");document.getElementById("cap").value="";el.innerHTML=""}}];
+      el.innerHTML='<button class="caprow primary" onclick="runCap(0)"><span class="ci">✓</span>'+
+        '<span class="ct"><b>Add as to-do</b><span class="csub">Board · no patient needed</span></span></button>';
+    }else el.innerHTML="";
+    return;
+  }
   const bed=consultParse.bed||extractBed(text);
   const rmatch=findRoundsMatch(text,bed);
   const pmatch=findPatientMatch(text,bed);
@@ -14183,7 +14164,7 @@ function renderCapture(){
     add("oe primary","⌕","No auto-match — ask OpenEvidence?","copies your text + opens OE",()=>capOE(text));
     add("","◉","New consult with this text","",()=>capConsult(text,bed));
   }
-  add("","✓","Add general to-do","Board · no patient required",()=>{addBoardTodo(text,"");document.getElementById("cap").value="";el.innerHTML=""});
+  add("","✓","Add as to-do","Board · no patient needed",()=>{addBoardTodo(text,"");document.getElementById("cap").value="";el.innerHTML=""});
   if(pmatch&&!bookCue&&!/\bmri\b/i.test(text)){
     const typed=tiedTypeForRoundTodo(text);
     add("rl","▤",(typed==="COMM"?"Add to-do + Comm card — ":"Add/link action to patient — ")+esc(pmatch.label),esc((pmatch.raw||"").slice(0,70))+(pmatch.raw?"…":"")+" from "+(pmatch.kind==="round"?"Rounds":"Board"),()=>capPatientTask(text,bed,pmatch));

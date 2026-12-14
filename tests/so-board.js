@@ -516,17 +516,31 @@ const slotOpenResult=(function(){
   return 'SO box collapse + drag checks PASS';
 })();report(slotOpenResult);
 
-// ---------- the to-do line sits inside the capture box ----------
+// ---------- to-dos go through the capture box, nowhere else ----------
 const capTodoResult=(function(){
-  const unit=source.match(/<div class="capunit">[\s\S]*?<\/div>\s*<div id="capsugg">/);
-  if(!unit)throw new Error('the capture box and the to-do line are not one unit');
-  if(unit[0].indexOf('id="cap"')<0)throw new Error('the Type anything box is not in the unit');
-  if(unit[0].indexOf('id="boardTodoText"')<0)throw new Error('the to-do input is not in the unit');
-  if(unit[0].indexOf('class="capin"')>=0)throw new Error('the to-do input still wears the hero input style');
-  if(unit[0].indexOf('class="capsub"')<0)throw new Error('the to-do input does not use the quiet style');
-  if(unit[0].indexOf("addBoardTodo()")<0)throw new Error('the Add button is gone');
-  if(unit[0].indexOf("event.key==='Enter'")<0)throw new Error('Enter no longer adds a to-do');
-  if(unit[0].indexOf('id="boardTodoPatient"')<0)throw new Error('the patient attachment is gone');
-  if(source.indexOf(".captodo{")<0||source.indexOf("border-top:0")<0)throw new Error('the to-do line is not attached to the box above it');
-  return 'Capture-box to-do line checks PASS';
+  ["boardTodoText","captodo","capsub","Add any to-do"].forEach(x=>{
+    if(source.indexOf(x)>=0)throw new Error('the separate to-do field is still there: '+x);
+  });
+  if(source.indexOf('id="boardTodoPatient"')>=0)throw new Error('the white patient dropdown is still there');
+  // the capture box offers it, on a short entry and in the full list
+  const rc=source.match(/function renderCapture\(\)\{[\s\S]*?\n\}\n/)[0];
+  if(rc.indexOf('"Add as to-do"')<0)throw new Error('the full suggestion list no longer offers a to-do');
+  if(rc.indexOf("if(text.length>=2)")<0)throw new Error('a short entry gets no to-do offer');
+  if(rc.indexOf('<b>Add as to-do</b>')<0)throw new Error('the short-entry row is missing');
+  // adding one still works the same way
+  const add=source.match(/function addBoardTodo\([\s\S]*?\n\}\n/)[0];
+  if(add.indexOf("attachBoardTodo")<0)throw new Error('a to-do no longer attaches to a patient');
+  if(add.indexOf("if(!task)return")<0)throw new Error('a blank entry would now add a to-do');
+  return 'Capture-box to-do checks PASS';
 })();report(capTodoResult);
+
+// the pace banner is off the rounds list, still on the Day view
+const paceResult=(function(){
+  const rounds=source.match(/<section class="view" id="view-rounds">[\s\S]*?<div class="roundentry">/)[0];
+  if(rounds.indexOf('id="pacebar"')>=0)throw new Error('the pace timer is still on the rounds list');
+  if(source.indexOf('id="pacebarday"')<0)throw new Error('the Day view lost its pace bar too');
+  const rp=source.match(/function renderPace\(\)\{[\s\S]*?\n\}\n/)[0];
+  if(rp.indexOf('"pacebar"')>=0)throw new Error('renderPace still targets the removed bar');
+  if(rp.indexOf('"pacebarday"')<0)throw new Error('renderPace no longer draws the Day view bar');
+  return 'Pace bar removal checks PASS';
+})();report(paceResult);
