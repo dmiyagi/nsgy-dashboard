@@ -8,7 +8,7 @@ function extract(name) {
   if(firstLine.trim().endsWith('}'))return firstLine;
   return appSource.slice(start,appSource.indexOf('\n}',start)+2);
 }
-const names=['savedContentFingerprint','save','compactBoardForStartup','renderReadOnly','normalizeDeletionStamps','parseSyncDocument','mergeState','mergeWorkRecord','removePatientWork','workRemoved','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','chartNextDueMin','applyChartSeenSnooze','toggleAutoTimers','attachBoardTodo','boardVisible','spineMotorParts','examOptionKey','reconcileTaskList','examReplaceFinding','examIntactText','examStructFromText','examGivenFields','examVisibleFields','examDefaultFields','examAllFieldKeys','examFieldKeysForMode','examMotorKeys','examRecord','examTextKey','examHistRecord','roundExamIntact','roundExamSave','renderExamCards','roundExamBuilderHtml','examPickHtml','examFieldWrap','examInputHtml','examSpineMotorHtml','examGradeHtml','spineExamWarningHtml','examCarryoverText','examPupilParts','examPupilHtml','isDressingRemoval','workflowSet','normalizeDressingChecklist','setChartAutoTimers','soExamFirst','autoTimersDisabled','roundAutoTimersOff','setRoundAutoTimers','handoffNotesRecord','handoffNotesKey','handoffNotesSave'];
+const names=['savedContentFingerprint','save','compactBoardForStartup','renderReadOnly','normalizeDeletionStamps','parseSyncDocument','mergeState','mergeWorkRecord','mergeExamHist','examTextKey','removePatientWork','workRemoved','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','chartNextDueMin','applyChartSeenSnooze','toggleAutoTimers','attachBoardTodo','boardVisible','spineMotorParts','examOptionKey','reconcileTaskList','examReplaceFinding','examIntactText','examStructFromText','examGivenFields','examVisibleFields','examDefaultFields','examAllFieldKeys','examFieldKeysForMode','examMotorKeys','examRecord','examTextKey','examHistRecord','roundExamIntact','roundExamSave','renderExamCards','roundExamBuilderHtml','examPickHtml','examFieldWrap','examInputHtml','examSpineMotorHtml','examGradeHtml','spineExamWarningHtml','examCarryoverText','examPupilParts','examPupilHtml','isDressingRemoval','workflowSet','normalizeDressingChecklist','setChartAutoTimers','soExamFirst','autoTimersDisabled','roundAutoTimersOff','setRoundAutoTimers','handoffNotesRecord','handoffNotesKey','handoffNotesSave'];
 const optionConstants=(appSource.match(/const EX_[A-Z_]+_OPTS=[^\n]+/g)||[]).join("\n")+"\n"+(appSource.match(/const EX_GRADES=[^\n]+/)||[""])[0];
 const setup=`
 ${optionConstants}
@@ -316,7 +316,7 @@ if(typeof console!=='undefined')console.log(reliabilityResult);
 if(typeof report==='function')report(reliabilityResult);
 
 // Exercise the actual GET/merge/PATCH path with two saved device snapshots.
-const syncNames=['doSync','savedContentFingerprint','stateSig','markSynced','localChangesPending','snapshotBeforeSync','syncBackups','preserveLocalCardView','parseSyncDocument','normalizeDeletionStamps','mergeState','mergeWorkRecord','workRemoved','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','syncDoc'];
+const syncNames=['doSync','savedContentFingerprint','stateSig','markSynced','localChangesPending','snapshotBeforeSync','syncBackups','preserveLocalCardView','parseSyncDocument','normalizeDeletionStamps','mergeState','mergeWorkRecord','mergeExamHist','examTextKey','workRemoved','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','syncDoc'];
 const syncSetup=`
 const assert=(v,m)=>{if(!v)throw new Error(m)};
 const workKey=t=>String(t||'').trim().toLowerCase(),wasDone=(o,t)=>(o.doneKeys||[]).includes(workKey(t));
@@ -397,3 +397,81 @@ return (async()=>{
 
 const syncResult=new Function(syncSetup+syncNames.map(n=>extract(n).replace(/^function doSync/, 'async function doSync')).join('\n')+syncChecks)();
 syncResult.then(v=>{if(typeof console!=='undefined')console.log(v);if(typeof report==='function')report(v)},e=>{if(typeof report==='function')report('FAIL: '+e.message);else throw e});
+
+// ---------- Cross-device: a tap-set flag is not silently reverted ----------
+// Every one of these was lost before: whichever device merely opened the card
+// last kept its own copy and the other device's change vanished.
+const flagSyncResult=new Function(syncSetup+['mergeState','mergeWorkRecord','mergeExamHist','examTextKey','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','normalizeDeletionStamps','workRemoved','removePatientWork'].map(extract).join('\n')+`
+const T0=1000000,EDIT=T0+5000,OPEN=T0+9000;
+const base=()=>({id:'r1',created:T0,updatedAt:T0,label:'N5-12 SMI',raw:'N5-12 SMI',listMode:'rounds',
+  fAt:{},slotAt:{},slots:{},so:{},soAt:{},steps:[{t:'call family',done:false,ts:T0}],tasks:[],
+  tags:[],worry:false,isFloor:false,nccuSO:false,soCcResp:false,archiveUntil:0,
+  examHist:[{ts:T0,text:'old exam'}]});
+const doc=o=>({tombFormat:2,consults:[],rounds:[o],formerWounds:[],tomb:{},day:{date:'',checks:{}},ts:Date.now()});
+
+// the other device changed these and stamped them; this one just opened the card
+const mineA=base();mineA.updatedAt=OPEN;
+const theirA=base();theirA.updatedAt=EDIT;
+const changed={tags:['5E'],worry:true,isFloor:true,nccuSO:true,soCcResp:true,archiveUntil:T0+99999};
+Object.keys(changed).forEach(k=>{theirA[k]=changed[k];theirA.fAt[k]=EDIT});
+let m=mergeState(doc(mineA),doc(theirA)).rounds[0];
+Object.keys(changed).forEach(k=>{
+  if(JSON.stringify(m[k])!==JSON.stringify(changed[k]))throw new Error(k+' from the other device was reverted');
+});
+// ...and it works the other way round too, so neither device wins by accident
+m=mergeState(doc(theirA),doc(mineA)).rounds[0];
+Object.keys(changed).forEach(k=>{
+  if(JSON.stringify(m[k])!==JSON.stringify(changed[k]))throw new Error(k+' lost when merged the other way');
+});
+// a local edit still beats an older one from the other device
+const mine=base();mine.updatedAt=EDIT;mine.worry=true;mine.fAt.worry=OPEN;
+const theirs=base();theirs.updatedAt=OPEN;theirs.worry=false;theirs.fAt.worry=EDIT;
+if(mergeState(doc(mine),doc(theirs)).rounds[0].worry!==true)throw new Error('a newer local flag was overwritten');
+
+// the exam trend is a log: both devices' exams survive, newest three
+const la=base();la.updatedAt=OPEN;la.examHist=[{ts:T0,text:'old exam'},{ts:T0+1,text:'desktop exam'}];
+const rb=base();rb.updatedAt=EDIT;rb.examHist=[{ts:T0,text:'old exam'},{ts:T0+2,text:'phone exam'}];
+const hist=mergeState(doc(la),doc(rb)).rounds[0].examHist.map(h=>h.text);
+if(hist.indexOf('desktop exam')<0||hist.indexOf('phone exam')<0)throw new Error('an exam written on one device was dropped: '+hist.join('|'));
+if(hist.length>3)throw new Error('the exam trend grew past three');
+
+// a to-do timer is its own fact, with its own stamp
+const due=new Date(T0+3600000).toISOString();
+let L=base();L.updatedAt=OPEN;
+let R=base();R.updatedAt=EDIT;R.steps[0].dueISO=due;R.steps[0].dAt=EDIT;
+if(mergeState(doc(L),doc(R)).rounds[0].steps[0].dueISO!==due)throw new Error('a timer set on the other device was lost');
+L=base();L.updatedAt=OPEN;L.steps[0].dueISO=due;L.steps[0].dAt=T0;
+R=base();R.updatedAt=EDIT;R.steps[0].dueISO=null;R.steps[0].dAt=EDIT;
+if(mergeState(doc(L),doc(R)).rounds[0].steps[0].dueISO)throw new Error('a timer cleared on the other device came back');
+L=base();L.updatedAt=T0;L.steps[0].dueISO=due;L.steps[0].dAt=OPEN;
+R=base();R.updatedAt=OPEN;R.steps[0].dueISO=null;R.steps[0].dAt=EDIT;
+if(mergeState(doc(L),doc(R)).rounds[0].steps[0].dueISO!==due)throw new Error('a newer local timer was cleared by an older remote one');
+// and a finished to-do still loses its timer
+L=base();L.updatedAt=OPEN;L.steps[0].dueISO=due;L.steps[0].dAt=OPEN;
+R=base();R.updatedAt=EDIT;R.steps[0].done=true;R.steps[0].doneAt=OPEN+1;
+const fin=mergeState(doc(L),doc(R)).rounds[0].steps[0];
+if(!fin.done||fin.dueISO)throw new Error('a finished to-do kept its timer');
+
+// the urgency set on a to-do travels with it
+L=base();L.updatedAt=OPEN;
+R=base();R.updatedAt=EDIT;R.steps[0].p='now';R.steps[0].pAt=EDIT;
+if(mergeState(doc(L),doc(R)).rounds[0].steps[0].p!=='now')throw new Error('a to-do urgency from the other device was lost');
+return 'Cross-device flag / timer sync checks PASS';`)();report(flagSyncResult);
+
+// the save stamps what actually changed on this device
+const autoStampResult=(function(){
+  const fn=appSource.match(/function autoStampChanges\([\s\S]*?\n\}\n/)[0];
+  ["tags","worry","nccuSO","soCcResp","archiveUntil","examHist"].forEach(k=>{
+    if(appSource.match(/const AUTO_STAMP=\[[^\]]*\]/)[0].indexOf('"'+k+'"')<0)throw new Error(k+' is not auto-stamped');
+  });
+  if(fn.indexOf("JSON.stringify(old[f])")<0)throw new Error('it does not compare against the last save');
+  const save=appSource.match(/function save\(\)\{[\s\S]*?\n\}\n/)[0];
+  if(save.indexOf("autoStampChanges")<0)throw new Error('the save does not stamp changes');
+  if(save.indexOf("if(!syncApplying)autoStampChanges")<0)throw new Error('values a sync just applied would be stamped as local edits');
+  const mf=appSource.match(/const MERGE_FIELDS=\[[\s\S]*?\];/)[0];
+  ["tags","worry","isFloor","nccuSO","soCcResp","archiveUntil","soPull"].forEach(k=>{
+    if(mf.indexOf('"'+k+'"')<0)throw new Error(k+' still never merges');
+  });
+  if(appSource.indexOf("function setDue(t,iso)")<0)throw new Error('timers are still written without a stamp');
+  return 'Auto-stamp on save checks PASS';
+})();report(autoStampResult);

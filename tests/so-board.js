@@ -611,3 +611,35 @@ const todoSaveResult=(function(){
   if(cyc.indexOf('"Undo"')<0)throw new Error('setting an urgency cannot be undone');
   return 'To-do board save/sync checks PASS';
 })();report(todoSaveResult);
+
+// ---------- To-do timers match the board list, in look and in behaviour ----------
+const todoTimerResult=(function(){
+  const btn=source.match(/function todoTimerBtn\(row\)\{[\s\S]*?\n\}/)[0];
+  // the chip is coloured by the section it sits in, not by fmtDL's own idea of
+  // "soon" (15 min) — otherwise a to-do in the amber Now section wore a grey chip
+  if(btn.indexOf('" set b-"+row.bucket')<0)throw new Error('the timer chip is not coloured from the bucket');
+  if(/dl\.cls/.test(btn))throw new Error('the chip still uses fmtDL classes, which disagree with the sections');
+  // the same presets the board list offers
+  const row=source.match(/function todoTimerRow\(row\)\{[\s\S]*?\n\}/)[0];
+  const board=source.match(/function stepTimerRow\(c,i\)\{[\s\S]*?\n\}/)[0];
+  const presets=s=>(s.match(/\["(\+?[^"]+)",(\d+)\]/g)||[]).join("|");
+  if(presets(row)!==presets(board))throw new Error('the to-do presets differ from the board list: '+presets(row)+' vs '+presets(board));
+  if(row.indexOf("clear")<0)throw new Error('no way to clear a to-do timer');
+  // every colour the scheme uses is actually defined
+  ["over","now","today","soon"].forEach(b=>{
+    if(source.indexOf(".todoitem .tbtn.set.b-"+b)<0)throw new Error("no chip colour for "+b);
+    if(source.indexOf(".todoitem.b-"+b)<0)throw new Error("no row colour for "+b);
+    if(b!=="over"&&source.indexOf(".todosec.s-"+b)<0)throw new Error("no section colour for "+b);
+  });
+  if(source.indexOf(".todoacu.a-over")<0)throw new Error('the acuity tag has no overdue colour');
+  if(!/animation:pulse/.test(source.match(/\.todoitem \.tbtn\.set\.b-over\{[^}]*\}/)[0]))throw new Error('an overdue to-do timer does not pulse like the board list');
+  // an overdue to-do says so on the tag, as its section does
+  const acu=source.match(/function todoAcuityBtn\(row\)\{[\s\S]*?\n\}/)[0];
+  if(acu.indexOf('row.bucket==="over"')<0)throw new Error('the acuity tag ignores an expired timer');
+  // the minute tick reaches this tab, so a timer runs out on its own
+  const all=source.match(/function renderAll\(\)\{[^\n]*\n/)[0];
+  if(all.indexOf("renderTodos()")<0)throw new Error('the clock tick never re-renders the To-dos tab');
+  // and it is still one timer object shared with Rounds and the SO board
+  if(source.match(/function todoSetDL\([\s\S]*?\n/)[0].indexOf("setNccuTodoDL")<0)throw new Error('the To-dos tab sets a timer of its own instead of the shared one');
+  return 'To-do timer / colour scheme checks PASS';
+})();report(todoTimerResult);

@@ -533,6 +533,13 @@ button.bg.chgreset:hover{background:var(--e1);color:#231d00}
 .todoacu.a-today{border-color:var(--acc);color:var(--acc)}
 .todoacu.set{box-shadow:0 0 0 2px rgba(90,162,255,.12)}
 .todoitem .tbtn{flex:0 0 auto}
+/* one colour language: the chip, the acuity tag, the left edge and the section
+   heading all say the same thing about how soon this is */
+.todoitem .tbtn.set.b-over{border-color:var(--e3);color:var(--e3);animation:pulse 1.2s infinite}
+.todoitem .tbtn.set.b-now{border-color:var(--e2);color:var(--e2)}
+.todoitem .tbtn.set.b-today{border-color:var(--acc);color:var(--acc)}
+.todoitem .tbtn.set.b-soon{border-color:var(--line);color:var(--mut)}
+.todoacu.a-over{border-color:var(--e3);color:var(--e3)}
 @keyframes flashcard{0%{box-shadow:0 0 0 0 rgba(90,162,255,.65)}100%{box-shadow:0 0 0 14px rgba(90,162,255,0)}}
 .flashcard{animation:flashcard 1.4s ease-out}
 .ctxbox{display:flex;flex-direction:column;gap:3px;margin:4px 0 2px;padding:5px 7px;background:var(--card2);border:1px solid var(--line);border-radius:8px}
@@ -1043,7 +1050,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.308 · 2026-12-15</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.310 · 2026-12-16</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -3829,6 +3836,9 @@ function savedContentFingerprint(state){
     ["collapsed","examOpen","woundOpen","nccuCompact","nccuView","blocksOpen","updatedAt","reviewAt","reviewDueISO"].includes(key)?undefined:value);
 }
 function save(){
+  // what changed on this device since the last save gets a stamp, so the
+  // other device cannot quietly win with an older value
+  try{if(!syncApplying)autoStampChanges(lastSaved?JSON.parse(lastSaved):null)}catch(e){}
   const j=JSON.stringify(S);
   if(j===lastSaved)return;
   const changed=savedContentFingerprint(S)!==savedContentFingerprint(JSON.parse(lastSaved||"{}"));
@@ -4020,7 +4030,7 @@ function compactBoardForStartup(){
   (S.rounds||[]).forEach(r=>{r.collapsed=true});
   startupCompactBoard=false;
 }
-function renderAll(){render();renderRounds();renderNccu();renderPhones();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);filterRefs()}
+function renderAll(){render();renderRounds();renderNccu();renderTodos();renderPhones();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);filterRefs()}
 function filterRefs(){
   const q=globalSearch.trim().toLowerCase();
   document.querySelectorAll("#view-ref details.ref,#view-booking details.ref").forEach(d=>{
@@ -4565,10 +4575,10 @@ function toggleAutoTimers(id){
   touch(c);render();renderRounds();renderCal();save();
 }
 function clearAllStepDL(id){const c=S.consults.find(x=>x.id===id);if(!c)return;
-  c.timersOff=true;(c.steps||[]).forEach(s=>{s.dueISO=null});(c.tasks||[]).forEach(t=>{t.dueISO=null});touch(c);render();renderRounds();renderCal();save();showToast("Sub-task timers cleared")}
+  c.timersOff=true;(c.steps||[]).forEach(s=>setDue(s,null));(c.tasks||[]).forEach(t=>setDue(t,null));touch(c);render();renderRounds();renderCal();save();showToast("Sub-task timers cleared")}
 function clearCardTimers(id){const c=S.consults.find(x=>x.id===id);if(!c)return;
   c.timersOff=true;
-  c.deadlineISO=null;(c.steps||[]).forEach(s=>{s.dueISO=null});(c.tasks||[]).forEach(t=>{t.dueISO=null});
+  c.deadlineISO=null;(c.steps||[]).forEach(s=>setDue(s,null));(c.tasks||[]).forEach(t=>setDue(t,null));
   if(c.type==="CONSULT"){c.reviewOff=true;c.reviewManual=false;c.reviewAt=null;c.reviewDueISO=null}
   touch(c);render();renderRounds();renderCal();save();showToast("Timers off")}
 function clearOverdueStepDL(c){
@@ -4648,7 +4658,7 @@ function setStepDL(id,i,min){
   const c=S.consults.find(x=>x.id===id);if(!c||!c.steps||!c.steps[i])return;
   if(pinnedTopId===id)pinnedTopId=null;
   if(min)c.timersOff=false;
-  c.steps[i].dueISO=min?new Date(Date.now()+min*60000).toISOString():null;
+  setDue(c.steps[i],min?new Date(Date.now()+min*60000).toISOString():null);
   openStepTimer=null;touch(c);render();
   showToast(min?("Timer set on: "+c.steps[i].t.slice(0,40)):"Timer cleared");
 }
@@ -4656,7 +4666,7 @@ function setTaskDL(id,i,min){
   const c=S.consults.find(x=>x.id===id);if(!c||!c.tasks||!c.tasks[i])return;
   if(pinnedTopId===id)pinnedTopId=null;
   if(min)c.timersOff=false;
-  c.tasks[i].dueISO=min?new Date(Date.now()+min*60000).toISOString():null;
+  setDue(c.tasks[i],min?new Date(Date.now()+min*60000).toISOString():null);
   openTaskTimer=null;touch(c);render();renderRounds();
   showToast(min?("Timer set on: "+c.tasks[i].t.slice(0,40)):"Timer cleared");
 }
@@ -6728,7 +6738,7 @@ function rStepRemove(id,i){const r=roundWorkRecord(id);if(r&&r.steps&&r.steps[i]
 function togRStepTimer(id,i){const k=id+":"+i;openRStepTimer=(openRStepTimer===k)?null:k;renderRounds()}
 function setRStepDL(id,i,min){
   const r=roundWorkRecord(id);if(!r||!r.steps||!r.steps[i])return;
-  r.steps[i].dueISO=min?new Date(Date.now()+min*60000).toISOString():null;
+  setDue(r.steps[i],min?new Date(Date.now()+min*60000).toISOString():null);
   openRStepTimer=null;r.updatedAt=Date.now();renderRounds();save();
 }
 const EX_MENTAL_OPTS=["","awake, alert, age-appropriate interaction; consolable","awake, alert, interactive; irritable but consolable","awake, alert, minimally interactive","sleepy but arousable","drowsy, requires repeated stimulation","irritable and difficult to console","inconsolable","lethargic","not arousable","limited assessment due to age","limited assessment due to sedation"];
@@ -11080,7 +11090,7 @@ function sxHideDerived(id,key){
 function sxCloseDerivedTodo(id,idx){
   const r=findAny(id);if(!r)return;
   const arr=nccuTodoArr(r),t=arr[idx];if(!t)return;
-  t.done=true;t.dueISO=null;
+  t.done=true;setDue(t,null);
   if(nccuIsRound(r))syncRoundDoneToBoard(r,t.t,true);else syncBoardDoneToRounds(r,t.t,true);
   r.updatedAt=Date.now();renderNccu();renderRounds();render();flushAutosave();
   showToast("Closed — "+String(t.t||"").slice(0,40),()=>{
@@ -12745,7 +12755,7 @@ function togNccuTodoTimer(id,i){const k=id+":"+i;openNccuTodoTimer=(openNccuTodo
 function setNccuTodoDL(id,i,min){
   const r=findAny(id);if(!r)return;
   const t=nccuTodoArr(r)[i];if(!t)return;
-  t.dueISO=min?new Date(Date.now()+min*60000).toISOString():null;
+  setDue(t,min?new Date(Date.now()+min*60000).toISOString():null);
   openNccuTodoTimer=null;r.updatedAt=Date.now();
   renderNccu();renderRounds();render();renderTodos();flushAutosave();
   showToast(min?("Timer set on: "+String(t.t||"").slice(0,40)):"Timer cleared");
@@ -12817,13 +12827,17 @@ function todoRows(){
 }
 function todoAcuityBtn(row){
   const a=todoAcuity(row.r,row.t),set=TODO_ACUITY.indexOf(row.t.p)>=0;
-  return '<button type="button" class="todoacu a-'+a+(set?" set":"")+'" '+
-    'title="'+esc(TODO_ACUITY_LABEL[a]+(set?" — you set this":" — from the card; tap to set"))+'" '+
-    'onclick="event.stopPropagation();todoCycleAcuity(\''+row.r.id+'\','+row.i+')">'+esc(TODO_ACUITY_LABEL[a])+'</button>';
+  const shown=row.bucket==="over"?"over":a;
+  return '<button type="button" class="todoacu a-'+shown+(set?" set":"")+'" '+
+    'title="'+esc((row.bucket==="over"?"Overdue — ":"")+TODO_ACUITY_LABEL[a]+(set?" — you set this":" — from the card; tap to set"))+'" '+
+    'onclick="event.stopPropagation();todoCycleAcuity(\''+row.r.id+'\','+row.i+')">'+
+    esc(row.bucket==="over"?"Overdue":TODO_ACUITY_LABEL[a])+'</button>';
 }
 function todoTimerBtn(row){
   const dl=row.t.dueISO?fmtDL(row.t.dueISO):null;
-  return '<button type="button" class="tbtn'+(dl?" set "+dl.cls:"")+'" title="Set a timer — the same timer appears on Rounds and the SO board" '+
+  return '<button type="button" class="tbtn'+(dl?" set b-"+row.bucket:"")+'" title="'+
+    (dl?esc(dl.txt+" — tap to change; the same timer shows on Rounds and the SO board")
+       :"Set a timer — it shows on Rounds and the SO board too")+'" '+
     'onclick="event.stopPropagation();togTodoTimer(\''+row.r.id+'\','+row.i+')">'+clockIcon()+
     (dl?esc(dl.txt.replace("due in ","").replace("OVERDUE ","−")):"")+'</button>';
 }
@@ -14626,6 +14640,9 @@ function mergeWorkArray(primary,secondary,pOwner,sOwner){
     if(!y)return x;
     // the urgency set on this to-do is a field of its own: the newer one wins
     if((y.pAt||0)>(x.pAt||0)){if(y.p===undefined)delete x.p;else x.p=y.p;x.pAt=y.pAt}
+    // so is its timer — set on one device, cleared on the other, newest wins
+    if((y.dAt||0)>(x.dAt||0)){x.dueISO=y.dueISO||null;x.dAt=y.dAt}
+    else if(!x.dAt&&!y.dAt&&!x.dueISO&&y.dueISO)x.dueISO=y.dueISO;
     const xDone=!!(x.done||wasDone(pOwner,x.t)),yDone=!!(y.done||wasDone(sOwner,y.t));
     if(xDone===yDone)return x;
     const xd=x.doneAt||0,xu=x.undoneAt||0,yd=y.doneAt||0,yu=y.undoneAt||0;
@@ -14663,8 +14680,37 @@ function mergeSxArray(primary,secondary,pOwner,sOwner){
 const MERGE_FIELDS=["listMode","listHidden","noExamNow","exam","prevExam","note","plan","planDraft","label","raw","loc","prob","state",
   "morningNotes","daytimeNotes","previousDayNotes","mbPrev","mbSeen","diWatchLegacy","followupNotes","roundAutoTimersOff","action","trig","owner","team","attg","qs","fname","phone","soT","sxCond","sxHide","sxOrder","soSnap","soSnapDay",
   "slotsOn","slotsOff","slotOrder","slotPrev","exGrid","slotFields",
-  "soBoardOn","soExtra","soSuggestOff","soBoxOrder","soDayKey","slotRows","scratch","scratchDone","soProfileOff"];
+  "soBoardOn","soExtra","soSuggestOff","soBoxOrder","soDayKey","slotRows","scratch","scratchDone","soProfileOff",
+  // Flags and lists that are set by a tap rather than typed. They used to sit
+  // outside this list, so whichever device merely opened the card last kept
+  // its own copy and the other device's change was thrown away in silence —
+  // a tag, a ! worry, an SO board membership, an archive, all lost.
+  "tags","worry","isFloor","floorManual","nccuSO","soCcResp","archiveUntil","soPull"];
+// A tap does not go through a typed-field save, so nothing stamped these.
+// Rather than trust two dozen call sites to remember, the save itself notices
+// what actually changed on this device and stamps it.
+const AUTO_STAMP=["tags","worry","isFloor","floorManual","nccuSO","soCcResp","archiveUntil","soPull","examHist"];
+function autoStampChanges(prevState){
+  if(!prevState)return;
+  const was={};
+  ["consults","rounds","formerWounds"].forEach(k=>(prevState[k]||[]).forEach(r=>{if(r&&r.id)was[r.id]=r}));
+  const now=sxNow();
+  ["consults","rounds","formerWounds"].forEach(k=>(S[k]||[]).forEach(r=>{
+    if(!r||!r.id)return;
+    const old=was[r.id];
+    AUTO_STAMP.forEach(f=>{
+      const a=old?JSON.stringify(old[f]):undefined,b=JSON.stringify(r[f]);
+      if(a===b)return;
+      if(!old&&b===undefined)return;
+      r.fAt=r.fAt||{};r.fAt[f]=now;
+    });
+  }));
+}
 function stampF(rec,k){if(!rec)return;rec.fAt=rec.fAt||{};rec.fAt[k]=sxNow()}
+// A timer lives on the to-do itself, not on the card, so it needs its own
+// stamp — without one, a timer set on the phone was dropped the moment the
+// computer's copy of the card happened to be the newer one.
+function setDue(t,iso){if(!t)return;t.dueISO=iso||null;t.dAt=sxNow()}
 function stampSo(rec,k){if(!rec)return;rec.soAt=rec.soAt||{};rec.soAt[k]=sxNow()}
 function fieldStamp(rec,k){
   if(!rec)return 0;
@@ -14789,10 +14835,26 @@ function mergeWorkRecord(primary,secondary){
   primary.tasks=mergeWorkArray(primary.tasks,secondary.tasks,primary,secondary);
   ["workDeleted","workRestored"].forEach(field=>{const a=primary[field]||{},b=secondary[field]||{};primary[field]={};Object.keys(Object.assign({},a,b)).forEach(k=>primary[field][k]=Math.max(a[k]||0,b[k]||0))});
   primary.doneKeys=mergeDoneList(primary,secondary).filter(k=>!workRemoved(primary,k));
+  primary.examHist=mergeExamHist(primary.examHist,secondary.examHist);
   primary.sx=mergeSxArray(primary.sx,secondary.sx,primary,secondary);
   mergeRoundCheckState(primary,secondary);
   (primary.steps||[]).concat(primary.tasks||[]).forEach(t=>{if(t&&wasDone(primary,t.t)){t.done=true;t.dueISO=null}});
   return primary;
+}
+// The last three exams are a log, not a value: an exam written on the phone
+// and one written on the computer are both true, so take the union and keep
+// the three most recent rather than letting one device's list win outright.
+function mergeExamHist(a,b){
+  if(!Array.isArray(a)&&!Array.isArray(b))return a||b;
+  const out=[],seen={};
+  (Array.isArray(a)?a:[]).concat(Array.isArray(b)?b:[]).forEach(h=>{
+    const t=String(h&&h.text||"").trim();if(!t)return;
+    const k=examTextKey(t),ts=h.ts||0;
+    if(seen[k]!==undefined){const at=out[seen[k]];if(ts>(at.ts||0)){at.ts=ts;at.text=t}return}
+    seen[k]=out.length;out.push({ts:ts,text:t});
+  });
+  out.sort((x,y)=>(x.ts||0)-(y.ts||0));
+  return out.slice(-3);
 }
 function mergeRoundCheckState(primary,secondary){
   if(!primary||!secondary)return primary;
