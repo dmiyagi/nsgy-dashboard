@@ -504,6 +504,37 @@ button.bg.chgreset:hover{background:var(--e1);color:#231d00}
 #nccuDiffBtn.on{border-color:var(--e1);color:var(--e1)}
 #roundGroupTagSel.on{border-color:var(--acc);color:var(--acc)}
 .tagsec>summary{color:var(--acc);font-weight:800}
+/* ---- the to-do board: the task is the headline, the patient the footnote ---- */
+.todosec{margin-bottom:10px}
+.todosec>summary{font-weight:800;font-size:13px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.todosechint{font-size:10.5px;font-weight:600;color:var(--mut);text-transform:none;letter-spacing:0}
+.todosec.s-over>summary{color:var(--e3)}
+.todosec.s-now>summary{color:var(--e2)}
+.todosec.s-today>summary{color:var(--acc)}
+.todosec.s-soon>summary{color:var(--mut)}
+.todoitem{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;margin-bottom:6px;
+  background:var(--card);border:1px solid var(--line);border-left-width:4px;border-radius:11px}
+.todoitem.b-over{border-left-color:var(--e3)}
+.todoitem.b-now{border-left-color:var(--e2)}
+.todoitem.b-today{border-left-color:var(--acc)}
+.todoitem.b-soon{border-left-color:var(--line)}
+.todochk{width:19px;height:19px;margin-top:2px;flex:0 0 auto;accent-color:var(--ok);cursor:pointer}
+.todomain{flex:1;min-width:0}
+.todotext{font-size:15.5px;font-weight:700;line-height:1.3;color:var(--text);word-break:break-word}
+.todowho{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+.todowhobtn{background:transparent;border:0;padding:0;color:var(--mut);font-family:var(--font);
+  font-size:11px;font-weight:700;letter-spacing:.03em;cursor:pointer}
+.todowhobtn:hover{color:var(--acc);text-decoration:underline}
+.todowhobtn.so{border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:9.5px}
+.todoacu{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--mut);
+  font-family:var(--font);font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+  padding:3px 7px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.todoacu.a-now{border-color:var(--e2);color:var(--e2)}
+.todoacu.a-today{border-color:var(--acc);color:var(--acc)}
+.todoacu.set{box-shadow:0 0 0 2px rgba(90,162,255,.12)}
+.todoitem .tbtn{flex:0 0 auto}
+@keyframes flashcard{0%{box-shadow:0 0 0 0 rgba(90,162,255,.65)}100%{box-shadow:0 0 0 14px rgba(90,162,255,0)}}
+.flashcard{animation:flashcard 1.4s ease-out}
 .ctxbox{display:flex;flex-direction:column;gap:3px;margin:4px 0 2px;padding:5px 7px;background:var(--card2);border:1px solid var(--line);border-radius:8px}
 .ctxrow{font-size:11.5px;line-height:1.4;color:var(--text)}
 .ctxlab{display:inline-block;min-width:62px;font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin-right:6px}
@@ -1012,7 +1043,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.307 · 2026-12-13</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.308 · 2026-12-15</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1024,6 +1055,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <button data-view="board" class="active"><span class="ico">▣</span>Board</button>
   <button data-view="rounds"><span class="ico">▤</span>Rounds</button>
   <button data-view="nccu"><span class="ico">●</span>SO Board</button>
+  <button data-view="todos"><span class="ico">✓</span>To-dos</button>
   <button data-view="cal"><span class="ico">◷</span>Cal</button>
   <button data-view="day"><span class="ico">◴</span>Day</button>
   <button data-view="booking"><span class="ico">⊞</span>Booking</button>
@@ -1188,6 +1220,21 @@ B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
     </span>
   </div>
   <div id="rcards"></div>
+</section>
+
+<!-- ============ TO-DOS ============ -->
+<section class="view" id="view-todos">
+  <div class="banner">Every open to-do on the SO board, hardest first. A timer set here is the same timer on the Rounds card and the SO board — set it in one place and it shows in all three.</div>
+  <div class="roundtoolbar" aria-label="To-do tools">
+    <span class="hpill" id="todocount">0 open</span>
+    <div class="toolgrp">
+      <button class="btn sec sm" id="todoAllBtn" onclick="toggleTodoAll()">SO board only</button>
+      <button class="btn sec sm" onclick="copyTodoBoard()" title="Every open to-do, grouped, ready to paste">⧉ Copy</button>
+      <button class="btn sec sm" onclick="renderTodos()">Refresh</button>
+    </div>
+    <input class="nccuhighlight" id="todoFind" placeholder="Filter to-dos…" oninput="todoFilter=this.value;renderTodos()">
+  </div>
+  <div id="todolist"></div>
 </section>
 
 <!-- ============ DAY ============ -->
@@ -3733,6 +3780,8 @@ function migrate(d){
   d.roundGroupFloorAt=d.roundGroupFloorAt||0;
   d.roundGroupTag=String(d.roundGroupTag||"");
   d.roundGroupTagAt=d.roundGroupTagAt||0;
+  d.todoAll=!!d.todoAll;
+  d.todoAllAt=d.todoAllAt||0;
   d.boardAutoTimersOff=!!d.boardAutoTimersOff;
   d.boardAutoTimersAt=d.boardAutoTimersAt||0;
   BOARD_AUTO_TIMERS_OFF=d.boardAutoTimersOff;
@@ -3986,6 +4035,7 @@ document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()
   document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
   document.querySelectorAll("section.view").forEach(x=>x.classList.remove("active"));
   b.classList.add("active");document.getElementById("view-"+b.dataset.view).classList.add("active");
+  if(b.dataset.view==="todos")renderTodos();
   filterRefs();
   window.scrollTo(0,0);
 }));
@@ -12697,8 +12747,178 @@ function setNccuTodoDL(id,i,min){
   const t=nccuTodoArr(r)[i];if(!t)return;
   t.dueISO=min?new Date(Date.now()+min*60000).toISOString():null;
   openNccuTodoTimer=null;r.updatedAt=Date.now();
-  renderNccu();renderRounds();render();flushAutosave();
+  renderNccu();renderRounds();render();renderTodos();flushAutosave();
   showToast(min?("Timer set on: "+String(t.t||"").slice(0,40)):"Timer cleared");
+}
+// ================= THE TO-DO BOARD =================
+// One list of everything open across the SO board, sorted by how soon it has
+// to happen rather than by whose card it sits on. The to-do is the thing you
+// read; the patient is the footnote. The item here IS the item on the rounds
+// card and the SO board — the same object — so a timer set in any of the
+// three shows in all of them.
+let todoFilter="",openTodoTimer=null;
+const TODO_BUCKETS=[
+  ["over","Overdue","a timer has passed"],
+  ["now","Now","before you sit down"],
+  ["today","Today","before sign-out"],
+  ["soon","When I can",""]
+];
+const TODO_ACUITY=["now","today","soon"];
+const TODO_ACUITY_LABEL={now:"Now",today:"Today",soon:"When I can"};
+function todoSourcePatients(){
+  if(S.todoAll){
+    const out=[],seen={};
+    (S.rounds||[]).filter(r=>!r.listMode||r.listMode==="rounds").filter(r=>!roundArchived(r)).forEach(r=>{out.push(r);seen[r.id]=1});
+    (S.consults||[]).filter(c=>!c.closed&&!c.listHidden&&c.type==="CHART"&&!seen[c.roundId||c.id]).forEach(c=>out.push(c));
+    return out;
+  }
+  return nccuPatients();
+}
+// what the card says, unless you have said otherwise on this to-do
+function todoAcuity(r,t){
+  if(t&&TODO_ACUITY.indexOf(t.p)>=0)return t.p;
+  if(r&&r.worry)return "now";
+  const due=t&&t.dueISO?Date.parse(t.dueISO):0;
+  if(due){
+    const mins=(due-Date.now())/60000;
+    if(mins<=60)return "now";
+    const end=new Date();end.setHours(23,59,59,999);
+    if(due<=end.getTime())return "today";
+  }
+  return "soon";
+}
+function todoBucket(r,t){
+  if(t&&t.dueISO&&Date.parse(t.dueISO)<=Date.now())return "over";
+  return todoAcuity(r,t);
+}
+function todoLabelOf(r){
+  const room=roundRoom(r)||"",who=maskPt(roundPatient3(r),false)||"";
+  return [room,who].filter(Boolean).join(" · ")||soLabel(r)||"—";
+}
+// every open to-do on the board, flattened
+function todoRows(){
+  const q=String(todoFilter||"").trim().toLowerCase();
+  const out=[];
+  todoSourcePatients().forEach(r=>{
+    (nccuTodoArr(r)||[]).forEach((t,i)=>{
+      if(!t||effectivelyDone(r,t))return;
+      const txt=String(t.t||"").trim();if(!txt)return;
+      if(q&&(txt+" "+todoLabelOf(r)).toLowerCase().indexOf(q)<0)return;
+      out.push({r:r,i:i,t:t,txt:txt,bucket:todoBucket(r,t),due:t.dueISO?Date.parse(t.dueISO):0});
+    });
+  });
+  // soonest first inside a section; anything untimed after what is timed
+  out.sort((a,b)=>{
+    if(!!a.due!==!!b.due)return a.due?-1:1;
+    if(a.due!==b.due)return a.due-b.due;
+    return todoLabelOf(a.r).localeCompare(todoLabelOf(b.r));
+  });
+  return out;
+}
+function todoAcuityBtn(row){
+  const a=todoAcuity(row.r,row.t),set=TODO_ACUITY.indexOf(row.t.p)>=0;
+  return '<button type="button" class="todoacu a-'+a+(set?" set":"")+'" '+
+    'title="'+esc(TODO_ACUITY_LABEL[a]+(set?" — you set this":" — from the card; tap to set"))+'" '+
+    'onclick="event.stopPropagation();todoCycleAcuity(\''+row.r.id+'\','+row.i+')">'+esc(TODO_ACUITY_LABEL[a])+'</button>';
+}
+function todoTimerBtn(row){
+  const dl=row.t.dueISO?fmtDL(row.t.dueISO):null;
+  return '<button type="button" class="tbtn'+(dl?" set "+dl.cls:"")+'" title="Set a timer — the same timer appears on Rounds and the SO board" '+
+    'onclick="event.stopPropagation();togTodoTimer(\''+row.r.id+'\','+row.i+')">'+clockIcon()+
+    (dl?esc(dl.txt.replace("due in ","").replace("OVERDUE ","−")):"")+'</button>';
+}
+function todoTimerRow(row){
+  if(openTodoTimer!==row.r.id+":"+row.i)return "";
+  return '<div class="steptimer">'+
+    [["+5m",5],["+15m",15],["+30m",30],["+1h",60],["+2h",120],["+4h",240],["tomorrow",1440]].map(x=>
+      '<button onclick="event.stopPropagation();todoSetDL(\''+row.r.id+'\','+row.i+','+x[1]+')">'+x[0]+'</button>').join("")+
+    '<button onclick="event.stopPropagation();todoSetDL(\''+row.r.id+'\','+row.i+',0)">✕ clear</button></div>';
+}
+function todoRowHtml(row){
+  const onSo=!!row.r.nccuSO;
+  return '<div class="todoitem b-'+row.bucket+'" data-id="'+esc(row.r.id)+'">'+
+    '<input type="checkbox" class="todochk" aria-label="Done" onchange="todoDone(\''+row.r.id+'\','+row.i+')">'+
+    '<div class="todomain">'+
+      '<div class="todotext">'+negHtml(row.txt)+'</div>'+
+      '<div class="todowho">'+
+        '<button type="button" class="todowhobtn" title="Open this patient on Rounds" '+
+          'onclick="event.stopPropagation();todoOpenPatient(\''+row.r.id+'\',\'rounds\')">'+esc(todoLabelOf(row.r))+'</button>'+
+        (onSo?'<button type="button" class="todowhobtn so" title="Open this patient on the SO board" '+
+          'onclick="event.stopPropagation();todoOpenPatient(\''+row.r.id+'\',\'so\')">SO</button>':"")+
+        (row.r.worry?'<span class="bg warn">! 2–3×/day</span>':"")+
+      '</div>'+
+    '</div>'+
+    todoAcuityBtn(row)+todoTimerBtn(row)+
+  '</div>'+todoTimerRow(row);
+}
+function renderTodos(){
+  const el=document.getElementById("todolist");if(!el)return;
+  const btn=document.getElementById("todoAllBtn");
+  if(btn){btn.classList.toggle("on",!!S.todoAll);btn.textContent=S.todoAll?"Every patient":"SO board only"}
+  const rows=todoRows();
+  const cnt=document.getElementById("todocount");
+  if(cnt){
+    const over=rows.filter(x=>x.bucket==="over").length;
+    cnt.textContent=rows.length+" open"+(over?" · "+over+" overdue":"");
+  }
+  el.innerHTML=rows.length?TODO_BUCKETS.map(b=>{
+    const mine=rows.filter(x=>x.bucket===b[0]);
+    if(!mine.length)return "";
+    return '<details class="closedsec todosec s-'+b[0]+'" open><summary>'+esc(b[1])+' ('+mine.length+')'+
+      (b[2]?'<span class="todosechint">'+esc(b[2])+'</span>':"")+'</summary>'+
+      mine.map(todoRowHtml).join("")+'</details>';
+  }).join(""):'<div class="empty">Nothing open'+(todoFilter?" matching that":"")+'.<br>To-dos from the SO board land here.</div>';
+}
+function toggleTodoAll(){
+  S.todoAll=!S.todoAll;
+  S.todoAllAt=Date.now();            // the tab opens the way you left it
+  renderTodos();save();
+}
+function todoCycleAcuity(id,i){
+  const r=findAny(id);if(!r)return;
+  const t=nccuTodoArr(r)[i];if(!t)return;
+  const cur=TODO_ACUITY.indexOf(t.p);
+  const next=cur<0?0:(cur+1>=TODO_ACUITY.length?-1:cur+1);
+  const was=t.p;
+  if(next<0)delete t.p;else t.p=TODO_ACUITY[next];
+  t.pAt=sxNow();
+  r.updatedAt=Date.now();stampF(r,nccuIsRound(r)?"steps":"tasks");
+  renderTodos();renderNccu();renderRounds();flushAutosave();
+  showToast(next<0?"Back to the card's own urgency":TODO_ACUITY_LABEL[t.p],()=>{
+    const rr=findAny(id),tt=rr&&nccuTodoArr(rr)[i];if(!tt)return;
+    if(was===undefined)delete tt.p;else tt.p=was;
+    tt.pAt=sxNow();rr.updatedAt=Date.now();
+    renderTodos();renderNccu();renderRounds();flushAutosave();
+  },"Undo");
+}
+function todoDone(id,i){nccuTodoToggle(id,i);renderTodos()}
+function togTodoTimer(id,i){const k=id+":"+i;openTodoTimer=(openTodoTimer===k)?null:k;renderTodos()}
+function todoSetDL(id,i,min){openTodoTimer=null;setNccuTodoDL(id,i,min);renderTodos()}
+// jump to where this to-do actually lives
+function todoOpenPatient(id,where){
+  const view=where==="so"?"nccu":"rounds";
+  const nav=document.querySelector('nav button[data-view="'+view+'"]');
+  if(nav)nav.click();
+  setTimeout(()=>{
+    const el=document.querySelector((where==="so"?".nccucard":"#rcards [data-id]")+'[data-id="'+id+'"]')||
+             document.querySelector('[data-id="'+id+'"]');
+    if(!el)return;
+    el.scrollIntoView({block:"center",behavior:"smooth"});
+    el.classList.add("flashcard");setTimeout(()=>el.classList.remove("flashcard"),1500);
+  },80);
+}
+function copyTodoBoard(){
+  const rows=todoRows();
+  if(!rows.length){showToast("Nothing open to copy");return}
+  const txt=TODO_BUCKETS.map(b=>{
+    const mine=rows.filter(x=>x.bucket===b[0]);
+    if(!mine.length)return "";
+    return b[1].toUpperCase()+"\n"+mine.map(x=>{
+      const dl=x.t.dueISO?fmtDL(x.t.dueISO):null;
+      return "  • "+x.txt+"  ("+todoLabelOf(x.r)+(dl?" · "+dl.txt:"")+")";
+    }).join("\n");
+  }).filter(Boolean).join("\n\n");
+  toClip(txt);showToast(rows.length+" to-do"+(rows.length===1?"":"s")+" copied");
 }
 function nccuNextTodo(r){
   const list=nccuTodoArr(r);
@@ -14374,7 +14594,7 @@ async function fetchGistFile(f,auto){
   if(!r.ok){const e=new Error("GitHub raw "+r.status);e.status=r.status;throw e}
   return r.text();
 }
-function syncDoc(){return {tombFormat:2,consults:S.consults,rounds:S.rounds||[],formerWounds:S.formerWounds||[],tomb:S.tomb||{},day:S.day,roundCycleAt:S.roundCycleAt||0,round24:!!S.round24,round24At:S.round24At||0,roundGroupFloor:!!S.roundGroupFloor,roundGroupFloorAt:S.roundGroupFloorAt||0,roundGroupTag:String(S.roundGroupTag||""),roundGroupTagAt:S.roundGroupTagAt||0,boardAutoTimersOff:!!S.boardAutoTimersOff,boardAutoTimersAt:S.boardAutoTimersAt||0,ts:Date.now()}}
+function syncDoc(){return {tombFormat:2,consults:S.consults,rounds:S.rounds||[],formerWounds:S.formerWounds||[],tomb:S.tomb||{},day:S.day,roundCycleAt:S.roundCycleAt||0,round24:!!S.round24,round24At:S.round24At||0,roundGroupFloor:!!S.roundGroupFloor,roundGroupFloorAt:S.roundGroupFloorAt||0,roundGroupTag:String(S.roundGroupTag||""),roundGroupTagAt:S.roundGroupTagAt||0,todoAll:!!S.todoAll,todoAllAt:S.todoAllAt||0,boardAutoTimersOff:!!S.boardAutoTimersOff,boardAutoTimersAt:S.boardAutoTimersAt||0,ts:Date.now()}}
 const TOMB_KEEP_MS=45*24*3600*1000;
 function tombStamp(){return Date.now()}
 function tombSet(id,ts){
@@ -14404,6 +14624,8 @@ function mergeWorkArray(primary,secondary,pOwner,sOwner){
     const pk=workKey(x&&x.t);if(pk)seen[pk]=true;
     const k=workKey(x&&x.t),y=k?sec[k]:null;
     if(!y)return x;
+    // the urgency set on this to-do is a field of its own: the newer one wins
+    if((y.pAt||0)>(x.pAt||0)){if(y.p===undefined)delete x.p;else x.p=y.p;x.pAt=y.pAt}
     const xDone=!!(x.done||wasDone(pOwner,x.t)),yDone=!!(y.done||wasDone(sOwner,y.t));
     if(xDone===yDone)return x;
     const xd=x.doneAt||0,xu=x.undoneAt||0,yd=y.doneAt||0,yu=y.undoneAt||0;
@@ -14657,10 +14879,13 @@ function mergeState(local,remote){
   const roundGroupTagAt=Math.max(lgt,rgt);
   const roundGroupTag=(lgt||rgt)?(lgt>=rgt?String(local.roundGroupTag||""):String(remote.roundGroupTag||""))
     :String(local.roundGroupTag||remote.roundGroupTag||"");
+  const lta=local.todoAllAt||0,rta=remote.todoAllAt||0;
+  const todoAllAt=Math.max(lta,rta);
+  const todoAll=(lta||rta)?(lta>=rta?!!local.todoAll:!!remote.todoAll):!!(local.todoAll||remote.todoAll);
   const lat=local.boardAutoTimersAt||0,rat=remote.boardAutoTimersAt||0;
   const boardAutoTimersAt=Math.max(lat,rat);
   const boardAutoTimersOff=(lat||rat)?(lat>=rat?!!local.boardAutoTimersOff:!!remote.boardAutoTimersOff):!!(local.boardAutoTimersOff||remote.boardAutoTimersOff);
-  return {tombFormat:2,consults:consults,rounds:rounds,formerWounds:formerWounds,tomb:tomb,day:day,roundCycleAt:roundCycleAt,round24:round24,round24At:round24At,roundGroupFloor:roundGroupFloor,roundGroupFloorAt:roundGroupFloorAt,roundGroupTag:roundGroupTag,roundGroupTagAt:roundGroupTagAt,boardAutoTimersOff:boardAutoTimersOff,boardAutoTimersAt:boardAutoTimersAt};
+  return {tombFormat:2,consults:consults,rounds:rounds,formerWounds:formerWounds,tomb:tomb,day:day,roundCycleAt:roundCycleAt,round24:round24,round24At:round24At,roundGroupFloor:roundGroupFloor,roundGroupFloorAt:roundGroupFloorAt,roundGroupTag:roundGroupTag,roundGroupTagAt:roundGroupTagAt,todoAll:todoAll,todoAllAt:todoAllAt,boardAutoTimersOff:boardAutoTimersOff,boardAutoTimersAt:boardAutoTimersAt};
 }
 function parseSyncDocument(content){
   const doc=JSON.parse(content);
@@ -14720,7 +14945,7 @@ async function doSync(auto){
     const merged=mergeState(S,remoteSnapshot);
     preserveLocalCardView(S,merged);
     slotCustomScan(merged);                 // rows another device named arrive with it
-    S.consults=merged.consults;S.rounds=merged.rounds;S.formerWounds=merged.formerWounds;S.tomb=merged.tomb;S.day=merged.day;S.roundCycleAt=merged.roundCycleAt;S.round24=merged.round24;S.round24At=merged.round24At;S.roundGroupFloor=merged.roundGroupFloor;S.roundGroupFloorAt=merged.roundGroupFloorAt;S.roundGroupTag=merged.roundGroupTag;S.roundGroupTagAt=merged.roundGroupTagAt;S.boardAutoTimersOff=merged.boardAutoTimersOff;S.boardAutoTimersAt=merged.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
+    S.consults=merged.consults;S.rounds=merged.rounds;S.formerWounds=merged.formerWounds;S.tomb=merged.tomb;S.day=merged.day;S.roundCycleAt=merged.roundCycleAt;S.round24=merged.round24;S.round24At=merged.round24At;S.roundGroupFloor=merged.roundGroupFloor;S.roundGroupFloorAt=merged.roundGroupFloorAt;S.roundGroupTag=merged.roundGroupTag;S.roundGroupTagAt=merged.roundGroupTagAt;S.todoAll=merged.todoAll;S.todoAllAt=merged.todoAllAt;S.boardAutoTimersOff=merged.boardAutoTimersOff;S.boardAutoTimersAt=merged.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
     compactBoardForStartup();
     // Show the fetched/merged cards before waiting for a possible upload.
     renderAllSafe();
@@ -14844,7 +15069,7 @@ async function findAllSyncGists(){
 function absorbRemote(remote){
   const m=mergeState(S,remote);
   slotCustomScan(m);
-  S.consults=m.consults;S.rounds=m.rounds;S.formerWounds=m.formerWounds;S.tomb=m.tomb;S.day=m.day;S.roundCycleAt=m.roundCycleAt;S.round24=m.round24;S.round24At=m.round24At;S.roundGroupFloor=m.roundGroupFloor;S.roundGroupFloorAt=m.roundGroupFloorAt;S.roundGroupTag=m.roundGroupTag;S.roundGroupTagAt=m.roundGroupTagAt;S.boardAutoTimersOff=m.boardAutoTimersOff;S.boardAutoTimersAt=m.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
+  S.consults=m.consults;S.rounds=m.rounds;S.formerWounds=m.formerWounds;S.tomb=m.tomb;S.day=m.day;S.roundCycleAt=m.roundCycleAt;S.round24=m.round24;S.round24At=m.round24At;S.roundGroupFloor=m.roundGroupFloor;S.roundGroupFloorAt=m.roundGroupFloorAt;S.roundGroupTag=m.roundGroupTag;S.roundGroupTagAt=m.roundGroupTagAt;S.todoAll=m.todoAll;S.todoAllAt=m.todoAllAt;S.boardAutoTimersOff=m.boardAutoTimersOff;S.boardAutoTimersAt=m.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
 }
 // if an earlier build ever made a second sync gist, pull its contents in rather
 // than stranding whatever was written there

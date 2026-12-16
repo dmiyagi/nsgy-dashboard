@@ -544,3 +544,70 @@ const paceResult=(function(){
   if(rp.indexOf('"pacebarday"')<0)throw new Error('renderPace no longer draws the Day view bar');
   return 'Pace bar removal checks PASS';
 })();report(paceResult);
+
+// ---------- The To-do board ----------
+const todoBoardResult=new Function(`
+${(source.match(/const TODO_ACUITY=\["now","today","soon"\];/)||[""])[0]}
+${(source.match(/function todoAcuity\([\s\S]*?\n\}\n/)||[""])[0]}
+${(source.match(/function todoBucket\([\s\S]*?\n\}\n/)||[""])[0]}
+const iso=m=>new Date(Date.now()+m*60000).toISOString();
+
+// a passed timer is overdue whatever else is true of it
+if(todoBucket({},{dueISO:iso(-5)})!=="over")throw new Error('A passed timer is not overdue');
+if(todoBucket({worry:true},{dueISO:iso(-5),p:"soon"})!=="over")throw new Error('A passed timer was outranked');
+
+// what you set on the to-do wins over what the card says
+if(todoAcuity({worry:true},{p:"soon"})!=="soon")throw new Error('An explicit urgency was ignored');
+if(todoAcuity({},{p:"now"})!=="now")throw new Error('An explicit Now was ignored');
+if(todoAcuity({},{p:"nonsense"})!=="soon")throw new Error('A bad value was trusted');
+
+// otherwise the card decides: a worried patient, then the timer, then whenever
+if(todoAcuity({worry:true},{})!=="now")throw new Error('A worried patient is not urgent');
+if(todoAcuity({},{dueISO:iso(30)})!=="now")throw new Error('A timer inside the hour is not Now');
+if(todoAcuity({},{dueISO:iso(90)})==="now")throw new Error('A timer 90 min out was called Now');
+if(todoAcuity({},{})!=="soon")throw new Error('A plain to-do did not fall through to When I can');
+return 'To-do board acuity checks PASS';`)();report(todoBoardResult);
+
+const todoBoardWiring=(function(){
+  if(source.indexOf('<button data-view="todos">')<0)throw new Error('there is no To-dos tab');
+  if(source.indexOf('<section class="view" id="view-todos">')<0)throw new Error('the To-dos view is missing');
+  if(source.indexOf('if(b.dataset.view==="todos")renderTodos()')<0)throw new Error('the tab never draws itself');
+  // the to-do is the headline, the patient the footnote
+  const row=source.match(/function todoRowHtml\(row\)\{[\s\S]*?\n\}\n/)[0];
+  const txtAt=row.indexOf('class="todotext"'),whoAt=row.indexOf('class="todowho"');
+  if(txtAt<0||whoAt<0||txtAt>whoAt)throw new Error('the patient is not below the to-do');
+  const css=source.match(/\.todotext\{[^}]*\}/)[0],whoCss=source.match(/\.todowhobtn\{[^}]*\}/)[0];
+  if(css.indexOf("font-size:15.5px")<0)throw new Error('the to-do text is not the prominent one');
+  if(whoCss.indexOf("font-size:11px")<0||whoCss.indexOf("var(--mut)")<0)throw new Error('the patient line is not played down');
+  // one timer, shared by all three views
+  const set=source.match(/function setNccuTodoDL\([\s\S]*?\n\}\n/)[0];
+  ["renderNccu()","renderRounds()","renderTodos()"].forEach(f=>{
+    if(set.indexOf(f)<0)throw new Error('setting a timer does not refresh '+f);
+  });
+  if(source.indexOf("function todoSetDL(id,i,min){openTodoTimer=null;setNccuTodoDL(id,i,min)")<0)
+    throw new Error('the tab sets timers its own way instead of the shared one');
+  const rows=source.match(/function todoRows\(\)\{[\s\S]*?\n\}\n/)[0];
+  if(rows.indexOf("nccuTodoArr(r)")<0)throw new Error('the tab does not read the real to-dos');
+  if(rows.indexOf("effectivelyDone(r,t)")<0)throw new Error('finished to-dos would still be listed');
+  // and it is only a view: nothing is written while it draws
+  if(rows.indexOf("=")>=0&&/\bslotActiveKeys\b/.test(rows))throw new Error('the tab lazily fills cards while reading');
+  return 'To-do board wiring checks PASS';
+})();report(todoBoardWiring);
+
+// the urgency and the tab's own setting both travel between devices
+const todoSaveResult=(function(){
+  [['d.todoAll=!!d.todoAll;','migrate does not default the setting'],
+   ['todoAll:!!S.todoAll,todoAllAt:S.todoAllAt||0,','the setting is not in syncDoc'],
+   ['const lta=local.todoAllAt||0,rta=remote.todoAllAt||0;','merge does not compare the stamps'],
+   ['todoAll:todoAll,todoAllAt:todoAllAt,','merge does not return the setting'],
+   ['S.todoAll=merged.todoAll;','a sync result does not apply the setting'],
+   ['S.todoAll=m.todoAll;','a restored backup does not apply the setting']
+  ].forEach(x=>{if(source.indexOf(x[0])<0)throw new Error(x[1])});
+  const mw=source.match(/function mergeWorkArray\([\s\S]*?\n\}\n/)[0];
+  if(mw.indexOf("if((y.pAt||0)>(x.pAt||0))")<0)throw new Error('a newer urgency from the other device is dropped');
+  const cyc=source.match(/function todoCycleAcuity\([\s\S]*?\n\}\n/)[0];
+  if(cyc.indexOf("t.pAt=sxNow()")<0)throw new Error('setting an urgency is not stamped');
+  if(cyc.indexOf("flushAutosave()")<0)throw new Error('setting an urgency is not saved');
+  if(cyc.indexOf('"Undo"')<0)throw new Error('setting an urgency cannot be undone');
+  return 'To-do board save/sync checks PASS';
+})();report(todoSaveResult);
