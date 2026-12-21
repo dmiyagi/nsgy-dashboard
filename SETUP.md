@@ -1,3 +1,14 @@
+- **A box holds every drug on it, and the day is the unit of update (v0.0.322)**
+  - A line that names two drugs now records **both**: *Cefepime 2 g IV q8h · Vancomycin 1 g IV q12h*. One entry per drug, carrying its dose, route, frequency and whether it is held — the rationale stays in the notes.
+  - Same for seizure meds, anticoagulation and steroids, not just antibiotics.
+  - **The morning baseline owns the box for the day.** Reading it replaces what that line said, so yesterday's antibiotic does not survive into today.
+  - **What you are told later updates it.** "vanc stopped" this afternoon changes the vanc entry and leaves cefepime alone — a shorthand lands on the entry the morning wrote in full (`vanc` = `Vancomycin`).
+- **A list of chart-check items, and the box each one opens (v0.0.322)**
+  - Every rounds card now carries **+ chart check…** on its chart-check line, with 23 standard items — Head CT, Sodium, EVD output, ICP, Tmax / fever curve, Cultures, Antibiotic day / stop date, BP goal / pressors, Seizure meds / level, Anticoagulation restart, Steroid taper, Extubation / vent, and so on. Each option shows the sign-out box it answers.
+  - **Picking one opens that box on the SO card.** Say *Head CT* and the Imaging row appears, ready for what it shows.
+  - Typing your own works the same way: *HCT in am*, *check Na daily*, *abx day 4*, *TCDs* each route to Imaging, Sodium, ID and Vasospasm. One about nothing on the board (*call the sister*) opens no box.
+  - The chart-check line is now on the card even before there is anything on it, so the list is always one tap away.
+
 - **A free-text pad on every rounds card (v0.0.321)** — a plain **Notes** box between the sign-out notes and the exam. Not a sign-out box, not a to-do, not the exam: whatever you want to keep about that patient, in your own words.
   - Saves as you type, grows to fit what you write, and never scrolls inside itself.
   - Syncs like every other typed field (`freeNotes` is stamped and merged), and the rounds entry and the board card tied to it share one pad, so it reads the same wherever you open the patient.

@@ -470,6 +470,9 @@ button.rdone.finaldone{background:#123527}
 .ccchip .cctxt{border:0;background:transparent;color:var(--text);font-size:11.5px;font-weight:700;padding:3px 4px;cursor:pointer;font-family:var(--font);text-align:left}
 .ccchip.on .cctxt{text-decoration:line-through;color:var(--mut)}
 .ccchip .ccx{border:0;background:transparent;color:var(--mut);font-size:11px;font-weight:800;padding:3px 7px 3px 2px;cursor:pointer;font-family:var(--font)}
+select.ccpick{border:1px dashed var(--line);background:transparent;color:var(--mut);border-radius:999px;
+  font-family:var(--font);font-size:10.5px;font-weight:800;padding:2px 6px;cursor:pointer;max-width:200px}
+select.ccpick:hover{color:var(--acc);border-color:var(--acc)}
 .ccbtn{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:6px;font-size:11px;font-weight:800;padding:1px 6px;cursor:pointer;font-family:var(--font);flex:0 0 auto}
 .ccbtn:hover{color:var(--acc);border-color:var(--acc)}
 .todoitem.cc .ccmark.big{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:999px;width:22px;height:22px;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);flex:0 0 auto}
@@ -1192,7 +1195,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.321 · 2026-12-20</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.322 · 2026-12-20</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -6532,9 +6535,16 @@ function soRestoreDay(r,before){
 // as the comparator, so Δ Changes shows the move.
 // A set line ("Tmax · HR · SpO2") is updated piece by piece: an afternoon that
 // only says Tmax and HR leaves the SpO2 from this morning where it is.
-function seedMergeValue(seed,existing,fresh){
+// mode "set" is the morning baseline: today starts from what it says, so a
+// list it speaks to is replaced rather than piled on top of yesterday's.
+// mode "update" is anything you are told later in the day: it changes the
+// items it names and leaves the rest of the line alone.
+function seedMergeValue(seed,existing,fresh,mode){
+  if(mode==="set")return fresh;
   if(!seed.all||!String(existing||"").trim())return fresh;
-  const key=t=>String(t||"").toLowerCase().match(/^[a-z/%+-]+/)?.[0]||String(t||"").toLowerCase();
+  // a drug line matches by drug, so a shorthand later in the day lands on the
+  // entry the morning wrote in full
+  const key=seed.key||(t=>String(t||"").toLowerCase().match(/^[a-z/%+-]+/)?.[0]||String(t||"").toLowerCase());
   // a set line may have arrived as "Tmax 37.8, HR 78, SpO2 96% RA" from a
   // labelled block, so commas separate items here just as the dots do
   const split=t=>String(t||"").split(/\s*·\s*|\s*,\s*/).map(x=>x.trim()).filter(Boolean);
@@ -6546,22 +6556,22 @@ function seedMergeValue(seed,existing,fresh){
   return out.join(" · ");
 }
 // one seed, one box: read it, merge it into what is there, write it
-function slotSeedApply(r,seed,text){
+function slotSeedApply(r,seed,text,mode){
   const found=seedValue(seed,text);
   if(!found)return 0;
-  const v=seedMergeValue(seed,slotVal(r,seed.k,seed.f),found);
+  const v=seedMergeValue(seed,slotVal(r,seed.k,seed.f),found,mode);
   if(!v||slotVal(r,seed.k,seed.f)===v)return 0;
   slotUpdate(r,seed.k,seed.f,v);
   return 1;
 }
-function soRefreshFromText(r,txt){
+function soRefreshFromText(r,txt,mode){
   const t=String(txt||"");
   if(!t.trim())return 0;
   // a written plan says where each line goes; the readers below only look at
   // what it did not already claim, or the same text would file twice
   const filed={};
   let n=soFileLabelledLines(r,t,filed);
-  SLOT_SEED.forEach(seed=>{if(!filed[seed.k])n+=slotSeedApply(r,seed,t)});
+  SLOT_SEED.forEach(seed=>{if(!filed[seed.k])n+=slotSeedApply(r,seed,t,mode)});
   if(n)r.updatedAt=Date.now();
   return n;
 }
@@ -6617,7 +6627,8 @@ function lastMatch(text,re){
   while((m=g.exec(text))){last=m;if(m.index===g.lastIndex)g.lastIndex++}
   return last;
 }
-function soRefreshFromBaseline(r){return soRefreshFromText(r,r&&r.morningNotes)}
+// the morning baseline is the day\x27s starting state, not an addition to it
+function soRefreshFromBaseline(r){return soRefreshFromText(r,r&&r.morningNotes,"set")}
 // what you are told during the day files into the same boxes, as an update
 function soRefreshFromDaytime(r){
   if(!r)return 0;
@@ -6625,7 +6636,7 @@ function soRefreshFromDaytime(r){
   if(!txt.trim())return 0;
   const before=JSON.parse(JSON.stringify(r.slots||{}));
   routeDaytimeUpdate(r,txt);          // this already writes what it recognises
-  soRefreshFromText(r,txt);
+  soRefreshFromText(r,txt,"update");
   let n=0;
   Object.keys(r.slots||{}).forEach(k=>Object.keys(r.slots[k]||{}).forEach(f=>{
     if(String((before[k]||{})[f]||"")!==String(r.slots[k][f]||""))n++;
@@ -6941,6 +6952,67 @@ function rStepTimerRow(r,i){
 // A to-do is something you finish; a chart check is something you look at
 // again every day. It carries a tick for today, it sits on its own last line
 // of the card, and it never leaves the list until you take it off.
+// The things worth looking at again every day, and the sign-out box each one
+// answers. Picking one here puts it on the card AND switches that box on, so
+// saying "head CT" opens the Imaging row ready for what it shows.
+const CC_CATALOG=[
+  ["Head CT","imaging"],["Repeat MRI / imaging","imaging"],["TCDs / vasospasm","vasospasm"],
+  ["Sodium","na"],["Labs — CBC / coags","heme"],["Glucose","endo"],
+  ["EVD output","drainOutput"],["Drain level / clamp trial","drain"],["ICP","icp"],
+  ["Tmax / fever curve","id"],["Cultures","id"],["Antibiotic day / stop date","id"],
+  ["BP goal / pressors","bp"],["Seizure meds / level","asm"],["Anticoagulation restart","ac"],
+  ["Steroid taper","steroid"],["Extubation / vent","vent"],["Diet / feeds","diet"],
+  ["Bowel regimen","bowel"],["Foley / voiding","gu"],["Wound / incision","ssi"],
+  ["Exam change","exam"],["Dispo / PT-OT","dispo"]
+];
+// what a chart check typed in your own words is about
+const CC_SLOT_HINTS=[
+  [/\bhcts?\b|head ct|\bct ?h\b|\bcth\b|\bmri\b|\bcta\b|\bctv\b|angio|x-?ray|\bxr\b|shunt series|imaging|scan/i,"imaging"],
+  [/\btcds?\b|vasospasm|nimodipine/i,"vasospasm"],
+  [/\bna\b|sodium|euna|hypona|hyperna|\bdi\b/i,"na"],
+  [/\bicp\b/i,"icp"],
+  [/\bevd\b.{0,12}output|drain output|csf output/i,"drainOutput"],
+  [/\bevd\b|drain|clamp/i,"drain"],
+  [/tmax|fever|febrile|culture|\bcx\b|\babx\b|antibiotic|vanc|cefepime|infection/i,"id"],
+  [/\bbp\b|\bsbp\b|\bmap\b|pressor|nicardipine|cardene|levophed/i,"bp"],
+  [/keppra|levetiracetam|vimpat|seizure|\basm\b|\beeg\b/i,"asm"],
+  [/aspirin|\basa\b|eliquis|heparin|lovenox|plavix|anticoag/i,"ac"],
+  [/steroid|\bdex\b|decadron|taper/i,"steroid"],
+  [/extubat|\bvent\b|\babg\b|\bsbt\b|wean/i,"vent"],
+  [/\bcbc\b|coags|\binr\b|\bhgb\b|\bplt\b|platelet|\bwbc\b|\blabs?\b/i,"heme"],
+  [/glucose|\bbg\b|insulin|\ba1c\b/i,"endo"],
+  [/\bdiet\b|\bnpo\b|tube feed|feeds/i,"diet"],
+  [/\bbm\b|bowel|cathartic|constipat/i,"bowel"],
+  [/foley|void|\bcic\b|urinary/i,"gu"],
+  [/wound|incision|\bssi\b|staples|sutures|dressing/i,"ssi"],
+  [/\bexam\b|neuro check/i,"exam"],
+  [/dispo|rehab|\bsnf\b|placement|home\b/i,"dispo"]
+];
+function ccSlotFor(text){
+  const t=String(text||"").trim();if(!t)return "";
+  const named=CC_CATALOG.find(([l])=>l.toLowerCase()===t.toLowerCase());
+  if(named)return named[1];
+  const hint=CC_SLOT_HINTS.find(([re])=>re.test(t));
+  if(hint&&slotDef(hint[1]))return hint[1];
+  // anything else: ask the board's own detectors what this is about
+  const d=(typeof SO_SLOTS!=="undefined"?SO_SLOTS:[]).find(x=>x&&x.re&&x.k&&x.re.test(t));
+  return d?d.k:"";
+}
+// opening the box is the point: a chart check with nowhere to write the
+// answer is only half a reminder
+function ccEnableSlot(r,text){
+  const k=ccSlotFor(text);
+  if(!k||!slotDef(k))return "";
+  ccRelated(r).forEach(o=>{
+    o.slotsOn=o.slotsOn||{};
+    if(o.slotsOn[k])return;
+    o.slotsOn[k]=true;
+    if(o.slotsOff)delete o.slotsOff[k];
+    stampF(o,"slotsOn");stampF(o,"slotsOff");
+  });
+  return k;
+}
+function ccSlotLabel(k){const d=slotDef(k);return (d&&d.l)||k}
 function isChartCheck(t){return !!(t&&t.cc)}
 function ccCheckedToday(t){return !!(t&&t.ccDay&&t.ccDay===todayStr())}
 function ccOpenIdx(list){return (list||[]).map((t,i)=>i).filter(i=>!isChartCheck(list[i]))}
@@ -6971,8 +7043,10 @@ function ccSetFlag(id,i,on){
     if(on){x.done=false;x.dueISO=null;rememberDone(o,x.t,false)}
     else {x.ccDay="";x.ccAt=now}
   });
+  const k=on?ccEnableSlot(r,t.t):"";
   ccRedraw();
-  showToast(on?"Chart check — stays on the list until you remove it":"Back to a to-do");
+  showToast(on?("Chart check"+(k?" · "+ccSlotLabel(k)+" box opened":" — stays on the list until you remove it"))
+              :"Back to a to-do");
 }
 function ccToggleToday(id,i){
   const r=findAny(id);if(!r)return;
@@ -6980,6 +7054,35 @@ function ccToggleToday(id,i){
   const on=!ccCheckedToday(t),now=Date.now();
   ccEachCopy(r,t.t,x=>{x.ccDay=on?todayStr():"";x.ccAt=now});
   ccRedraw();
+}
+function ccAddFromList(id,v){
+  const text=String(v||"").trim();if(!text)return;
+  const r=findAny(id);if(!r)return;
+  const list=nccuTodoArr(r);
+  const key=workKey(text),now=Date.now();
+  const ex=list.find(x=>workKey(x.t)===key);
+  if(ex){
+    if(isChartCheck(ex)){showToast("Already a chart check on this card");return}
+    ex.cc=true;ex.ccFlagAt=now;ex.done=false;ex.dueISO=null;rememberDone(r,ex.t,false);
+  }else{
+    // one taken off this card before has to be let back in
+    r.workRestored=r.workRestored||{};r.workRestored[key]=sxNow();
+    list.push({t:text,done:false,cc:true,ccFlagAt:now,ts:sxNow()});
+  }
+  if(nccuIsRound(r))syncRoundTodosToBoard(r,[text]);else syncBoardTodoToRounds(r);
+  ccEachCopy(r,text,x=>{x.cc=true;x.ccFlagAt=now;x.done=false;x.dueISO=null});
+  const k=ccEnableSlot(r,text);
+  r.updatedAt=now;
+  ccRedraw();
+  showToast("Chart check: "+text+(k?" · "+ccSlotLabel(k)+" box opened":""));
+}
+function ccPickerHtml(o){
+  const have={};(nccuTodoArr(o)||[]).forEach(t=>{if(isChartCheck(t))have[workKey(t.t)]=true});
+  const opts=CC_CATALOG.filter(([l])=>!have[workKey(l)])
+    .map(([l,k])=>'<option value="'+esc(l)+'">'+esc(l)+(slotDef(k)?" \u2192 "+esc(ccSlotLabel(k)):"")+'</option>').join("");
+  return '<select class="ccpick" title="Add something to look at every chart check — it opens the box that answers it" '+
+    'onchange="ccAddFromList(\''+o.id+'\',this.value);this.selectedIndex=0">'+
+    '<option value="">+ chart check\u2026</option>'+opts+'</select>';
 }
 function ccChipHtml(o,i,t){
   const on=ccCheckedToday(t);
@@ -6992,28 +7095,28 @@ function ccChipHtml(o,i,t){
       'onclick="event.stopPropagation();nccuTodoRemove(\''+o.id+'\','+i+')">×</button></span>';
 }
 // the last line of the card: every standing check, ticked or not
-function ccLineHtml(o,list){
+function ccLineHtml(o,list,always){
   const idx=ccIdxOf(list);
-  if(!idx.length)return "";
+  if(!idx.length&&!always)return "";
   const left=idx.filter(i=>!ccCheckedToday(list[i])).length;
-  return '<div class="ccline'+(left?"":" alldone")+'">'+
+  return '<div class="ccline'+(idx.length&&!left?" alldone":"")+'">'+
     '<span class="cclabel" title="Standing chart checks — they stay until you remove them">↻ Chart check'+
-      (left?' <b>'+left+'</b>':' ✓')+'</span>'+
-    idx.map(i=>ccChipHtml(o,i,list[i])).join("")+'</div>';
+      (idx.length?(left?' <b>'+left+'</b>':' ✓'):"")+'</span>'+
+    idx.map(i=>ccChipHtml(o,i,list[i])).join("")+ccPickerHtml(o)+'</div>';
 }
 function ccMakeBtn(o,i){
   return '<button type="button" class="ccbtn" title="Make this a standing chart check — it stays on the list" '+
     'onclick="event.stopPropagation();ccSetFlag(\''+o.id+'\','+i+',true)">↻</button>';
 }
 function rStepsHtml(r){
-  const st=r.steps||[];if(!st.length)return "";
+  const st=r.steps||[];
   const todo=ccOpenIdx(st);
   const rows=todo.length?('<div class="rsteps">'+todo.map(i=>{
     const s=st[i];
     if(effectivelyDone(r,s))return '<div class="step done" onclick="rStepUndo(\''+r.id+'\','+i+')">✓ <span class="stxt">'+esc(s.t)+'</span><button class="xbtn" onclick="event.stopPropagation();rStepRemove(\''+r.id+'\','+i+')">×</button></div>';
     return '<div class="step active"><button onclick="rStepDone(\''+r.id+'\','+i+')">✓ done</button> <span class="stxt">'+esc(s.t)+'</span>'+rStepTimerBtn(r,i,s)+ccMakeBtn(r,i)+'<button class="xbtn" onclick="event.stopPropagation();rStepRemove(\''+r.id+'\','+i+')">×</button></div>'+rStepTimerRow(r,i);
   }).join("")+'</div>'):"";
-  return rows+ccLineHtml(r,st);
+  return rows+ccLineHtml(r,st,true);
 }
 // Keep stable storage keys so existing checkmarks survive the new labels.
 // Normal view has three checks; 24-hour view uses one daytime chart check plus evening/night checks.
@@ -12928,6 +13031,35 @@ function slotBoardHtml(r){
 // How a written note turns into box values. These are deliberately loose — a
 // sign-out is typed in a hurry, so "EVD go to 5", "ICPs 5-12", "Goal EuNa
 // (151)" and "had Tmax 101.5" all have to land somewhere.
+// What follows a drug name and still belongs to it: the dose, how it is given,
+// how often, and whether it is being held. Anything past that is the reason,
+// which belongs in the notes, not in the box.
+const DRUG_TAIL="(?:\\s*\\d+(?:\\.\\d+)?\\s*(?:mg|g|gm|mcg|units?|u|mg\\/kg)\\b)?"+
+  "(?:\\s*(?:iv|po|pr|im|ng|pt|sq|gtt|drip)\\b)?"+
+  "(?:\\s*(?:q\\d+\\s*h(?:rs?)?|daily|nightly|bid|tid|qid|qhs|qam|prn|x\\s*\\d+\\s*(?:days?|doses?))\\b)?"+
+  "(?:\\s*(?:—|-|–)?\\s*(?:held|holding|stopped|discontinued|d\\/?c(?:\\x27?d)?|off|resumed|restarted)\\b)?";
+// A drug written two ways is still one drug: "vanc" this afternoon replaces
+// "Vancomycin 1 g IV q12h" from the morning rather than sitting beside it.
+const DRUG_ALIAS={vanco:"vanc",vancomycin:"vanc",rocephin:"ceftriaxone",zosyn:"piptazo",merrem:"meropenem",
+  decadron:"dex",dexamethasone:"dex",solumedrol:"methylpred",medrol:"methylpred",methylprednisolone:"methylpred",
+  keppra:"levetiracetam",vimpat:"lacosamide",dilantin:"phenytoin",fosphenytoin:"phenytoin",
+  depakote:"valproate",briviact:"brivaracetam",topamax:"topiramate",
+  asa:"aspirin",eliquis:"apixaban",xarelto:"rivaroxaban",plavix:"clopidogrel",brilinta:"ticagrelor",
+  lovenox:"enoxaparin",coumadin:"warfarin",sqh:"heparin",unasyn:"ampicillin",ancef:"cefazolin",
+  flagyl:"metronidazole",bactrim:"tmpsmx"};
+function drugKey(t){
+  const m=String(t||"").toLowerCase().match(/^[a-z][a-z-]*/);
+  let w=m?m[0].replace(/-/g,""):String(t||"").toLowerCase();
+  if(DRUG_ALIAS[w])w=DRUG_ALIAS[w];
+  // the ones that are written at any length: vanc / vanco / vancomycin
+  [["vanc","vanc"],["cipro","cipro"],["ceftaz","ceftaz"],["hydrocort","hydrocort"],
+   ["phenobarb","phenobarb"],["piptazo","piptazo"],["pip","piptazo"]].forEach(([pre,to])=>{
+    if(w.indexOf(pre)===0)w=to;
+  });
+  return w;
+}
+// one entry per drug: the name it starts with is its identity
+function drugId(m,v){return "drug:"+drugKey(v)}
 const SLOT_SEED=[
  // sodium
  {k:"na",f:"cur",re:/\b(?:na|sodium)\s*(?:of|was|is|now|at|up to|down to|today|=|:)?\s*(1[0-6]\d)\b(?!\s*[-–]\s*\d)/i},
@@ -12950,14 +13082,22 @@ const SLOT_SEED=[
  {k:"icp",f:"cur",re:/\bicps?\s*(?:max|of|were|was|are|is|=|:|up to)?\s*(\d{1,2}\s*(?:-\s*\d{1,2})?)\b/i,
   fmt:m=>m[1].replace(/\s+/g,"")},
  {k:"icp",f:"goal",re:/\bicp\s*(?:goal\s*)?([<≤]\s*\d{1,2})/i,fmt:m=>m[1].replace(/\s+/g,"")},
- // seizure meds, anticoagulation, steroids
- {k:"asm",f:"goal",re:/\b(keppra[^,.;\n]*|levetiracetam[^,.;\n]*|vimpat[^,.;\n]*|lacosamide[^,.;\n]*|dilantin[^,.;\n]*|depakote[^,.;\n]*|valproate[^,.;\n]*)/i},
- {k:"ac",f:"cur",re:/\b(aspirin[^,.;\n]*|asa\s*\d+|eliquis|apixaban|plavix|heparin[^,.;\n]*|lovenox[^,.;\n]*|coumadin|warfarin)/i},
+ // ---- drug lines ----
+ // A note names more than one drug on the same line: "Cefepime 2 g IV q8h …
+ // Vancomycin 1 g IV q12h". Both are true, so both are kept — one entry per
+ // drug, identified by its own name, so a later mention of THAT drug replaces
+ // its entry (a new dose, or that it was held) without disturbing the others.
+ {k:"asm",f:"goal",all:[{re:new RegExp(/\b(?:keppra|levetiracetam|vimpat|lacosamide|dilantin|phenytoin|fosphenytoin|depakote|valproate|briviact|brivaracetam|phenobarb\w*|topamax|topiramate)\b/.source+DRUG_TAIL,"i"),
+   id:drugId}],key:drugKey},
+ {k:"ac",f:"cur",all:[{re:new RegExp(/\b(?:aspirin|asa|eliquis|apixaban|xarelto|rivaroxaban|plavix|clopidogrel|brilinta|heparin|lovenox|enoxaparin|coumadin|warfarin|sqh)\b/.source+DRUG_TAIL,"i"),
+   id:drugId}],key:drugKey},
  {k:"ac",f:"goal",re:/\b((?:before|after|prior to)?\s*(?:we\s*)?(?:do|start|restart|resume|hold)\s*(?:the\s*)?anticoag\w*[^,.;\n]*)/i,
   fmt:m=>m[1].replace(/\s+/g," ").trim()},
- {k:"steroid",f:"goal",re:/\b((?:dex|decadron|dexamethasone|solu-?medrol|hydrocort\w*|prednisone)[^,.;\n]*)/i},
+ {k:"steroid",f:"goal",all:[{re:new RegExp(/\b(?:dex|decadron|dexamethasone|solu-?medrol|methylpred\w*|hydrocort\w*|prednisone)\b/.source+DRUG_TAIL,"i"),
+   id:drugId}],key:drugKey},
  // infection
- {k:"id",f:"goal",re:/\b((?:vanc|ceftriaxone|cefepime|zosyn|ancef|cefazolin|flagyl|metronidazole|meropenem|bactrim)[^,.;\n]*)/i},
+ {k:"id",f:"goal",all:[{re:new RegExp(/\b(?:vanc\w*|ceftriaxone|rocephin|cefepime|zosyn|pip[- ]?tazo\w*|ancef|cefazolin|flagyl|metronidazole|meropenem|merrem|bactrim|ampicillin|unasyn|ceftaz\w*|linezolid|daptomycin|acyclovir|fluconazole|micafungin|cipro\w*|levofloxacin|azithromycin|doxycycline|gentamicin|tobramycin|rifampin|nafcillin|oxacillin|penicillin)\b/.source+DRUG_TAIL,"i"),
+   id:drugId}],key:drugKey},
  {k:"id",f:"tmax",re:/\btmax\s*(?:of|was|is)?\s*(\d{2,3}(?:\.\d)?)/i},
  {k:"id",f:"cur",re:/\b((?:blood|csf|urine|sputum|wound)\s*(?:cx|cultures?)[^,.;\n]*|cultures?[^,.;\n]*|\bngtd\b[^,.;\n]*)/i,
   fmt:m=>m[1].replace(/\s+/g," ").trim()},

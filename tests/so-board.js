@@ -808,7 +808,9 @@ const todoAddResult=(function(){
 // ---------- Contradictions collapse to the latest thing said ----------
 const seedExclusiveResult=new Function(`
 const assert=(v,m)=>{if(!v)throw new Error(m)};
-${['seedValue','lastMatch'].map(fn).join('\n')}
+${['seedValue','lastMatch','drugId','drugKey'].map(fn).join('\n')}
+${source.match(/const DRUG_TAIL=[\s\S]*?;\n/)[0]}
+${source.match(/const DRUG_ALIAS=\{[\s\S]*?\};\n/)[0]}
 ${source.match(/const SLOT_SEED=\[[\s\S]*?\n\];/)[0]}
 const seed=k=>SLOT_SEED.filter(x=>x.k===k&&x.all)[0];
 const V=(k,t)=>seedValue(seed(k),t);
@@ -1043,6 +1045,7 @@ const slotShutResult=(function(){
     const findAny=id=>S.rounds[0];
     const nccuTodoArr=r=>r.steps;
     const renderNccu=()=>{},renderRounds=()=>{},render=()=>{},renderTodos=()=>{},flushAutosave=()=>{},showToast=()=>{};
+    let opened=[];const ccEnableSlot=(r,t)=>{opened.push(t);return ""},ccSlotLabel=k=>k;
     ${["isChartCheck","ccCheckedToday","ccOpenIdx","ccIdxOf","ccRelated","ccEachCopy","ccRedraw","ccSetFlag","ccToggleToday"].map(fn2).join("\n")}
     ccSetFlag('r',0,true);
     const res={flagged:isChartCheck(item),copyFlagged:isChartCheck(copy),done:item.done,
@@ -1054,6 +1057,7 @@ const slotShutResult=(function(){
     res.untick=ccCheckedToday(item);
     item.ccDay='Mon Jan 01 2024';
     res.staleTick=ccCheckedToday(item);
+    res.openedBox=opened.length>0;
     return res;
   `)();
   assert(out.flagged&&out.copyFlagged,'the board copy did not become a chart check too');
@@ -1063,6 +1067,7 @@ const slotShutResult=(function(){
   assert(out.stillThere===1,'ticking it took it off the list');
   assert(out.untick===false,'the tick could not be cleared');
   assert(out.staleTick===false,"yesterday's tick still reads as checked");
+  assert(out.openedBox,'flagging a chart check did not ask for its sign-out box');
   report("PASS chart checks stay on the card, tick for the day, and leave only when removed");
 })();
 
@@ -1124,4 +1129,104 @@ const slotShutResult=(function(){
   const mf=source.match(/const MERGE_FIELDS=\[[\s\S]*?\];/)[0];
   assert(mf.indexOf('"freeNotes"')>=0,'the pad is not merged between devices');
   report("PASS each rounds card carries a free-text pad that saves and syncs");
+})();
+
+// ===== Two drugs in one box, and the day as the unit of update =====
+(function(){
+  const assert=(x,m)=>{if(!x)throw new Error(m)};
+  // the morning baseline sets the box; what you are told later updates it
+  const mg=source.match(/function seedMergeValue\([\s\S]*?\n\}/)[0];
+  assert(mg.indexOf('if(mode==="set")return fresh;')>=0,
+    "the morning baseline would pile onto yesterday instead of starting the day");
+  assert(/function soRefreshFromBaseline\(r\)\{return soRefreshFromText\(r,r&&r\.morningNotes,"set"\)\}/.test(source),
+    'the baseline does not own the box for the day');
+  assert(source.indexOf('soRefreshFromText(r,txt,"update")')>=0,
+    'an afternoon change does not read as an update to the same box');
+  // every drug line keeps one entry per drug
+  const seeds=source.match(/const SLOT_SEED=\[[\s\S]*?\n\];/)[0];
+  ["asm","ac","steroid","id"].forEach(k=>{
+    const at=seeds.indexOf('{k:"'+k+'",f:');
+    const entry=seeds.slice(at,seeds.indexOf("\n {k:",at+1));
+    assert(entry.indexOf("all:[")>=0,'the '+k+' line still keeps only one drug');
+    assert(entry.indexOf("drugId")>=0,'the '+k+' line does not identify a drug by its name');
+  });
+  assert(source.indexOf("const DRUG_TAIL=")>=0,'a drug carries no dose, route or frequency');
+  // run it for real
+  const fn2=n=>{const a=source.indexOf('function '+n+'('),line=source.slice(a,source.indexOf('\n',a));
+    return line.endsWith('}')?line:source.slice(a,source.indexOf('\n}',a)+2)};
+  const tail=source.match(/const DRUG_TAIL=[\s\S]*?;\n/)[0];
+  const out=new Function(`
+    ${tail}
+    ${source.match(/const DRUG_ALIAS=\{[\s\S]*?\};\n/)[0]}
+    ${fn2("drugKey")}
+    ${fn2("drugId")}
+    ${fn2("seedValue")}
+    ${fn2("lastMatch")}
+    ${fn2("seedMergeValue")}
+    const abx={k:"id",f:"goal",all:[{re:new RegExp(/\\b(?:vanc\\w*|cefepime|zosyn|flagyl)\\b/.source+DRUG_TAIL,"i"),id:drugId}],key:drugKey};
+    const am="Cefepime 2 g IV q8h Broad gram-negative coverage, including Pseudomonas. "+
+             "Vancomycin 1 g IV q12h MRSA and other gram-positive coverage; pharmacy managed.";
+    const both=seedValue(abx,am);
+    const pm=seedValue(abx,"vanc stopped this afternoon");
+    return {both:both,
+            setMode:seedMergeValue(abx,"Ceftriaxone 2 g IV daily",both,"set"),
+            update:seedMergeValue(abx,both,pm,"update")};
+  `)();
+  assert(/cefepime 2 g IV q8h/i.test(out.both)&&/vancomycin 1 g IV q12h/i.test(out.both),
+    'only one antibiotic was recorded: '+out.both);
+  assert(out.both.split(" · ").length===2,'the two antibiotics did not come out as two entries: '+out.both);
+  assert(out.setMode===out.both,"yesterday's antibiotic survived this morning's baseline: "+out.setMode);
+  assert(/cefepime 2 g IV q8h/i.test(out.update)&&/vanc stopped/i.test(out.update),
+    'an afternoon change to one drug did not leave the other alone: '+out.update);
+  assert(out.update.split(" · ").length===2,'the afternoon update changed the shape of the line: '+out.update);
+  report("PASS a box holds every drug on it; morning sets the day, the afternoon updates it");
+})();
+
+// ===== The chart-check list, and the box it opens =====
+(function(){
+  const assert=(x,m)=>{if(!x)throw new Error(m)};
+  assert(source.indexOf("const CC_CATALOG=")>=0,'there is no list of chart-check items to pick from');
+  assert(source.indexOf("function ccPickerHtml")>=0,'the list is nowhere on the card');
+  assert(/ccChipHtml\(o,i,list\[i\]\)\)\.join\(""\)\+ccPickerHtml\(o\)/.test(source),
+    'the picker is not on the chart-check line');
+  // the strip is on the card even before there is a chart check on it
+  const rs=source.match(/function rStepsHtml\([\s\S]*?\n\}/)[0];
+  assert(rs.indexOf("ccLineHtml(r,st,true)")>=0,'a card with no chart checks offers no way to add one');
+  assert(rs.indexOf('if(!st.length)return ""')<0,'an empty card drops the chart-check line entirely');
+  // adding one opens its sign-out box
+  const add=source.match(/function ccAddFromList\([\s\S]*?\n\}/)[0];
+  assert(add.indexOf("ccEnableSlot")>=0,'adding a chart check does not open the box that answers it');
+  const en=source.match(/function ccEnableSlot\([\s\S]*?\n\}/)[0];
+  assert(en.indexOf("o.slotsOn[k]=true")>=0,'the box is not switched on');
+  assert(en.indexOf('stampF(o,"slotsOn")')>=0,'the opened box would not sync');
+  assert(en.indexOf("ccRelated(r)")>=0,'the box opens on only one of the linked cards');
+  // flagging a typed to-do opens it too
+  const flag=source.match(/function ccSetFlag\([\s\S]*?\n\}/)[0];
+  assert(flag.indexOf("ccEnableSlot")>=0,'making a to-do a chart check does not open its box');
+  // the routing itself
+  const fn2=n=>{const a=source.indexOf('function '+n+'('),line=source.slice(a,source.indexOf('\n',a));
+    return line.endsWith('}')?line:source.slice(a,source.indexOf('\n}',a)+2)};
+  const out=new Function(`
+    ${source.match(/const CC_CATALOG=\[[\s\S]*?\n\];/)[0]}
+    ${source.match(/const CC_SLOT_HINTS=\[[\s\S]*?\n\];/)[0]}
+    const SO_SLOTS=[{k:"imaging",l:"Imaging pending",re:/mri|\\bcth?\\b/i},{k:"na",l:"Sodium",re:/sodium/i},
+      {k:"vasospasm",l:"Vasospasm / TCD"},{k:"heme",l:"Heme"},{k:"endo",l:"Endo"},{k:"drainOutput",l:"EVD / drain output"},
+      {k:"drain",l:"EVD / drain"},{k:"icp",l:"ICP"},{k:"id",l:"ID"},{k:"bp",l:"Cards / BP"},{k:"asm",l:"Seizure meds"},
+      {k:"ac",l:"Anticoagulation"},{k:"steroid",l:"Steroids"},{k:"vent",l:"Vent / O2"},{k:"diet",l:"Diet / feeds"},
+      {k:"bowel",l:"Bowel"},{k:"gu",l:"GU / voiding"},{k:"ssi",l:"SSI / wound concern"},{k:"exam",l:"Exam"},{k:"dispo",l:"Dispo"}];
+    const slotDef=k=>SO_SLOTS.find(s=>s.k===k)||null;
+    ${fn2("ccSlotFor")}
+    return {hct:ccSlotFor("HCT"),headct:ccSlotFor("Head CT"),na:ccSlotFor("check Na daily"),
+            icp:ccSlotFor("ICP trend"),tcd:ccSlotFor("TCDs"),abx:ccSlotFor("abx day 4"),
+            evdOut:ccSlotFor("EVD output"),nothing:ccSlotFor("call the sister"),
+            catalogueAllMap:CC_CATALOG.every(([l,k])=>!!slotDef(k))};
+  `)();
+  assert(out.hct==="imaging",'"HCT" did not open the Imaging box: '+out.hct);
+  assert(out.headct==="imaging",'"Head CT" did not open the Imaging box');
+  assert(out.na==="na"&&out.icp==="icp"&&out.tcd==="vasospasm"&&out.abx==="id",
+    'a typed chart check went to the wrong box: '+JSON.stringify(out));
+  assert(out.evdOut==="drainOutput",'EVD output landed on the wrong row: '+out.evdOut);
+  assert(out.nothing==="",'a chart check about nothing on the board opened a box anyway: '+out.nothing);
+  assert(out.catalogueAllMap,'a catalogue item points at a box that does not exist');
+  report("PASS the chart-check list opens the sign-out box that answers it");
 })();
