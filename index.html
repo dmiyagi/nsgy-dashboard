@@ -470,6 +470,13 @@ button.rdone.finaldone{background:#123527}
 .ccchip .cctxt{border:0;background:transparent;color:var(--text);font-size:11.5px;font-weight:700;padding:3px 4px;cursor:pointer;font-family:var(--font);text-align:left}
 .ccchip.on .cctxt{text-decoration:line-through;color:var(--mut)}
 .ccchip .ccx{border:0;background:transparent;color:var(--mut);font-size:11px;font-weight:800;padding:3px 7px 3px 2px;cursor:pointer;font-family:var(--font)}
+.ccown{display:inline-flex;align-items:center;gap:3px;border:1px dashed var(--acc);border-radius:999px;padding:1px 3px 1px 8px}
+.ccown input{border:0;background:transparent;color:var(--text);font-family:var(--font);font-size:11.5px;
+  font-weight:700;padding:2px 0;min-width:150px;outline:none}
+.ccown input::placeholder{color:var(--mut);font-weight:600}
+.ccown button{border:0;background:transparent;color:var(--acc);font-family:var(--font);font-size:11px;
+  font-weight:900;padding:2px 5px;cursor:pointer}
+.ccown button.ccx{color:var(--mut)}
 select.ccpick{border:1px dashed var(--line);background:transparent;color:var(--mut);border-radius:999px;
   font-family:var(--font);font-size:10.5px;font-weight:800;padding:2px 6px;cursor:pointer;max-width:200px}
 select.ccpick:hover{color:var(--acc);border-color:var(--acc)}
@@ -7076,13 +7083,38 @@ function ccAddFromList(id,v){
   ccRedraw();
   showToast("Chart check: "+text+(k?" · "+ccSlotLabel(k)+" box opened":""));
 }
+// the list is a shortcut, not the whole vocabulary: anything you type is a
+// chart check too, and it routes to a box the same way
+let ccTyping={};
+function ccOwnOpen(id,on){
+  ccTyping[id]=!!on;
+  renderNccu();renderRounds();render();
+  if(on)setTimeout(()=>{const el=document.getElementById("ccown_"+id);if(el&&el.focus)el.focus()},0);
+}
+function ccAddOwn(id){
+  const el=document.getElementById("ccown_"+id);if(!el)return;
+  const v=el.value.trim();
+  if(!v){el.focus();return}
+  el.value="";
+  ccTyping[id]=true;            // stay open: these come two or three at a time
+  ccAddFromList(id,v);
+  setTimeout(()=>{const nx=document.getElementById("ccown_"+id);if(nx&&nx.focus)nx.focus()},0);
+}
 function ccPickerHtml(o){
   const have={};(nccuTodoArr(o)||[]).forEach(t=>{if(isChartCheck(t))have[workKey(t.t)]=true});
+  if(ccTyping[o.id])return '<span class="ccown">'+
+    '<input type="text" id="ccown_'+o.id+'" placeholder="Your own chart check\u2026" '+
+      'onkeydown="if(event.key===\'Enter\'){event.preventDefault();ccAddOwn(\''+o.id+'\')}'+
+      'else if(event.key===\'Escape\'){ccOwnOpen(\''+o.id+'\',false)}">'+
+    '<button type="button" title="Add it" onclick="ccAddOwn(\''+o.id+'\')">\uff0b</button>'+
+    '<button type="button" class="ccx" title="Back to the list" onclick="ccOwnOpen(\''+o.id+'\',false)">\u00d7</button></span>';
   const opts=CC_CATALOG.filter(([l])=>!have[workKey(l)])
     .map(([l,k])=>'<option value="'+esc(l)+'">'+esc(l)+(slotDef(k)?" \u2192 "+esc(ccSlotLabel(k)):"")+'</option>').join("");
   return '<select class="ccpick" title="Add something to look at every chart check — it opens the box that answers it" '+
-    'onchange="ccAddFromList(\''+o.id+'\',this.value);this.selectedIndex=0">'+
-    '<option value="">+ chart check\u2026</option>'+opts+'</select>';
+    'onchange="if(this.value===\'@own\'){this.selectedIndex=0;ccOwnOpen(\''+o.id+'\',true)}'+
+    'else{ccAddFromList(\''+o.id+'\',this.value);this.selectedIndex=0}">'+
+    '<option value="">+ chart check\u2026</option>'+opts+
+    '<option value="@own">\u270e Type my own\u2026</option></select>';
 }
 function ccChipHtml(o,i,t){
   const on=ccCheckedToday(t);
