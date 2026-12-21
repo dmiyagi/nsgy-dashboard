@@ -549,12 +549,20 @@ const paceResult=(function(){
 const todoBoardResult=new Function(`
 ${(source.match(/const TODO_ACUITY=\["now","today","soon"\];/)||[""])[0]}
 ${(source.match(/function todoAcuity\([\s\S]*?\n\}\n/)||[""])[0]}
+${(source.match(/function todoPastDue\([^\n]*\n/)||[""])[0]}
 ${(source.match(/function todoBucket\([\s\S]*?\n\}\n/)||[""])[0]}
 const iso=m=>new Date(Date.now()+m*60000).toISOString();
 
-// a passed timer is overdue whatever else is true of it
+// a passed timer is overdue when you have not said how important it is
 if(todoBucket({},{dueISO:iso(-5)})!=="over")throw new Error('A passed timer is not overdue');
-if(todoBucket({worry:true},{dueISO:iso(-5),p:"soon"})!=="over")throw new Error('A passed timer was outranked');
+if(todoBucket({worry:true},{dueISO:iso(-5)})!=="over")throw new Error('A passed timer was outranked');
+// ...but an importance you chose yourself decides the section, overdue or not:
+// the list segregates by importance first, and the clock orders within it
+if(todoBucket({},{dueISO:iso(-5),p:"soon"})!=="soon")throw new Error('an importance you set was overridden by the clock');
+if(todoBucket({},{dueISO:iso(-5),p:"now"})!=="now")throw new Error('an importance you set was overridden by the clock');
+if(todoBucket({worry:true},{p:"soon"})!=="soon")throw new Error('an importance you set was overridden by the card');
+if(!todoPastDue({dueISO:iso(-5)}))throw new Error('a passed timer is not flagged overdue for the chip');
+if(todoPastDue({dueISO:iso(5)}))throw new Error('a future timer was called overdue');
 
 // what you set on the to-do wins over what the card says
 if(todoAcuity({worry:true},{p:"soon"})!=="soon")throw new Error('An explicit urgency was ignored');
@@ -569,8 +577,15 @@ if(todoAcuity({},{})!=="soon")throw new Error('A plain to-do did not fall throug
 return 'To-do board acuity checks PASS';`)();report(todoBoardResult);
 
 const todoBoardWiring=(function(){
-  if(source.indexOf('<button data-view="todos">')<0)throw new Error('there is no To-dos tab');
-  if(source.indexOf('<section class="view" id="view-todos">')<0)throw new Error('the To-dos view is missing');
+  if(source.indexOf('data-view="todos"')<0)throw new Error('there is no To-dos tab');
+  if(source.indexOf('<section class="view active" id="view-todos">')<0)throw new Error('the To-dos view is not the one that opens');
+  // it is the first tab, and the only one marked active
+  const nav=source.match(/<nav>[\s\S]*?<\/nav>/)[0];
+  const order=[...nav.matchAll(/data-view="([a-z]+)"/g)].map(m=>m[1]);
+  if(order[0]!=="todos")throw new Error('To-dos is not the first tab: '+order.join(","));
+  const actives=[...nav.matchAll(/data-view="([a-z]+)" class="active"/g)].map(m=>m[1]);
+  if(actives.length!==1||actives[0]!=="todos")throw new Error('the active tab is '+actives.join(",")+', not just To-dos');
+  if(/<section class="view active" id="view-board">/.test(source))throw new Error('the Board view is still marked active too');
   if(source.indexOf('if(b.dataset.view==="todos")renderTodos()')<0)throw new Error('the tab never draws itself');
   // the to-do is the headline, the patient the footnote
   const row=source.match(/function todoRowHtml\(row\)\{[\s\S]*?\n\}\n/)[0];
@@ -617,7 +632,9 @@ const todoTimerResult=(function(){
   const btn=source.match(/function todoTimerBtn\(row\)\{[\s\S]*?\n\}/)[0];
   // the chip is coloured by the section it sits in, not by fmtDL's own idea of
   // "soon" (15 min) — otherwise a to-do in the amber Now section wore a grey chip
-  if(btn.indexOf('" set b-"+row.bucket')<0)throw new Error('the timer chip is not coloured from the bucket');
+  // the chip tracks the clock (red the moment it runs out), the section tracks
+  // the importance you chose — so the chip reads from both
+  if(btn.indexOf('row.over?"over":row.bucket')<0)throw new Error('the timer chip is not coloured from the bucket and the clock');
   if(/dl\.cls/.test(btn))throw new Error('the chip still uses fmtDL classes, which disagree with the sections');
   // the same presets the board list offers
   const row=source.match(/function todoTimerRow\(row\)\{[\s\S]*?\n\}/)[0];
@@ -635,7 +652,15 @@ const todoTimerResult=(function(){
   if(!/animation:pulse/.test(source.match(/\.todoitem \.tbtn\.set\.b-over\{[^}]*\}/)[0]))throw new Error('an overdue to-do timer does not pulse like the board list');
   // an overdue to-do says so on the tag, as its section does
   const acu=source.match(/function todoAcuityBtn\(row\)\{[\s\S]*?\n\}/)[0];
-  if(acu.indexOf('row.bucket==="over"')<0)throw new Error('the acuity tag ignores an expired timer');
+  if(acu.indexOf("row.over")<0)throw new Error('the acuity tag ignores an expired timer');
+  // choosing an importance is one tap to open, one to pick — not a cycle
+  if(source.indexOf("function todoAcuRow(row)")<0)throw new Error('there is no importance picker');
+  if(source.indexOf("function todoSetAcuity(")<0)throw new Error('an importance cannot be set directly');
+  if(acu.indexOf("togTodoAcu")<0)throw new Error('the tag does not open the picker');
+  // the list segregates by importance first, then by the clock inside it
+  const rows=source.match(/function todoRows\(\)\{[\s\S]*?\n\}/)[0];
+  if(rows.indexOf("rank(a)!==rank(b)")<0)throw new Error('rows are not ordered by importance first');
+  if(rows.indexOf("a.due-b.due")<0)throw new Error('rows are not ordered by due time within an importance');
   // the minute tick reaches this tab, so a timer runs out on its own
   const all=source.match(/function renderAll\(\)\{[^\n]*\n/)[0];
   if(all.indexOf("renderTodos()")<0)throw new Error('the clock tick never re-renders the To-dos tab');
@@ -643,3 +668,133 @@ const todoTimerResult=(function(){
   if(source.match(/function todoSetDL\([\s\S]*?\n/)[0].indexOf("setNccuTodoDL")<0)throw new Error('the To-dos tab sets a timer of its own instead of the shared one');
   return 'To-do timer / colour scheme checks PASS';
 })();report(todoTimerResult);
+
+// ---------- Logistics how-tos: one source, found by what you actually type ----------
+const howToResult=new Function(`
+const assert=(v,m)=>{if(!v)throw new Error(m)};
+${['refTerms'].map(fn).join('\n')}
+${source.match(/const REF_FILLER=\[[^\]]*\];/)[0]}
+${source.match(/const HOWTO_PLACE=[^\n]+/)[0]}
+${source.match(/const HOWTOS=\[[\s\S]*?\n\];/)[0]}
+${['howToHits'].map(fn).join('\n')}
+
+// every spelling of Women & Infants people actually use
+["WICU","wicu","W&I","w & i","NICU","women and infants","Women & Infants"].forEach(p=>{
+  assert(HOWTO_PLACE.test(" "+p.toLowerCase()+" "),p+" is not recognised as W&I");
+});
+// a normal consult line must not drag a how-to in
+["NCCU1 SMI 55yo SDH on eliquis","call mom re goals","place EVD 4E"].forEach(t=>{
+  assert(howToHits(t).length===0,"a how-to fired on: "+t);
+});
+// the examples asked for, each landing somewhere sensible
+const titles=t=>howToHits(t).map(x=>x.h?x.h.title:"GROUP");
+assert(titles("how to epic WICU").join().indexOf("Epic chart")>=0,'"how to epic WICU" did not find the chart how-to');
+assert(titles("epic NICU").join().indexOf("Epic chart")>=0,'"epic NICU" did not find the chart how-to');
+assert(titles("WICU").join()==="GROUP",'"WICU" alone should offer the whole group, got: '+titles("WICU").join());
+assert(titles("push images from WICU").join().indexOf("Push imaging")>=0,'"push images from WICU" missed the imaging how-to');
+assert(titles("merge charts WICU").join().indexOf("Merge")>=0,'merging was not found');
+
+// the search drops filler words, which is why the long phrasings work
+assert(refTerms("how to epic WICU").join()==="epic,wicu",'filler words were not dropped: '+refTerms("how to epic WICU").join());
+assert(refTerms("push images from WICU").join()==="push,images,wicu",'got: '+refTerms("push images from WICU").join());
+assert(refTerms("how to").length>0,'a search of only filler words returned nothing to match on');
+
+// the facts themselves, so a careless edit cannot quietly drop a number
+const blob=JSON.stringify(HOWTOS);
+["43000","444-7100","45119","41248","401-444-4133","45606","46686","43300","45139","44375","LifeImage","alias"].forEach(n=>{
+  assert(blob.indexOf(n)>=0,"the how-tos lost: "+n);
+});
+return 'Logistics how-to checks PASS';`)();report(howToResult);
+
+const howToWiring=(function(){
+  if(source.indexOf('<div id="howtos"></div>')<0)throw new Error('the Reference tab has nowhere to put them');
+  if(source.match(/function renderAll\(\)\{[^\n]*\n/)[0].indexOf("renderHowTos()")<0)throw new Error('the cards are never built');
+  if(source.indexOf("howToHits(text).forEach")<0)throw new Error('the capture box never offers a how-to');
+  // "WICU" is four characters; the short-text early return must not swallow it
+  if(!/text\.length<4[^\n]*howToHits\(text\)\.length/.test(source))throw new Error('a short query like WICU never reaches the suggestions');
+  // only one copy of these facts
+  if(source.indexOf("Peds Babies + chart admin")>=0)throw new Error('the old prose card is still there, so the numbers can drift apart');
+  if((source.match(/Data Integrity 44375|data integrity 44375/gi)||[]).length>2)throw new Error('the merge number is written in more than one place');
+  return 'How-to wiring checks PASS';
+})();report(howToWiring);
+
+// ---------- To-dos: added here, timed to the clock, handed to iOS ----------
+const todoAddResult=(function(){
+  // a to-do can be typed straight onto this board
+  if(source.indexOf('id="todoNew"')<0)throw new Error('there is no box to type a to-do into');
+  if(source.indexOf('id="todoNewPt"')<0)throw new Error('there is no patient picker');
+  const add=source.match(/function todoAddNew\(\)\{[\s\S]*?\n\}/)[0];
+  if(add.indexOf("addBoardTodo")<0)throw new Error('it does not go through the normal board to-do path');
+  // ...with or without a patient: a loose to-do is a source for this board
+  const src=source.match(/function todoSourcePatients\(\)\{[\s\S]*?\n\}/)[0];
+  if(src.indexOf('type==="TODO"')<0)throw new Error('a patient-less to-do would never show up here');
+  if((src.match(/loose/g)||[]).length<3)throw new Error('loose to-dos are not included on both sides of the SO-board switch');
+  // a timer can be set to a clock time, and a time gone by means tomorrow
+  const at=source.match(/function todoSetAt\([\s\S]*?\n\}/)[0];
+  if(at.indexOf("setDue")<0)throw new Error('a clock time does not stamp the timer, so it would not sync');
+  if(at.indexOf("d.setDate(d.getDate()+1)")<0)throw new Error('a time already past today does not roll to tomorrow');
+  if(source.indexOf('type="time"')<0)throw new Error('there is no time field on the timer row');
+  // the iPhone alarm is a real calendar alarm
+  const ics=source.match(/function todoAlarm\([\s\S]*?\n\}/)[0];
+  ["BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:PT0M","DTSTART:","text/calendar"].forEach(k=>{
+    if(ics.indexOf(k)<0)throw new Error("the alarm file is missing "+k);
+  });
+  if(ics.indexOf("t.dueISO")<0)throw new Error('the alarm is not tied to the to-do deadline');
+  return 'To-do add / clock time / alarm checks PASS';
+})();report(todoAddResult);
+
+// ---------- Contradictions collapse to the latest thing said ----------
+const seedExclusiveResult=new Function(`
+const assert=(v,m)=>{if(!v)throw new Error(m)};
+${['seedValue','lastMatch'].map(fn).join('\n')}
+${source.match(/const SLOT_SEED=\[[\s\S]*?\n\];/)[0]}
+const seed=k=>SLOT_SEED.filter(x=>x.k===k&&x.all)[0];
+const V=(k,t)=>seedValue(seed(k),t);
+
+// a Tmax and an "afebrile" are the same fact: the later one is the true one
+assert(V("vitals","Tmax 101.1, NGTD. Morning baseline afebrile, trached")==="afebrile",
+  'a Tmax still sat beside afebrile');
+assert(V("vitals","afebrile overnight, then Tmax 101.1 this afternoon").indexOf("Tmax 101.1")>=0,
+  'a fever stated after afebrile did not win');
+assert(V("vitals","afebrile overnight, then Tmax 101.1").indexOf("afebrile")<0,
+  'afebrile survived a later fever');
+// ...and the same fact said twice collapses to the later value
+assert(V("vitals","hr 110 earlier, now hr 78")==="hr 78",'an old heart rate was kept');
+assert(V("labs","wbc 14.2 inr 1.1, repeat wbc 8.1").indexOf("wbc 14.2")<0,'an old WBC was kept');
+assert(V("labs","wbc 14.2 inr 1.1, repeat wbc 8.1").indexOf("inr 1.1")>=0,'a different analyte was dropped');
+// airway and oxygen are each single-valued
+assert(V("vent","intubated, later extubated").indexOf("intubated,")<0&&V("vent","intubated, later extubated").indexOf("extubated")>=0,
+  'intubated and extubated both stood');
+assert(V("vent","on 4L nc, then room air").indexOf("room air")>=0&&V("vent","on 4L nc, then room air").indexOf("4L")<0,
+  'two different oxygen deliveries both stood');
+
+// but a list is still a list: two drips are both running
+const drips=V("drips","propofol gtt at 30 mcg/kg/min, fentanyl gtt 50");
+assert(drips.indexOf("propofol")>=0&&drips.indexOf("fentanyl")>=0,'a second drip was swallowed');
+// ...while a new rate for the same drug replaces the old rate
+const rate=V("drips","propofol at 30 mcg/kg/min, later propofol at 80 mcg/kg/min");
+assert(rate.indexOf("80")>=0&&rate.indexOf("30")<0,'an old drip rate was kept: '+rate);
+const lines=V("lines","R a-line, cvl rij, foley, evd");
+["a-line","cvl","foley","evd"].forEach(x=>assert(lines.toLowerCase().indexOf(x)>=0,'a line was dropped: '+x));
+// the same words read twice by two patterns are one fact
+assert(V("ppx","dvt ppx scds, ppi").split(" · ").length===2,'an overlapping sub-match became a second fact');
+
+// only one reader writes the Vent / O2 box, or their answers stack up
+assert(SLOT_SEED.filter(x=>x.k==="vent").length===1,'the Vent / O2 box has more than one reader again');
+return 'Contradicting-fact seed checks PASS';`)();report(seedExclusiveResult);
+
+// ---------- The SO card reads back; the rows are for editing ----------
+const slotShutResult=(function(){
+  const fn2=source.match(/function slotBoardHtml\(r\)\{[\s\S]*?\n  let html=/)[0];
+  if(fn2.indexOf("slotBoardIsOpen")<0)throw new Error('the parameter rows are not collapsible');
+  if(fn2.indexOf("Edit parameters")<0)throw new Error('there is no way to open them for editing');
+  if(source.indexOf("let slotBoardOpen={}")<0)throw new Error('nothing tracks which card is being edited');
+  const tog=source.match(/function toggleSlotBoard\([\s\S]*?\n\}/)[0];
+  if(tog.indexOf("slotOpen={}")<0)throw new Error('closing the block leaves its fields open');
+  // every open to-do shows on a compact SO row, not just the next one
+  const todo=source.match(/function nccuCompactTodoHtml\(r\)\{[\s\S]*?\n\}/)[0];
+  if(todo.indexOf("nccuNextTodo")>=0)throw new Error('the SO row still shows only the next to-do');
+  if(todo.indexOf("open.map")<0)throw new Error('the SO row does not list every open to-do');
+  if(todo.indexOf("effectivelyDone")<0)throw new Error('finished to-dos would be listed too');
+  return 'SO card collapse / every-to-do checks PASS';
+})();report(slotShutResult);

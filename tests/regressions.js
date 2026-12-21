@@ -475,3 +475,55 @@ const autoStampResult=(function(){
   if(appSource.indexOf("function setDue(t,iso)")<0)throw new Error('timers are still written without a stamp');
   return 'Auto-stamp on save checks PASS';
 })();report(autoStampResult);
+
+// ---------- Board cards keep the other device's edits too ----------
+// The v0.0.309 pass fixed the rounds cards. Board cards still lost their
+// triage scores, their own timer and snooze, the workflow ticks and which
+// patient a board to-do was pinned to.
+const boardFieldResult=new Function(syncSetup+['mergeState','mergeWorkRecord','mergeExamHist','examTextKey','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','normalizeDeletionStamps','workRemoved','removePatientWork'].map(extract).join('\n')+`
+const assertB=(v,m)=>{if(!v)throw new Error(m)};
+const T0=1000000,EDIT=T0+5000,OPEN=T0+9000;
+const card=()=>({id:'c1',type:'TODO',created:T0,updatedAt:T0,loc:'NCCU1 SMI',prob:'chase path',
+  fAt:{},steps:[],tasks:[{t:'chase path',done:false,ts:T0}],so:{},
+  E:0,O:0,W:0,cQuick:1,domains:[],mods:[],lastDone:'',deadlineISO:null,snoozeISO:null,
+  timersOff:false,evq:'',wf:{},needsInterpreter:false,language:'',roundId:null,sourceId:null,todoPatient:''});
+const doc=c=>({tombFormat:2,consults:[c],rounds:[],formerWounds:[],tomb:{},day:{date:'',checks:{}},ts:Date.now()});
+
+// every one of these, changed on the other device, used to be silently reverted
+const changes={E:3,O:2,W:1,cQuick:3,domains:['airway'],mods:['anticoag'],lastDone:'called MRI',
+  deadlineISO:'2026-12-20T18:00:00.000Z',snoozeISO:'2026-12-20T22:00:00.000Z',timersOff:true,
+  evq:'does this need surgery',wf:{consent:true},needsInterpreter:true,language:'Spanish',
+  roundId:'r9',sourceId:'b9',todoPatient:'round:r9'};
+const mine=card();mine.updatedAt=OPEN;              // opened later, edited nothing
+const theirs=card();theirs.updatedAt=EDIT;
+Object.keys(changes).forEach(k=>{theirs[k]=changes[k];theirs.fAt[k]=EDIT});
+let got=mergeState(doc(mine),doc(theirs)).consults[0];
+Object.keys(changes).forEach(k=>{
+  assertB(JSON.stringify(got[k])===JSON.stringify(changes[k]),k+' from the other device was reverted');
+});
+// and the same merged the other way round
+got=mergeState(doc(theirs),doc(mine)).consults[0];
+Object.keys(changes).forEach(k=>{
+  assertB(JSON.stringify(got[k])===JSON.stringify(changes[k]),k+' was lost merging the other way');
+});
+// a newer local edit still wins
+const a=card();a.updatedAt=EDIT;a.E=3;a.fAt.E=OPEN;
+const b=card();b.updatedAt=OPEN;b.E=0;b.fAt.E=EDIT;
+assertB(mergeState(doc(a),doc(b)).consults[0].E===3,'a newer local triage score was overwritten');
+return 'Board-card cross-device field checks PASS';`)();report(boardFieldResult);
+
+// every field above must also be stamped when it changes, or the merge above
+// has nothing to go on
+const boardStampResult=(function(){
+  const mf=appSource.match(/const MERGE_FIELDS=\[[\s\S]*?\];/)[0];
+  const au=appSource.match(/const AUTO_STAMP=\[[\s\S]*?\];/)[0];
+  ["E","O","W","cQuick","domains","mods","lastDone","deadlineISO","snoozeISO","timersOff",
+   "evq","wf","needsInterpreter","language","roundId","sourceId","todoPatient"].forEach(k=>{
+    if(mf.indexOf('"'+k+'"')<0)throw new Error(k+' is not merged between devices');
+    if(au.indexOf('"'+k+'"')<0)throw new Error(k+' is never stamped, so the merge cannot see the change');
+  });
+  // which box is open is this device's business, not the other device's
+  if(mf.indexOf('"evOpen"')>=0)throw new Error('a UI toggle is being synced');
+  if(mf.indexOf('"collapsed"')>=0)throw new Error('a UI toggle is being synced');
+  return 'Board-card stamping checks PASS';
+})();report(boardStampResult);

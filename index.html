@@ -532,6 +532,22 @@ button.bg.chgreset:hover{background:var(--e1);color:#231d00}
 .todoacu.a-now{border-color:var(--e2);color:var(--e2)}
 .todoacu.a-today{border-color:var(--acc);color:var(--acc)}
 .todoacu.set{box-shadow:0 0 0 2px rgba(90,162,255,.12)}
+.todoadd{display:flex;gap:6px;align-items:center;margin:0 0 10px}
+.todonewin{flex:1 1 auto;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:9px;
+  color:var(--text);font-family:var(--font);font-size:14px;font-weight:600;padding:9px 11px}
+.todonewin:focus{outline:none;border-color:var(--acc)}
+.todonewpt{flex:0 0 auto;max-width:36%;background:var(--card);border:1px solid var(--line);border-radius:9px;
+  color:var(--mut);font-family:var(--font);font-size:11.5px;font-weight:700;padding:8px 6px}
+.attime{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--mut);
+  border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:var(--card2)}
+.attime input{background:transparent;border:0;color:var(--acc);font-family:var(--font);font-size:10.5px;font-weight:800;padding:0}
+button.alarmbtn{border:1px solid var(--line);background:var(--card2);color:var(--mut);font-family:var(--font);
+  font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;cursor:pointer;white-space:nowrap}
+button.alarmbtn:hover{border-color:var(--acc);color:var(--acc)}
+.howtosteps{margin:2px 0 0;padding-left:20px}
+.howtosteps li{margin-bottom:7px;line-height:1.45}
+.howtonote{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+.howtokeys{font-size:0;line-height:0;height:0;margin:0;overflow:hidden;color:transparent}
 .todoitem .tbtn{flex:0 0 auto}
 /* one colour language: the chip, the acuity tag, the left edge and the section
    heading all say the same thing about how soon this is */
@@ -540,6 +556,19 @@ button.bg.chgreset:hover{background:var(--e1);color:#231d00}
 .todoitem .tbtn.set.b-today{border-color:var(--acc);color:var(--acc)}
 .todoitem .tbtn.set.b-soon{border-color:var(--line);color:var(--mut)}
 .todoacu.a-over{border-color:var(--e3);color:var(--e3)}
+button.slotedit{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card2);
+  color:var(--mut);font-family:var(--font);font-size:11px;font-weight:800;letter-spacing:.03em;
+  padding:5px 11px;border-radius:8px;cursor:pointer;margin:2px 0 4px}
+button.slotedit:hover{border-color:var(--acc);color:var(--acc)}
+button.slotedit.on{border-color:var(--acc);color:var(--acc);margin-bottom:8px}
+.slotcount{font-size:10px;font-weight:700;color:var(--mut);opacity:.8}
+.slotboard.shut{margin:0}
+.todoacu.a-soon{border-color:var(--line);color:var(--mut)}
+.acurow{margin-left:9px}
+button.acupick{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+  padding:3px 9px;border-radius:7px;border:1px solid var(--line);background:var(--card2);color:var(--mut);cursor:pointer;font-family:var(--font)}
+button.acupick.a-now{color:var(--e2)} button.acupick.a-today{color:var(--acc)}
+button.acupick.on{box-shadow:0 0 0 2px rgba(90,162,255,.22);border-color:var(--acc);color:var(--text)}
 @keyframes flashcard{0%{box-shadow:0 0 0 0 rgba(90,162,255,.65)}100%{box-shadow:0 0 0 14px rgba(90,162,255,0)}}
 .flashcard{animation:flashcard 1.4s ease-out}
 .ctxbox{display:flex;flex-direction:column;gap:3px;margin:4px 0 2px;padding:5px 7px;background:var(--card2);border:1px solid var(--line);border-radius:8px}
@@ -1050,7 +1079,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.310 · 2026-12-16</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.312 · 2026-12-20</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1059,10 +1088,10 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
 </header>
 
 <nav>
-  <button data-view="board" class="active"><span class="ico">▣</span>Board</button>
+  <button data-view="todos" class="active"><span class="ico">✓</span>To-dos</button>
+  <button data-view="board"><span class="ico">▣</span>Board</button>
   <button data-view="rounds"><span class="ico">▤</span>Rounds</button>
   <button data-view="nccu"><span class="ico">●</span>SO Board</button>
-  <button data-view="todos"><span class="ico">✓</span>To-dos</button>
   <button data-view="cal"><span class="ico">◷</span>Cal</button>
   <button data-view="day"><span class="ico">◴</span>Day</button>
   <button data-view="booking"><span class="ico">⊞</span>Booking</button>
@@ -1072,7 +1101,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
 <main>
 
 <!-- ============ BOARD ============ -->
-<section class="view active" id="view-board">
+<section class="view" id="view-board">
   <div class="banner">Use only HIPAA-compliant data — bed + first three letters of last name, never full names or MRNs. Data is never stored on any server. Wipe everything with the Set button below.</div>
   <input id="cap" class="capin capin-hero" placeholder="Type anything — a consult, a to-do, a question…" autocomplete="off">
   <div id="capsugg"></div>
@@ -1230,16 +1259,23 @@ B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
 </section>
 
 <!-- ============ TO-DOS ============ -->
-<section class="view" id="view-todos">
-  <div class="banner">Every open to-do on the SO board, hardest first. A timer set here is the same timer on the Rounds card and the SO board — set it in one place and it shows in all three.</div>
+<section class="view active" id="view-todos">
+  <div class="banner">Every open to-do, hardest first. A timer set here is the same timer on the Rounds card and the SO board. ⏰ adds a real iPhone alarm that fires with this app closed.</div>
   <div class="roundtoolbar" aria-label="To-do tools">
     <span class="hpill" id="todocount">0 open</span>
     <div class="toolgrp">
       <button class="btn sec sm" id="todoAllBtn" onclick="toggleTodoAll()">SO board only</button>
       <button class="btn sec sm" onclick="copyTodoBoard()" title="Every open to-do, grouped, ready to paste">⧉ Copy</button>
       <button class="btn sec sm" onclick="renderTodos()">Refresh</button>
+      <button class="btn sec sm" onclick="todoAskNotify()" title="Pop an alert when a timer passes — only while this app is open">Alerts</button>
     </div>
     <input class="nccuhighlight" id="todoFind" placeholder="Filter to-dos…" oninput="todoFilter=this.value;renderTodos()">
+  </div>
+  <div class="todoadd">
+    <input id="todoNew" class="todonewin" placeholder="Add a to-do — patient optional…" autocomplete="off"
+      onkeydown="if(event.key==='Enter'){event.preventDefault();todoAddNew()}">
+    <select id="todoNewPt" class="todonewpt" aria-label="Patient (optional)"></select>
+    <button class="btn sm" onclick="todoAddNew()">Add</button>
   </div>
   <div id="todolist"></div>
 </section>
@@ -1480,6 +1516,9 @@ Empuje los dedos de los pies hacia arriba / hacia abajo. · Mueve los dedos de l
 <p class="note">Guideline reference points — final timing is organism-, patient-, and institution-dependent. Obtain cultures before antibiotics when possible without delaying unstable-patient treatment.</p>
 </div></details>
 
+<h3 class="secgroup">Logistics how-to</h3>
+<div id="howtos"></div>
+
 <h3 class="secgroup">Workflow</h3>
 
 <details class="ref"><summary>Task-switching anchor</summary><div class="rb">
@@ -1658,14 +1697,6 @@ Lap approach to abdomen: look up SICU/TICU/Vascular/GS attending on call that da
 <h4>ICA stenosis consult</h4><p>TCAR: bifurcation (distance to clavicle, C-level). CEA: stenosis length across C-levels. Degree = widest plaque/widest vessel + laterality · AC/antiplatelet · hx neck surgery/XRT · soft thrombus → heparinize + re-image in 3 d.</p>
 <h4>Baclofen pump</h4><p>1-alarm: 90 d to replacement/refill. 2-alarm: empty/battery/stopped >48 h. To-do: PT/PTT + T&S + CK + NPO · PO baclofen 20–30 q8 (up to 240/d) · cyproheptadine 4–8 q6 · IV diazepam (ICU) · propofol (intubated) · interrogate pump · CT abdomen · LD for IT baclofen.</p>
 <h4>Pituitary / suprasellar consult</h4><p>Diagnosis: suprasellar mass. Add MRI brain/pituitary w/wo pituitary protocol, CT w/wo, ophtho, endocrine, prolactin, stat cortisol, AM cortisol/ACTH, TSH/free T4, LH/FSH, testosterone, IGF-1, GH. If operative/inpatient: hold ASA/DVT ppx as directed, BP 100-140, NPO at midnight if no acute hemorrhage, EKG/CXR/UA/coags, pulse ox + telemetry.</p>
-</div></details>
-
-<details class="ref"><summary>Peds Babies + chart admin (W&I)</summary><div class="rb">
-<h4>Make Epic chart for W&I baby</h4><p>Express care 43000 creates chart (BabyBoy-MomName, LastName; alias if names don't align or imaging can't push). NICU secretary faxes demographics to x444-7100.</p>
-<h4>Push imaging W&I → RIH</h4><p>W&I file room x41248,2 → LifeImage upload + fax report to RIH file room (401-444-4133) → RIH file room x45606 uploads to Epic.</p>
-<h4>Name change / merge</h4><p>RIH Admitting 46686 + NICU secretary 43300 faxes face sheet to x45139; DOH faxes birth certificate. Merge charts: data integrity 44375.</p>
-<h4>CDs for robot cases</h4><p>Daytime: RIH file room x45606 burns CD. Overnight: ED X-ray secretary.</p>
-<h4>Brainlab remote</h4><p>connect.lifespan.org → Intranet → paste link from Cam's PDF.</p>
 </div></details>
 
 <details class="ref"><summary>Dispo battles + M&M</summary><div class="rb">
@@ -4030,12 +4061,22 @@ function compactBoardForStartup(){
   (S.rounds||[]).forEach(r=>{r.collapsed=true});
   startupCompactBoard=false;
 }
-function renderAll(){render();renderRounds();renderNccu();renderTodos();renderPhones();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);filterRefs()}
+function renderAll(){render();renderRounds();renderNccu();renderTodos();renderHowTos();renderPhones();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);filterRefs()}
+// "how to epic WICU" is three filler-ish words and two that matter; matching the
+// whole string as one substring found nothing, so match word by word instead
+const REF_FILLER=["how","to","do","i","a","an","the","for","from","in","on","of","at","my","me","is","it","and","with","get","got"];
+function refTerms(q){
+  const all=String(q||"").toLowerCase().split(/[^a-z0-9&/-]+/).filter(Boolean);
+  const kept=all.filter(w=>REF_FILLER.indexOf(w)<0);
+  return kept.length?kept:all;     // a search for just "how to" still means something
+}
 function filterRefs(){
   const q=globalSearch.trim().toLowerCase();
+  const terms=refTerms(q);
   document.querySelectorAll("#view-ref details.ref,#view-booking details.ref").forEach(d=>{
     if(!q){d.style.display="";d.classList.remove("searchhit");return}
-    const hit=d.textContent.toLowerCase().includes(q);
+    const blob=d.textContent.toLowerCase();
+    const hit=blob.includes(q)||terms.every(w=>blob.includes(w));
     d.style.display=hit?"":"none";d.classList.toggle("searchhit",hit);
     if(hit)d.open=true;
   });
@@ -6278,16 +6319,38 @@ function soRefreshFromText(r,txt){
 function seedValue(seed,text){
   if(!seed)return "";
   if(seed.all){
-    const seen={},out=[];
-    seed.all.forEach(re=>{
+    // Each pattern can carry an `id`: the fact it states. Two matches with the
+    // same id cannot both be true — "Tmax 101.1" and "afebrile" are the same
+    // fact, said twice — so the one said LAST in the note wins. Patterns with
+    // no id keep the old behaviour of listing everything, which is what a
+    // drip list or a line list wants.
+    const hits=[];
+    seed.all.forEach(ent=>{
+      const re=ent instanceof RegExp?ent:ent.re;
+      const id=ent instanceof RegExp?null:ent.id;
       const g=new RegExp(re.source,re.flags.replace(/[gy]/g,"")+"g");
       let m;
       while((m=g.exec(text))){
         const v=String(m[0]||"").replace(/\s+/g," ").trim().replace(/[.,;]$/,"");
-        const k=v.toLowerCase();
-        if(v&&!seen[k]){seen[k]=1;out.push(v)}
+        if(v)hits.push({at:m.index,v:v,id:id?(typeof id==="function"?id(m,v):id):("="+v.toLowerCase())});
         if(m.index===g.lastIndex)g.lastIndex++;
       }
+    });
+    // read the note front to back, so the later statement is the one that lands
+    hits.sort((a,b)=>a.at-b.at||b.v.length-a.v.length);
+    // "dvt ppx scds" already says scds: a match sitting inside a longer one is
+    // the same words read twice, not a second fact
+    const span=h=>[h.at,h.at+h.v.length];
+    const kept=hits.filter((h,i)=>!hits.some((o,j)=>{
+      if(i===j)return false;
+      const [a,b]=span(h),[c,d]=span(o);
+      return c<=a&&b<=d&&(d-c)>(b-a);
+    }));
+    hits.length=0;kept.forEach(h=>hits.push(h));
+    const slot={},out=[];
+    hits.forEach(h=>{
+      if(slot[h.id]===undefined){slot[h.id]=out.length;out.push(h.v)}
+      else out[slot[h.id]]=h.v;     // keeps its place in the line, takes the new value
     });
     return out.join(" · ");
   }
@@ -12163,10 +12226,27 @@ function slotRowHtml(r,k,first,last,tier){
     '</span>'+
   '</div>';
 }
+// The parameter rows are for editing, not for reading — the card already
+// reads back above them. So they stay shut until you open them to edit.
+let slotBoardOpen={};
+function slotBoardIsOpen(id){return !!slotBoardOpen[id]}
+function toggleSlotBoard(id){
+  slotBoardOpen[id]=!slotBoardOpen[id];
+  if(!slotBoardOpen[id])slotOpen={};     // closing the block closes its fields
+  renderNccu();
+}
 function slotBoardHtml(r){
   const keys=slotActiveKeys(r);
   const rest=SO_SLOTS.filter(s=>keys.indexOf(s.k)<0);
-  let html='<div class="slotboard">',group=null;
+  if(!slotBoardIsOpen(r.id)){
+    const filled=keys.filter(k=>String(slotSummary(r,k)||"").trim()).length;
+    return '<div class="slotboard shut">'+
+      '<button type="button" class="slotedit" onclick="event.stopPropagation();toggleSlotBoard(\''+r.id+'\')">'+
+      '⊞ Edit parameters<span class="slotcount">'+filled+'/'+keys.length+'</span></button></div>';
+  }
+  let html='<div class="slotboard">'+
+    '<button type="button" class="slotedit on" onclick="event.stopPropagation();toggleSlotBoard(\''+r.id+'\')">'+
+    '⊟ Done editing</button>',group=null;
   // a template with its own walk supplies the order; the Neuro/Systems
   // headings would only cut across it
   const walking=!!soProfileKeys(r);
@@ -12246,7 +12326,6 @@ const SLOT_SEED=[
  {k:"imaging",f:"cur",re:/\b((?:mri|cth?|cta|ctv|angio\w*|x-?ray|tcds?|shunt series)[^,.;\n]{0,40}?(?:neg\w*|negative|stable|unchanged|improved|no change)[^,.;\n]*)/i,
   fmt:m=>m[1].replace(/\s+/g," ").trim()},
  {k:"imaging",f:"goal",re:/\b((?:repeat|pending|f\/?u|follow-?up|get|obtain)\s+(?:mri|cth?|cta|ctv|angio\w*|x-?ray|kub)[^,.;\n]*)/i},
- {k:"vent",f:"cur",re:/\b(fio2[^,.;\n]*|intubated[^,.;\n]*|trach\w*[^,.;\n]*|on\s*\d+\s*l\s*(?:nc|nasal)[^,.;\n]*)/i},
  {k:"resp",f:"cur",re:/\b(desat\w*[^,.;\n]*|pneumoni\w*[^,.;\n]*|copd[^,.;\n]*|aspiration[^,.;\n]*)/i},
  {k:"resp",f:"goal",re:/\b((?:extubat|sbt|wean)\w*[^,.;\n]*)/i},
  {k:"diet",f:"cur",re:/\b(npo[^,.;\n]*|tube feeds?[^,.;\n]*|diet[^,.;\n]*)/i},
@@ -12256,20 +12335,30 @@ const SLOT_SEED=[
  // ---- the ICU numbers an NCCU note carries ----
  // `all` collects every token it finds instead of letting one win, because
  // these lines are read as a set: "Tmax 37.8 · HR 78 · SpO2 96% RA".
- {k:"vitals",f:"cur",all:[/\btmax\s*\d{2,3}(?:\.\d)?/i,/\bafebrile\b/i,/\bhr\s*\d{2,3}/i,
-   /\b(?:spo2|sats?)\s*\d{2,3}\s*%?(?:\s*(?:on\s*)?(?:ra|room air|\d+\s*l(?:\s*nc)?))?/i]},
- {k:"ios",f:"cur",all:[/\bin\s*[\d.]+\s*(?:l|ml|cc)?/i,/\bout\s*[\d.]+\s*(?:l|ml|cc)?/i,
-   /\bnet\s*[+-]?\s*[\d.]+\s*(?:l|ml|cc)?/i,/\buop\s*[\d.]+(?:\s*(?:ml\/kg\/h|ml\/h|cc\/h))?/i]},
- {k:"drips",f:"cur",all:[/\b(?:nicardipine|cardene|propofol|precedex|dexmedetomidine|fentanyl|levophed|norepi|vasopressin|hts|3%)\s*(?:gtt\s*)?(?:at|@)?\s*[\d.]*\s*(?:mg\/h|mcg\/kg\/min|ml\/h|gtt)?/i]},
+ // temperature is one fact: a Tmax and an "afebrile" cannot both stand
+ {k:"vitals",f:"cur",all:[{re:/\btmax\s*\d{2,3}(?:\.\d)?/i,id:"temp"},{re:/\bafebrile\b/i,id:"temp"},
+   {re:/\bhr\s*\d{2,3}/i,id:"hr"},
+   {re:/\b(?:spo2|sats?)\s*\d{2,3}\s*%?(?:\s*(?:on\s*)?(?:ra|room air|\d+\s*l(?:\s*nc)?))?/i,id:"spo2"}]},
+ {k:"ios",f:"cur",all:[{re:/\bin\s*[\d.]+\s*(?:l|ml|cc)?/i,id:"in"},{re:/\bout\s*[\d.]+\s*(?:l|ml|cc)?/i,id:"out"},
+   {re:/\bnet\s*[+-]?\s*[\d.]+\s*(?:l|ml|cc)?/i,id:"net"},{re:/\buop\s*[\d.]+(?:\s*(?:ml\/kg\/h|ml\/h|cc\/h))?/i,id:"uop"}]},
+ // one line per drug: a rate stated later replaces the earlier rate, but two
+ // different drips are both still running
+ {k:"drips",f:"cur",all:[{re:/\b(?:nicardipine|cardene|propofol|precedex|dexmedetomidine|fentanyl|levophed|norepi|vasopressin|hts|3%)\s*(?:gtt\s*)?(?:at|@)?\s*[\d.]*\s*(?:mg\/h|mcg\/kg\/min|ml\/h|gtt)?/i,
+   id:(m,v)=>"drip:"+String(v).match(/^[^\s0-9@]+/i)[0].toLowerCase()}]},
  {k:"lines",f:"cur",all:[/\b(?:[lr]\s*)?(?:a-?line|arterial line)(?:\s*[lr]?\s*(?:radial|femoral))?/i,
    /\bcvl(?:\s*(?:rij|lij|subclavian|femoral))?/i,/\b(?:picc|midline|piv)\b/i,/\bfoley\b/i,/\bjp\b/i,/\bevd\b/i]},
- {k:"labs",f:"cur",all:[/\b(?:wbc|hgb|hb|plt|inr|cr)\s*[\d.]+/i]},
+ // a later WBC is the WBC; it does not sit beside the earlier one
+ {k:"labs",f:"cur",all:[{re:/\b(?:wbc|hgb|hb|plt|inr|cr)\s*[\d.]+/i,
+   id:(m,v)=>"lab:"+String(v).match(/^[a-z]+/i)[0].toLowerCase().replace(/^hb$/,"hgb")}]},
  {k:"meds",f:"cur",all:[/\bnimodipine[^,;.\n]{0,18}/i,/\bkeppra[^,;.\n]{0,16}/i]},
  {k:"ppx",f:"cur",all:[/\b(?:dvt|vte)\s*ppx[^,;\n]{0,22}/i,/\bscds?\b/i,/\bsch\b(?:\s*(?:ppx|prophylaxis))?/i,
    /\blovenox[^,;\n]{0,14}/i,/\bppi\b/i,/\bpantoprazole\b/i]},
- {k:"vent",f:"cur",all:[/\b(?:ac\/vc|psv|simv|cpap|bipap)(?:\s*\d+\s*[x\/]\s*\d+)?/i,/\bpeep\s*\d+/i,/\bfio2\s*\d+\s*%?/i,
-   /\bintubated\b/i,/\btrach(?:eostomy)?\b/i,/\bextubated\b/i,
-   /\b(?:on\s*)?\d+\s*l\s*(?:nc|nasal cannula)/i,/\broom air\b/i,/\bra\b(?=[\s,.;]|$)/i]},
+ // airway and oxygen are each one fact: intubated/trached/extubated cannot
+ // all stand, and neither can "4L NC" beside "room air"
+ {k:"vent",f:"cur",all:[{re:/\b(?:ac\/vc|psv|simv|cpap|bipap)(?:\s*\d+\s*[x\/]\s*\d+)?/i,id:"mode"},
+   {re:/\bpeep\s*\d+/i,id:"peep"},{re:/\bfio2\s*\d+\s*%?/i,id:"fio2"},
+   {re:/\bintubated\b/i,id:"airway"},{re:/\btrach(?:eostomy)?\b/i,id:"airway"},{re:/\bextubated\b/i,id:"airway"},
+   {re:/\b(?:on\s*)?\d+\s*l\s*(?:nc|nasal cannula)/i,id:"o2"},{re:/\broom air\b/i,id:"o2"},{re:/\bra\b(?=[\s,.;]|$)/i,id:"o2"}]},
  // the chronic lung story stays on the Pulm line
  {k:"resp",f:"cur",all:[/\bcopd\b/i,/\bhome o2\b/i,/\binhalers?\b/i,/\bosa\b/i,/\bcpap at home\b/i]},
  {k:"events",f:"cur",re:/\b(?:overnight|over ?night)\s*[:\-]?\s*([^.;\n]{4,})/i},
@@ -12776,13 +12865,32 @@ const TODO_BUCKETS=[
 const TODO_ACUITY=["now","today","soon"];
 const TODO_ACUITY_LABEL={now:"Now",today:"Today",soon:"When I can"};
 function todoSourcePatients(){
+  // a to-do typed straight into this board has no patient and lives nowhere
+  // else, so it shows whichever way the SO-board-only switch is set
+  const loose=(S.consults||[]).filter(c=>c&&c.type==="TODO"&&!c.closed&&!c.listHidden);
   if(S.todoAll){
     const out=[],seen={};
     (S.rounds||[]).filter(r=>!r.listMode||r.listMode==="rounds").filter(r=>!roundArchived(r)).forEach(r=>{out.push(r);seen[r.id]=1});
     (S.consults||[]).filter(c=>!c.closed&&!c.listHidden&&c.type==="CHART"&&!seen[c.roundId||c.id]).forEach(c=>out.push(c));
-    return out;
+    return loose.concat(out);
   }
-  return nccuPatients();
+  return loose.concat(nccuPatients());
+}
+function todoIsLoose(r){return !!(r&&r.type==="TODO")}
+// the patient picker on this board, built from the same options the Board uses
+function renderTodoNewPt(){
+  const sel=document.getElementById("todoNewPt");if(!sel)return;
+  const keep=sel.value;
+  sel.innerHTML=boardTodoPatientOptions(keep);
+  if(keep)sel.value=keep;
+}
+function todoAddNew(){
+  const el=document.getElementById("todoNew");if(!el)return;
+  const txt=el.value.trim();if(!txt){el.focus();return}
+  const sel=document.getElementById("todoNewPt");
+  const who=sel?sel.value:"";
+  addBoardTodo(txt,who);
+  el.value="";renderTodos();el.focus();
 }
 // what the card says, unless you have said otherwise on this to-do
 function todoAcuity(r,t){
@@ -12797,11 +12905,22 @@ function todoAcuity(r,t){
   }
   return "soon";
 }
+function todoPastDue(t){return !!(t&&t.dueISO&&Date.parse(t.dueISO)<=Date.now())}
 function todoBucket(r,t){
-  if(t&&t.dueISO&&Date.parse(t.dueISO)<=Date.now())return "over";
+  // if you have said how important this is, that decides where it sits —
+  // a timer running out changes the colour, not the section
+  if(t&&TODO_ACUITY.indexOf(t.p)>=0)return t.p;
+  if(todoPastDue(t))return "over";
   return todoAcuity(r,t);
 }
 function todoLabelOf(r){
+  if(todoIsLoose(r)){
+    // if it was pinned to a patient, name them the way the rest of the app
+    // does — bed plus three letters, not the whole raw line
+    const host=r.roundId?(S.rounds||[]).find(x=>x.id===r.roundId):null;
+    if(host)return todoLabelOf(host);
+    return r.loc?String(r.loc):"No patient";
+  }
   const room=roundRoom(r)||"",who=maskPt(roundPatient3(r),false)||"";
   return [room,who].filter(Boolean).join(" · ")||soLabel(r)||"—";
 }
@@ -12814,11 +12933,16 @@ function todoRows(){
       if(!t||effectivelyDone(r,t))return;
       const txt=String(t.t||"").trim();if(!txt)return;
       if(q&&(txt+" "+todoLabelOf(r)).toLowerCase().indexOf(q)<0)return;
-      out.push({r:r,i:i,t:t,txt:txt,bucket:todoBucket(r,t),due:t.dueISO?Date.parse(t.dueISO):0});
+      out.push({r:r,i:i,t:t,txt:txt,bucket:todoBucket(r,t),over:todoPastDue(t),
+                set:TODO_ACUITY.indexOf(t.p)>=0,due:t.dueISO?Date.parse(t.dueISO):0});
     });
   });
   // soonest first inside a section; anything untimed after what is timed
+  // importance first (the section), then the clock inside it
+  const rank=x=>TODO_BUCKETS.findIndex(b=>b[0]===x.bucket);
   out.sort((a,b)=>{
+    if(rank(a)!==rank(b))return rank(a)-rank(b);
+    if(a.over!==b.over)return a.over?-1:1;
     if(!!a.due!==!!b.due)return a.due?-1:1;
     if(a.due!==b.due)return a.due-b.due;
     return todoLabelOf(a.r).localeCompare(todoLabelOf(b.r));
@@ -12826,16 +12950,45 @@ function todoRows(){
   return out;
 }
 function todoAcuityBtn(row){
-  const a=todoAcuity(row.r,row.t),set=TODO_ACUITY.indexOf(row.t.p)>=0;
-  const shown=row.bucket==="over"?"over":a;
+  const a=todoAcuity(row.r,row.t),set=row.set;
+  const shown=row.over?"over":(set?row.t.p:a);
   return '<button type="button" class="todoacu a-'+shown+(set?" set":"")+'" '+
-    'title="'+esc((row.bucket==="over"?"Overdue — ":"")+TODO_ACUITY_LABEL[a]+(set?" — you set this":" — from the card; tap to set"))+'" '+
-    'onclick="event.stopPropagation();todoCycleAcuity(\''+row.r.id+'\','+row.i+')">'+
-    esc(row.bucket==="over"?"Overdue":TODO_ACUITY_LABEL[a])+'</button>';
+    'title="'+esc((row.over?"Overdue — ":"")+TODO_ACUITY_LABEL[set?row.t.p:a]+(set?" — you set this":" — from the card")+" · tap to change")+'" '+
+    'onclick="event.stopPropagation();togTodoAcu(\''+row.r.id+'\','+row.i+')">'+
+    esc(row.over?"Overdue":TODO_ACUITY_LABEL[set?row.t.p:a])+'</button>';
+}
+// one tap opens the choice, one tap makes it — no cycling through to get back
+let openTodoAcu=null;
+function togTodoAcu(id,i){const k=id+":"+i;openTodoAcu=(openTodoAcu===k)?null:k;openTodoTimer=null;renderTodos()}
+function todoAcuRow(row){
+  if(openTodoAcu!==row.r.id+":"+row.i)return "";
+  const k="'"+row.r.id+"',"+row.i;
+  const cur=row.set?row.t.p:"";
+  return '<div class="steptimer acurow">'+
+    TODO_ACUITY.map(p=>'<button class="acupick a-'+p+(cur===p?" on":"")+'" '+
+      'onclick="event.stopPropagation();todoSetAcuity('+k+',\''+p+'\')">'+esc(TODO_ACUITY_LABEL[p])+'</button>').join("")+
+    '<button class="acupick'+(cur?"":" on")+'" onclick="event.stopPropagation();todoSetAcuity('+k+',\'\')">Auto</button>'+
+    '</div>';
+}
+function todoSetAcuity(id,i,p){
+  const r=findAny(id);if(!r)return;
+  const t=nccuTodoArr(r)[i];if(!t)return;
+  const was=t.p;
+  if(p)t.p=p;else delete t.p;
+  t.pAt=sxNow();
+  r.updatedAt=Date.now();stampF(r,nccuIsRound(r)?"steps":"tasks");
+  openTodoAcu=null;
+  renderTodos();renderNccu();renderRounds();flushAutosave();
+  showToast(p?TODO_ACUITY_LABEL[p]:"Back to the card's own urgency",()=>{
+    const rr=findAny(id),tt=rr&&nccuTodoArr(rr)[i];if(!tt)return;
+    if(was===undefined)delete tt.p;else tt.p=was;
+    tt.pAt=sxNow();rr.updatedAt=Date.now();
+    renderTodos();renderNccu();renderRounds();flushAutosave();
+  },"Undo");
 }
 function todoTimerBtn(row){
   const dl=row.t.dueISO?fmtDL(row.t.dueISO):null;
-  return '<button type="button" class="tbtn'+(dl?" set b-"+row.bucket:"")+'" title="'+
+  return '<button type="button" class="tbtn'+(dl?" set b-"+(row.over?"over":row.bucket):"")+'" title="'+
     (dl?esc(dl.txt+" — tap to change; the same timer shows on Rounds and the SO board")
        :"Set a timer — it shows on Rounds and the SO board too")+'" '+
     'onclick="event.stopPropagation();togTodoTimer(\''+row.r.id+'\','+row.i+')">'+clockIcon()+
@@ -12843,10 +12996,33 @@ function todoTimerBtn(row){
 }
 function todoTimerRow(row){
   if(openTodoTimer!==row.r.id+":"+row.i)return "";
+  const k="'"+row.r.id+"',"+row.i;
+  const at=row.t.dueISO?new Date(row.t.dueISO):null;
+  const hhmm=at?String(at.getHours()).padStart(2,"0")+":"+String(at.getMinutes()).padStart(2,"0"):"";
   return '<div class="steptimer">'+
     [["+5m",5],["+15m",15],["+30m",30],["+1h",60],["+2h",120],["+4h",240],["tomorrow",1440]].map(x=>
-      '<button onclick="event.stopPropagation();todoSetDL(\''+row.r.id+'\','+row.i+','+x[1]+')">'+x[0]+'</button>').join("")+
-    '<button onclick="event.stopPropagation();todoSetDL(\''+row.r.id+'\','+row.i+',0)">✕ clear</button></div>';
+      '<button onclick="event.stopPropagation();todoSetDL('+k+','+x[1]+')">'+x[0]+'</button>').join("")+
+    '<button onclick="event.stopPropagation();todoSetDL('+k+',0)">✕ clear</button>'+
+    // "at 16:00" is how you actually think about a repeat sodium
+    '<span class="attime">at <input type="time" value="'+esc(hhmm)+'" onclick="event.stopPropagation()" '+
+      'onchange="event.stopPropagation();todoSetAt('+k+',this.value)"></span>'+
+    (at?'<button class="alarmbtn" onclick="event.stopPropagation();todoAlarm('+k+')" '+
+      'title="Adds a real alarm to your iPhone Calendar that fires with this app closed">⏰ iPhone alarm</button>':"")+
+    '</div>';
+}
+// a clock time today, or tomorrow if that hour has already gone by
+function todoSetAt(id,i,hhmm){
+  const m=String(hhmm||"").match(/^(\d{1,2}):(\d{2})$/);
+  if(!m){todoSetDL(id,i,0);return}
+  const d=new Date();d.setHours(+m[1],+m[2],0,0);
+  if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);
+  const r=findAny(id);if(!r)return;
+  const t=nccuTodoArr(r)[i];if(!t)return;
+  setDue(t,d.toISOString());
+  openTodoTimer=null;r.updatedAt=Date.now();
+  renderNccu();renderRounds();render();renderTodos();flushAutosave();
+  showToast("Timer set for "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+
+    (d.toDateString()!==new Date().toDateString()?" tomorrow":"")+" — "+String(t.t||"").slice(0,32));
 }
 function todoRowHtml(row){
   const onSo=!!row.r.nccuSO;
@@ -12863,10 +13039,11 @@ function todoRowHtml(row){
       '</div>'+
     '</div>'+
     todoAcuityBtn(row)+todoTimerBtn(row)+
-  '</div>'+todoTimerRow(row);
+  '</div>'+todoAcuRow(row)+todoTimerRow(row);
 }
 function renderTodos(){
   const el=document.getElementById("todolist");if(!el)return;
+  renderTodoNewPt();
   const btn=document.getElementById("todoAllBtn");
   if(btn){btn.classList.toggle("on",!!S.todoAll);btn.textContent=S.todoAll?"Every patient":"SO board only"}
   const rows=todoRows();
@@ -12881,7 +13058,8 @@ function renderTodos(){
     return '<details class="closedsec todosec s-'+b[0]+'" open><summary>'+esc(b[1])+' ('+mine.length+')'+
       (b[2]?'<span class="todosechint">'+esc(b[2])+'</span>':"")+'</summary>'+
       mine.map(todoRowHtml).join("")+'</details>';
-  }).join(""):'<div class="empty">Nothing open'+(todoFilter?" matching that":"")+'.<br>To-dos from the SO board land here.</div>';
+  }).join(""):'<div class="empty">Nothing open'+(todoFilter?" matching that":"")+'.<br>Type one above, or let the SO board send them here.</div>';
+  todoNotifyDue();
 }
 function toggleTodoAll(){
   S.todoAll=!S.todoAll;
@@ -12905,12 +13083,62 @@ function todoCycleAcuity(id,i){
     renderTodos();renderNccu();renderRounds();flushAutosave();
   },"Undo");
 }
+// This app has no server, so it cannot push a notification to a closed phone.
+// What it can do is hand the deadline to iOS, which does have an alarm clock:
+// a one-event calendar file with an alarm on it. Opening it on the phone
+// offers "Add to Calendar", and iOS fires the alert with this app shut.
+function icsStamp(d){return d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")}
+function icsEscape(t){return String(t||"").replace(/[\\;,]/g,c=>"\\"+c).replace(/\r?\n/g," ")}
+function todoAlarm(id,i){
+  const r=findAny(id);if(!r)return;
+  const t=nccuTodoArr(r)[i];if(!t||!t.dueISO){showToast("Set a time first");return}
+  const due=new Date(t.dueISO);
+  const who=todoLabelOf(r);
+  const title=String(t.t||"To-do").slice(0,80)+(who&&who!=="No patient"?" — "+who:"");
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Brown NSGY Triage//EN","CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT",
+    "UID:"+r.id+"-"+i+"-"+due.getTime()+"@nsgy.local",
+    "DTSTAMP:"+icsStamp(new Date()),
+    "DTSTART:"+icsStamp(due),
+    "DURATION:PT5M",
+    "SUMMARY:"+icsEscape(title),
+    "BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:PT0M","DESCRIPTION:"+icsEscape(title),"END:VALARM",
+    "END:VEVENT","END:VCALENDAR"].join("\r\n");
+  try{
+    const blob=new Blob([ics],{type:"text/calendar;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;a.download="todo-"+due.getTime()+".ics";
+    document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},2000);
+    showToast("Calendar alarm file ready — open it to add the alert");
+  }catch(e){showToast("Could not build the alarm file")}
+}
+// While the app is open, a passing timer can speak for itself.
+let todoAlerted={};
+function todoNotifyDue(){
+  if(typeof Notification==="undefined"||Notification.permission!=="granted")return;
+  todoRows().filter(x=>x.bucket==="over").forEach(x=>{
+    const k=x.r.id+":"+x.i+":"+x.t.dueISO;
+    if(todoAlerted[k])return;
+    todoAlerted[k]=1;
+    try{new Notification(String(x.txt).slice(0,60),{body:todoLabelOf(x.r),tag:k})}catch(e){}
+  });
+}
+function todoAskNotify(){
+  if(typeof Notification==="undefined"){showToast("This browser has no notifications");return}
+  if(Notification.permission==="granted"){showToast("Alerts are already on while the app is open");return}
+  Notification.requestPermission().then(p=>{
+    showToast(p==="granted"?"Alerts on — only while this app is open":"Alerts stayed off");
+  });
+}
 function todoDone(id,i){nccuTodoToggle(id,i);renderTodos()}
-function togTodoTimer(id,i){const k=id+":"+i;openTodoTimer=(openTodoTimer===k)?null:k;renderTodos()}
+function togTodoTimer(id,i){const k=id+":"+i;openTodoTimer=(openTodoTimer===k)?null:k;openTodoAcu=null;renderTodos()}
 function todoSetDL(id,i,min){openTodoTimer=null;setNccuTodoDL(id,i,min);renderTodos()}
 // jump to where this to-do actually lives
 function todoOpenPatient(id,where){
-  const view=where==="so"?"nccu":"rounds";
+  const rec=findAny(id);
+  const view=todoIsLoose(rec)?"board":where==="so"?"nccu":"rounds";
   const nav=document.querySelector('nav button[data-view="'+view+'"]');
   if(nav)nav.click();
   setTimeout(()=>{
@@ -13055,16 +13283,19 @@ function nccuPatients(){
   return out.sort(soComparator());
 }
 function nccuCompactTodoHtml(r){
-  const nx=nccuNextTodo(r);
+  // every open to-do, not just the next one: "3 open" with one line showing
+  // meant the other two were invisible unless you opened the card
   const list=nccuTodoArr(r);
-  const open=list.filter(t=>!effectivelyDone(r,t)).length;
-  if(!nx)return "";
-  return '<div class="nccunext">'+
-    '<button class="rdone" onclick="event.stopPropagation();nccuTodoToggle(\''+r.id+'\','+nx.i+')">✓ done</button>'+
-    '<span class="ract">'+negHtml(nx.t.t)+'</span>'+
-    (open>1?'<span class="bg mod">☐'+open+'</span>':"")+
-    nccuTodoTimerBtn(r,nx.i,nx.t)+
-    '</div>'+nccuTodoTimerRow(r,nx.i);
+  const open=[];
+  list.forEach((t,i)=>{if(t&&!effectivelyDone(r,t)&&String(t.t||"").trim())open.push({i:i,t:t})});
+  if(!open.length)return "";
+  return open.map(x=>
+    '<div class="nccunext">'+
+      '<button class="rdone" onclick="event.stopPropagation();nccuTodoToggle(\''+r.id+'\','+x.i+')">✓ done</button>'+
+      '<span class="ract">'+negHtml(x.t.t)+'</span>'+
+      nccuTodoTimerBtn(r,x.i,x.t)+
+    '</div>'+nccuTodoTimerRow(r,x.i)
+  ).join("");
 }
 function nccuCompactNoteHtml(r){
   const n=String((r&&r.note)||"").trim();
@@ -14299,7 +14530,7 @@ function renderCapture(){
   const pathAbbrev=knownPathAbbrev(text);
   const quickProcText=/\b(?:remove (?:staples?|dssg|drssg|dressings?)|(?:staple|dssg|drssg|dressing) removal|rm (?:dssg|drssg)|evd tap|tap evd|evd (?:csf|sample|culture|draw)|evd flush|flush(?:ing)? (?:the )?evd|intrathecal|it (?:cardene|nicardipine|meds?|medication|tpa|abx|baclofen)|\btpa\b|baclofen pump|pump (?:check|interrogat|refill|reprogram)|shunt (?:dial|setting|program|re-?program|check)|valve (?:setting|check)|re-?program.{0,20}(?:shunt|valve))\b/i.test(text);
   const knownProcCue=procMatch(text)||/\b(?:evd|bolt|licox|lumbar drain|\bld\b|seps|halo|shunt tap|shuntogram|fontanelle tap|reservoir tap|lp|lumbar puncture|drain pull|jp|blake|dssg|dressing removal|staples?|sutures?|prolenes?)\b/i.test(text);
-  if(text.length<4&&!pathAbbrev&&!knownProcCue&&!scoreShortcutsFor(text).length){
+  if(text.length<4&&!pathAbbrev&&!knownProcCue&&!scoreShortcutsFor(text).length&&!howToHits(text).length){
     // "call Dr K" is three words and a valid to-do — the only way to add one
     // now is through this box, so a short entry still gets the offer
     if(text.length>=2){
@@ -14348,6 +14579,10 @@ function renderCapture(){
     return (r&&r.nccuSO)?r:null;
   })();
   const add=(cls,ico,main,sub,fn)=>{capActions.push({fn:fn});rows.push('<button class="caprow '+cls+'" onclick="runCap('+(capActions.length-1)+')"><span class="ci">'+ico+'</span><span class="ct"><b>'+main+'</b>'+(sub?'<span class="csub">'+sub+'</span>':"")+'</span></button>')};
+  howToHits(text).forEach(x=>{
+    if(!x.h)add("primary","❓","W&I / NICU how-tos","making a chart, pushing imaging, name changes, merging",()=>openHowTo(""));
+    else add("primary","❓","How to — "+esc(x.h.title),"Reference · Logistics how-to",()=>openHowTo(x.h.id));
+  });
   scoreShortcutsFor(text).forEach(sc=>{
     add("","◎","Open "+sc.label+" score",sc.ref,()=>openScoreReference(sc.ref));
     add("","⧉","Copy "+sc.label+" template",sc.tmpl,()=>{toClip(sc.tmpl);showToast(sc.label+" template copied")});
@@ -14685,11 +14920,19 @@ const MERGE_FIELDS=["listMode","listHidden","noExamNow","exam","prevExam","note"
   // outside this list, so whichever device merely opened the card last kept
   // its own copy and the other device's change was thrown away in silence —
   // a tag, a ! worry, an SO board membership, an archive, all lost.
-  "tags","worry","isFloor","floorManual","nccuSO","soCcResp","archiveUntil","soPull"];
+  "tags","worry","isFloor","floorManual","nccuSO","soCcResp","archiveUntil","soPull",
+  // Board-card fields in the same boat: the triage scores themselves, the
+  // card's own timer and snooze, the workflow ticks, and which patient a
+  // board to-do is pinned to. Changing any of these on one device and merely
+  // opening the card on the other silently put the old value back.
+  "E","O","W","cQuick","domains","mods","lastDone","deadlineISO","snoozeISO","timersOff",
+  "evq","wf","needsInterpreter","language","roundId","sourceId","todoPatient"];
 // A tap does not go through a typed-field save, so nothing stamped these.
 // Rather than trust two dozen call sites to remember, the save itself notices
 // what actually changed on this device and stamps it.
-const AUTO_STAMP=["tags","worry","isFloor","floorManual","nccuSO","soCcResp","archiveUntil","soPull","examHist"];
+const AUTO_STAMP=["tags","worry","isFloor","floorManual","nccuSO","soCcResp","archiveUntil","soPull","examHist",
+  "E","O","W","cQuick","domains","mods","lastDone","deadlineISO","snoozeISO","timersOff",
+  "evq","wf","needsInterpreter","language","roundId","sourceId","todoPatient"];
 function autoStampChanges(prevState){
   if(!prevState)return;
   const was={};
@@ -15461,6 +15704,87 @@ function exportRoundsTo(type){
 }
 function exportRoundsToSel(){exportRoundsTo("CHART")}
 // ---------- survival guide: phones + bookings ----------
+// ---------- logistics how-tos ----------
+// Written once here and used three ways: the cards on Reference, the global
+// search, and the suggestion the capture box offers. "WICU" is what everyone
+// actually types for Women & Infants, so every spelling of it is a key.
+const HOWTO_PLACE=/\b(?:wicu|w\s?&\s?i|w and i|w\/i|women\s*(?:&|and)?\s*infants?|womens?|nicu)\b/i;
+const HOWTOS=[
+ {id:"howto-wi-chart",
+  title:"Make an Epic chart for a W&I baby",
+  keys:["chart","epic","make","create","new","baby","babies","newborn","neonate","infant","alias","demographic","express care","registration","register"],
+  steps:[
+   ["Call <b>Express Care 43000</b> to create the chart as <b>BabyBoy-Mom Name, Last Name</b>.","If the names do not line up, have them create an <b>alias</b> — without one, imaging cannot be pushed over."],
+   ["Call the <b>W&amp;I NICU secretary</b> and ask them to fax the <b>demographic form</b> to <b>x444-7100</b>.",""],
+   ["Express Care says the <b>OR</b> likes to make its own chart for an upcoming procedure (<b>x45119</b>) — the OR says it does not.","Make the chart yourself; do not wait on them."]
+  ]},
+ {id:"howto-wi-imaging",
+  title:"Push imaging from W&I to RIH",
+  keys:["imaging","image","images","push","send","transfer","upload","lifeimage","life image","ct","mri","xray","x-ray","ultrasound","scan","scans","film","films","report","file room","pacs"],
+  steps:[
+   ["Call the <b>W&amp;I file room x41248</b>, then <b>option 2</b>.",""],
+   ["Ask them to upload the image to <b>LifeImage</b> and fax the report to the <b>RIH file room</b> (fax <b>401-444-4133</b>).",""],
+   ["Call the <b>RIH file room x45606</b> to pull it into <b>Epic</b>.","Nothing lands in Epic until this call is made."]
+  ]},
+ {id:"howto-name-change",
+  title:"Change an existing patient's name",
+  keys:["name","rename","change","fix","wrong name","misspell","spelling","face sheet","facesheet","birth certificate","doh","admitting","demographics"],
+  steps:[
+   ["Call <b>RIH Admitting 46686</b>.",""],
+   ["Call the <b>NICU secretary 43300</b> to fax the <b>face sheet</b> to the admitting fax machine <b>x45139</b>.",""],
+   ["Call <b>DOH</b> to fax the <b>birth certificate</b> to admitting.",""]
+  ]},
+ {id:"howto-robot-cd",
+  title:"Get a CD of images for a robot case",
+  keys:["cd","cds","disc","burn","robot","globus","excelsius","navigation","overnight","x-ray secretary"],
+  steps:[
+   ["<b>Daytime:</b> the <b>RIH file room x45606</b> burns the CD.",""],
+   ["<b>Overnight:</b> ask the <b>ED X-ray secretary</b>.",""]
+  ]},
+ {id:"howto-brainlab-remote",
+  title:"Get on Brainlab remotely",
+  keys:["brainlab","remote","vpn","connect","intranet","lifespan","plan","planning"],
+  steps:[["Go to <b>connect.lifespan.org</b> → <b>Intranet</b>, then paste the link from Cam's PDF.",""]]},
+ {id:"howto-merge-charts",
+  title:"Merge duplicate charts",
+  keys:["merge","duplicate","duplicates","two charts","double","combine","data integrity"],
+  steps:[["Call <b>Data Integrity 44375</b>.",""]]}
+];
+function howToHtml(h){
+  return '<details class="ref howto" id="'+h.id+'"><summary>'+esc(h.title)+'</summary><div class="rb">'+
+    '<ol class="howtosteps">'+h.steps.map(st=>'<li>'+st[0]+(st[1]?'<span class="howtonote">'+st[1]+'</span>':"")+'</li>').join("")+'</ol>'+
+    // the search reads textContent, so the words people actually type live here
+    '<p class="howtokeys">'+esc(["how to","W&I","WICU","NICU","Women & Infants","baby"].concat(h.keys).join(" · "))+'</p>'+
+    '</div></details>';
+}
+function renderHowTos(){
+  const el=document.getElementById("howtos");if(!el)return;
+  if(el.dataset.built)return;            // static content; build it once
+  el.dataset.built="1";
+  el.innerHTML=HOWTOS.map(howToHtml).join("");
+}
+// the capture box offers these when what you typed is about W&I / NICU
+function howToHits(text){
+  const q=" "+String(text||"").toLowerCase()+" ";
+  if(!HOWTO_PLACE.test(q))return [];
+  const scored=HOWTOS.map(h=>({h:h,n:h.keys.filter(k=>q.indexOf(k)>=0).length}));
+  const best=scored.reduce((m,x)=>Math.max(m,x.n),0);
+  if(!best)return [{h:null,n:0}];        // place alone: offer the whole group
+  return scored.filter(x=>x.n===best).slice(0,2);
+}
+function openHowTo(id){
+  document.querySelector('nav button[data-view="ref"]').click();
+  setTimeout(()=>{
+    renderHowTos();
+    const el=id?document.getElementById(id):document.getElementById("howtos");
+    if(!el)return;
+    const d=id?el:el.querySelector("details");
+    if(d)d.open=true;
+    el.scrollIntoView({block:"start",behavior:"smooth"});
+    const flash=id?el:el.parentElement;
+    if(flash){flash.classList.remove("flashcard");void flash.offsetWidth;flash.classList.add("flashcard")}
+  },60);
+}
 const PHONEBOOK=`ED — Express care 66811 / 43000 · A-POD 49291 · B-POD 49292 · HCH 44900 · Med phone 265-6312 · Trauma phone 623-0434 · Public waiting 49227 · Ambulance triage 41641
 ED CC1 48104 42053 · CC2 48133 44244 · CC3 44892 44265 · CC4 44899 47548 · CC5 40126 49266 · CC6 44685 40268 · POD supplies 401-255-5726 / 401-255-4728 / 401-640-0044
 FLOORS — 5ISC 45699 (wkrm 64057) · 6A 45761? · 6B 45763 · 7B 45911 · BB6 43976 · BB7 45761? fax 47020 · COOP2 45528 · COOP3 40128 · COOP4 45525 · J3 45935 · J4 45937 · MICW 45771 · MICS 45743 · WIMU 45943
@@ -15475,7 +15799,8 @@ IR drains — daytime body 44123 · daytime VIR 48118 · after 5pm VIR fellow 48
 Echo 45894/48168 · ED read 42727 · EEG read 48427 · EEG techs 48575 · Pedi read 48275 · Nuclear med 45281 · Ultrasound 45309
 LABS — Blood bank 45294/44529 · Chemistry 45886 · Coagulation 45560 · Cortisol 34216 · Hematology 45621 · Microbiology 45273 (resp 43265) · Toxicology 45858 · Urinalysis 45654
 SERVICES — ACS 350-8461 (?350-1018 shunts) · Acute pain 350-9397 · Anesthesia 47804 (wkrm 45671, preop 350-8296) · Bed board 45681,3 · Brace shop 45477 · CT body bx 44123
-File room RIH 45606 fax 401-444-4133 · File room W&I 274-1100/41248,3/430-1660 · Food card 42288 · GS consult 350-1018 · HVAC 48020 · Interpreter 401-640-9058
+File room RIH 45606 fax 401-444-4133 · File room W&I 274-1100/41248,2/41248,3/430-1660 (LifeImage push)
+W&I BABY LOGISTICS — Express care new chart 43000 · OR own chart 45119 · NICU secretary demographic fax 444-7100 · RIH Admitting name change 46686 · NICU secretary 43300 · Admitting fax face sheet 45139 · DOH birth certificate · Data integrity merge charts 44375 · Food card 42288 · GS consult 350-1018 · HVAC 48020 · Interpreter 401-640-9058
 Medicine consult 350-2365 · Nursing admin (beds) 255-0707 · Ortho consult/spine 350-1326 · Ortho known/trauma 350-1675 · Path 45169 (cytology on site 45231, rush 45441)
 Pedi sedation 46091 (same day 42035) · Pharmacy 44119,2 · Rad onc 43600 · Safety net 47233 · Discharge delay XR 45182
 Surg1 thoracic 350-0693 · Surg2 CR 350-0732 · Surg3 surg onc 350-0950 · Trauma intern 350-2634 · Trauma senior 350-2727 · Vascular neurology 350-0795 · Vascular surgery 350-1006`;
