@@ -604,14 +604,15 @@ const paceResult=(function(){
     throw new Error('the strip is not laid out across the real day');
   if(!/flex:'\+\(p\.e-p\.s\)/.test(ds))throw new Error('a block is not as wide as it is long');
   const ph=source.match(/const DAY_PHASES=\[[\s\S]*?\n\];/)[0];
-  if(ph.indexOf('{id:"charts", s:12*60,     e:13*60')<0)throw new Error('12\u20131 is not a block of its own');
+  if(!/\{id:"charts",\s*s:12\*60,\s*e:13\*60/.test(ph))throw new Error('12\u20131 is not a block of its own');
   // the day as it is actually worked
   [[6*60,8*60,"Report"],[8*60,9*60+30,"See everyone"],[9*60+30,10*60,"Chart if able"],
    [10*60,12*60,"Consults"],[12*60,13*60,"Protected"],[13*60,16*60,"Consults"],
    [16*60,17*60,"NCCU"],[17*60,18*60,"Consults"]].forEach(([st,en,word],i)=>{
     const p=(new Function(ph+"; return DAY_PHASES")())[i];
     if(!p||p.s!==st||p.e!==en)throw new Error('block '+(i+1)+' is not '+st+'\u2013'+en);
-    if(p.l.indexOf(word)<0)throw new Error('block '+(i+1)+' is not about '+word+': '+p.l);
+    if((p.full||p.l).indexOf(word)<0)throw new Error('block '+(i+1)+' is not about '+word+': '+p.l);
+    if(p.l.length>9)throw new Error('block '+(i+1)+' has a label too long to read: '+p.l);
   });
   if((new Function(ph+"; return DAY_PHASES")()).length!==8)throw new Error('the day is not eight blocks');
   // every block has its own colour, and the dot travels the bar
@@ -1336,4 +1337,65 @@ const slotShutResult=(function(){
   assert(iAdd>iTasks&&iAdd<iInfo,'the add box was left behind at the bottom');
   assert(iNote>iInfo,'the chart-check note jumped above the notes it belongs with');
   report("PASS a chart-check card leads with its to-dos");
+})();
+
+// ===== The to-do patient list is who you are carrying, nobody else =====
+(function(){
+  const assert=(x,m)=>{if(!x)throw new Error(m)};
+  const fn=n=>{const a=source.indexOf('function '+n+'(');return source.slice(a,source.indexOf('\n}',a)+2)};
+  const pick=fn("boardTodoPatientChoices");
+  assert(pick.indexOf("soOnActiveList")>=0,'the list still offers patients who are off the rounds list');
+  assert(pick.indexOf("!c.listHidden")>=0,'the list still offers hidden board cards');
+  const out=new Function(`
+    ${fn("soOnActiveList")}
+    const S={
+      rounds:[{id:"a",label:"C465 All"},
+              {id:"b",label:"M059 BLUE",listMode:"wound"},
+              {id:"c",label:"B704 Dum",listMode:"rounds"},
+              {id:"d",label:"51SC09",listMode:"chart"}],
+      consults:[{id:"e",loc:"EDB27 Gar",type:"CONSULT"},
+                {id:"f",loc:"M680 Gar",type:"CONSULT",listHidden:true},
+                {id:"g",loc:"C227 Chr",type:"CONSULT",closed:true},
+                {id:"h",loc:"M005 Pri",type:"TODO"}]
+    };
+    ${fn("boardTodoPatientChoices")}
+    return boardTodoPatientChoices().map(x=>x.label);
+  `)();
+  assert(out.join()==="B704 Dum,C465 All,EDB27 Gar",
+    'the patient list is wrong: '+out.join(", "));
+  // but a to-do already hung on someone off the list keeps them
+  const opts=fn("boardTodoPatientOptions");
+  assert(opts.indexOf("off the list")>=0,
+    'an existing to-do on a wound-list patient would be cut loose by the picker');
+  assert(source.indexOf("function boardTodoPatientLabel")>=0,'nothing can name an off-list patient');
+  report("PASS the to-do patient list holds only rounds and board patients");
+})();
+
+// ===== "When I can" is the default, so it is not written on every row =====
+(function(){
+  const assert=(x,m)=>{if(!x)throw new Error(m)};
+  const fn=n=>{const a=source.indexOf('function '+n+'(');return source.slice(a,source.indexOf('\n}',a)+2)};
+  const out=new Function(`
+    const TODO_ACUITY=["now","today","soon"];
+    const TODO_ACUITY_LABEL={now:"Now",today:"Today",soon:"When I can"};
+    const todoAcuity=()=>"soon";
+    const esc=x=>String(x);
+    ${fn("todoAcuityBtn")}
+    return {
+      unranked:todoAcuityBtn({r:{id:"a"},i:0,t:{},set:false,over:false}),
+      ranked:todoAcuityBtn({r:{id:"a"},i:0,t:{p:"now"},set:true,over:false}),
+      late:todoAcuityBtn({r:{id:"a"},i:0,t:{},set:false,over:true})
+    };
+  `)();
+  const shown=h=>h.slice(h.indexOf(">")+1).replace("</button>","");
+  assert(shown(out.unranked).indexOf("When I can")<0,'every unranked row still says "When I can"');
+  assert(out.unranked.indexOf("bare")>=0&&out.unranked.indexOf("\u25cb")>=0,
+    'an unranked row has no mark left to tap');
+  assert(out.unranked.indexOf("togTodoAcu")>=0,'an unranked row can no longer be ranked');
+  assert(shown(out.ranked).indexOf("Now")>=0&&out.ranked.indexOf("bare")<0,'a ranked row lost its label');
+  assert(shown(out.late).indexOf("Overdue")>=0,'an overdue row lost its label');
+  // and the remove x looks like every other card's x
+  assert(/\.todoitem \.xbtn\{[^}]*background:transparent/.test(source),
+    'the remove x on a to-do row is still a filled button');
+  report("PASS a row says the priority only when there is one to say");
 })();

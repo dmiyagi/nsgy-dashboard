@@ -1,3 +1,10 @@
+- **Less chrome, fewer words (v0.0.327)**
+  - The six standing explainer banners at the top of the views are gone — HIPAA, SO board, Calendar, Booking, To-dos and Day. The sync-status line, the downgrade checkpoint and the robot-rep reminder stay, because they say something that changes.
+  - **The day blocks now read Report · Rounds · Chart · Consults · Protected · Consults · NCCU · Consults.** The full wording moved to the tooltip and to the line beside the bar.
+  - A to-do or chart check that has not been ranked shows a plain ○ instead of the words **When I can** — tap it to rank as before. Only *Now*, *Today* and *Overdue* are spelled out.
+  - The remove × on a chart-check row now matches every other card's × instead of a white button.
+- **The patient picker is who you are carrying (v0.0.327)** — the *Patient (optional)* list on the to-do board now holds only people on the rounds list or the board. Anyone moved to the wound list, hidden, or closed drops out. A to-do already hung on someone who has since left keeps them, marked · off the list, so opening the picker cannot quietly cut it loose.
+
 - **The day, as it is actually worked (v0.0.326)** — the bar is now eight blocks: Report · NCCU · plans out (6–8), See everyone (8–9:30), Chart if able (9:30–10), Consults · procedures (10–12), **Protected hour (12–1)**, Consults · procedures (1–4), NCCU · CC (4–5), Consults (5–6). The three consult-and-procedure stretches share one colour, so the shape of the day reads at a glance; the protected hour is the only block that stands out.
   - The 4 PM milestone is now **NCCU · CC** and the 10 AM one **Chart if able**, matching the blocks they close.
 

@@ -484,6 +484,10 @@ select.ccpick:hover{color:var(--acc);border-color:var(--acc)}
 .ccchip.over .cctime{color:var(--e3)}
 .ccchip.p-now{border-color:var(--e3)} .ccchip.p-today{border-color:var(--e2)}
 .todoitem.cc .todoacu,.todoitem.cc .tbtn{flex:0 0 auto}
+.todoacu.bare{min-width:0;padding:2px 7px;letter-spacing:0;color:var(--mut);border-color:var(--line)}
+.todoitem .xbtn{border:1px solid var(--line);color:var(--mut);background:transparent;border-radius:6px;
+  font-size:11px;font-weight:800;padding:2px 7px;cursor:pointer;font-family:var(--font);flex:0 0 auto}
+.todoitem .xbtn:hover{border-color:var(--e3);color:var(--e3)}
 .ccbtn{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:6px;font-size:11px;font-weight:800;padding:1px 6px;cursor:pointer;font-family:var(--font);flex:0 0 auto}
 .ccbtn:hover{color:var(--acc);border-color:var(--acc)}
 .todoitem.cc .ccmark.big{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:999px;width:22px;height:22px;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);flex:0 0 auto}
@@ -1227,7 +1231,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.326 · 2026-12-20</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.327 · 2026-12-20</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1252,7 +1256,6 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
 
 <!-- ============ BOARD ============ -->
 <section class="view" id="view-board">
-  <div class="banner">Use only HIPAA-compliant data — bed + first three letters of last name, never full names or MRNs. Data is never stored on any server. Wipe everything with the Set button below.</div>
   <input id="cap" class="capin capin-hero" placeholder="Type anything — a consult, a to-do, a question…" autocomplete="off">
   <div id="capsugg"></div>
   <details class="addmenu scratchmenu" id="scratchpad" ontoggle="scratchToggleOpen(this.open)">
@@ -1303,7 +1306,6 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
 
 <!-- ============ SO BOARD ============ -->
 <section class="view" id="view-nccu">
-  <div class="banner">SO board view — tap SO on a Rounds card, then pick any sign-out format from the SO editor. High-value fields render as quick boxes.</div>
   <div class="rowflex">
     <button class="btn sec sm" id="nccuCompactBtn" onclick="setNccuCompact(true)">⊟ Compact</button>
     <button class="btn sec sm" id="nccuExpandBtn" onclick="setNccuCompact(false)">⊞ Expand</button>
@@ -1334,7 +1336,6 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
 
 <!-- ============ CALENDAR ============ -->
 <section class="view" id="view-cal">
-  <div class="banner">Longitudinal view — every task with a deadline or a ◷ snooze date, grouped by day. Tap a row to open it. Snoozed tasks return to the board automatically on their date.</div>
   <div class="rowflex"><button class="btn" onclick="openForm(null,false,'CHART')">＋ Add dated task / event</button><button class="btn sec sm" onclick="addStandaloneWoundCheck()">＋ Wound check</button><button class="btn sec sm" onclick="openForm(null,false,'PROC')">＋ Procedure</button><button class="btn sec sm" onclick="openForm(null,false,'BOOK')">＋ Booking</button></div>
   <div id="calwounds"></div>
   <div id="calcards"></div>
@@ -1342,7 +1343,6 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
 
 <!-- ============ BOOKING ============ -->
 <section class="view" id="view-booking">
-  <div class="banner">OR booking workspace — templates, pre-op reminders, consent attending suggestions, and booking to-dos. Booking tasks also appear on the Board and Calendar.</div>
   <div class="rowflex">
     <button class="btn" onclick="openForm(null,false,'BOOK')">＋ OR booking to-do</button>
     <button class="btn sec sm" onclick="openForm(null,false,'CONSENT')">＋ Consent</button>
@@ -1411,7 +1411,6 @@ B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
 
 <!-- ============ TO-DOS ============ -->
 <section class="view active" id="view-todos">
-  <div class="banner">Every open to-do, hardest first. A timer set here is the same timer on the Rounds card and the SO board. ◷ adds a real iPhone alarm that fires with this app closed.</div>
   <div class="roundtoolbar" aria-label="To-do tools">
     <span class="hpill" id="todocount">0 open</span>
     <div class="toolgrp">
@@ -1433,7 +1432,6 @@ B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
 
 <!-- ============ DAY ============ -->
 <section class="view" id="view-day">
-  <div class="banner">Daily rhythm from the intern boot camp. Checkboxes reset each day. The current block is highlighted — consults layered on top of this never stop.</div>
   <div id="daymarks"></div>
   <div id="blocks"></div>
 </section>
@@ -5059,14 +5057,33 @@ function calClearTodo(id,i){
   },"Undo");
 }
 function boardTodoPatientChoices(){
-  const choices=(S.rounds||[]).map(r=>({value:"round:"+r.id,label:r.label||"Patient"}));
-  (S.consults||[]).filter(c=>!c.closed&&c.type!=="TODO"&&c.loc&&!c.roundId).forEach(c=>{
+  // only the people you are actually carrying: on the rounds list, or a card
+  // still on the board. Someone moved to the wound list, hidden, or closed is
+  // not someone you are writing a to-do for today.
+  const choices=(S.rounds||[]).filter(soOnActiveList)
+    .map(r=>({value:"round:"+r.id,label:r.label||"Patient"}));
+  (S.consults||[]).filter(c=>!c.closed&&!c.listHidden&&c.type!=="TODO"&&c.loc&&!c.roundId).forEach(c=>{
     if(!choices.some(x=>x.label===c.loc))choices.push({value:"board:"+c.id,label:c.loc});
   });
   return choices.sort((a,b)=>a.label.localeCompare(b.label,undefined,{numeric:true}));
 }
+function boardTodoPatientLabel(value){
+  const id=String(value||"").split(":")[1]||"";
+  if(!id)return "";
+  const r=(S.rounds||[]).find(x=>x.id===id);
+  if(r)return r.label||"Patient";
+  const c=(S.consults||[]).find(x=>x.id===id);
+  return c?(c.loc||"Patient"):"";
+}
 function boardTodoPatientOptions(selected){
-  return '<option value="">No patient</option>'+boardTodoPatientChoices().map(x=>'<option value="'+esc(x.value)+'"'+(selected===x.value?' selected':'')+'>'+esc(x.label)+'</option>').join("");
+  const choices=boardTodoPatientChoices();
+  // a to-do already hung on someone who has since left the list keeps them,
+  // marked, so opening the picker cannot quietly cut it loose
+  if(selected&&!choices.some(x=>x.value===selected)){
+    const off=boardTodoPatientLabel(selected);
+    if(off)choices.unshift({value:selected,label:off+" \u00b7 off the list"});
+  }
+  return '<option value="">No patient</option>'+choices.map(x=>'<option value="'+esc(x.value)+'"'+(selected===x.value?' selected':'')+'>'+esc(x.label)+'</option>').join("");
 }
 function attachBoardTodo(c,value){
   c.roundId=null;c.sourceId=null;c.loc="";c.team="";c.attg="";
@@ -6081,14 +6098,14 @@ function protectLineHtml(){
 // colour, 12–1 is its own block, and one dot travels the bar so a glance says
 // where you are. Tapping a block ticks the milestone that belongs to it.
 const DAY_PHASES=[
-  {id:"am",     s:6*60,      e:8*60,     l:"Report \u00b7 NCCU \u00b7 plans out", c:1},
-  {id:"rest",   s:8*60,      e:9*60+30,  l:"See everyone",             c:2},
-  {id:"chart10",s:9*60+30,   e:10*60,    l:"Chart if able",            c:3},
-  {id:"",       s:10*60,     e:12*60,    l:"Consults \u00b7 procedures",  c:4},
-  {id:"charts", s:12*60,     e:13*60,    l:"Protected hour",           c:5},
-  {id:"",       s:13*60,     e:16*60,    l:"Consults \u00b7 procedures",  c:4},
-  {id:"pm",     s:16*60,     e:17*60,    l:"NCCU \u00b7 CC",              c:7},
-  {id:"",       s:17*60,     e:18*60,    l:"Consults",                 c:4}
+  {id:"am",     s:6*60,    e:8*60,    l:"Report",   full:"Report \u00b7 NCCU \u00b7 plans out", c:1},
+  {id:"rest",   s:8*60,    e:9*60+30, l:"Rounds",   full:"See everyone",            c:2},
+  {id:"chart10",s:9*60+30, e:10*60,   l:"Chart",    full:"Chart if able",           c:3},
+  {id:"",       s:10*60,   e:12*60,   l:"Consults", full:"Consults \u00b7 procedures", c:4},
+  {id:"charts", s:12*60,   e:13*60,   l:"Protected",full:"Protected hour",          c:5},
+  {id:"",       s:13*60,   e:16*60,   l:"Consults", full:"Consults \u00b7 procedures", c:4},
+  {id:"pm",     s:16*60,   e:17*60,   l:"NCCU",     full:"NCCU \u00b7 critical care",  c:7},
+  {id:"",       s:17*60,   e:18*60,   l:"Consults", full:"Consults",                c:4}
 ];
 function dayPhaseNow(n){return DAY_PHASES.find(p=>n>=p.s&&n<p.e)||null}
 function dayMarkById(id){return DAY_MARKS.find(m=>m.id===id)||null}
@@ -6104,7 +6121,7 @@ function dayStripHtml(){
     const done=m?dayMarkDone(m):false;
     const here=n>=p.s&&n<p.e;
     const gone=n>=p.e;
-    const title=(m?dayMarkTitle(m):p.l+" \u00b7 "+hhmm(p.s)+"\u2013"+hhmm(p.e));
+    const title=(p.full||p.l)+" \u00b7 "+hhmm(p.s)+"\u2013"+hhmm(p.e)+(m?" \u2014 "+dayMarkTitle(m):"");
     return '<button type="button" class="dsblock c'+p.c+(done?" done":"")+(here?" here":"")+(gone&&!done?" gone":"")+'" '+
       'style="flex:'+(p.e-p.s)+' 1 0" title="'+esc(title)+'"'+
       (m?' onclick="togDayMark(\''+m.id+'\')"':' disabled')+'>'+
@@ -6114,7 +6131,7 @@ function dayStripHtml(){
   const phase=dayPhaseNow(n);
   const mark=phase?dayMarkById(phase.id):null;
   const say=protectLeftMs()?("Protected \u00b7 "+fmtLeft(protectLeftMs())+" left")
-    :(phase?((mark&&dayMarkDone(mark)?"\u2713 ":"")+phase.l)
+    :(phase?((mark&&dayMarkDone(mark)?"\u2713 ":"")+(phase.full||phase.l))
     :(n<DAY_START_MIN?"before report":"day done"));
   return '<div class="dsbar" title="The day from the 6 AM report to the 6 PM sign-out">'+blocks+
       (live?'<span class="dshere" style="left:'+pct.toFixed(2)+'%"></span>':"")+
@@ -13911,10 +13928,12 @@ function ccBoardHtml(){
 function todoAcuityBtn(row){
   const a=todoAcuity(row.r,row.t),set=row.set;
   const shown=row.over?"over":(set?row.t.p:a);
-  return '<button type="button" class="todoacu a-'+shown+(set?" set":"")+'" '+
-    'title="'+esc((row.over?"Overdue — ":"")+TODO_ACUITY_LABEL[set?row.t.p:a]+(set?" — you set this":" — from the card")+" · tap to change")+'" '+
+  const key=set?row.t.p:a;
+  const plain=!row.over&&key==="soon";   // nothing ranked and nothing pressing
+  return '<button type="button" class="todoacu a-'+shown+(set?" set":"")+(plain?" bare":"")+'" '+
+    'title="'+esc((row.over?"Overdue — ":"")+TODO_ACUITY_LABEL[key]+(set?" — you set this":" — from the card")+" \u00b7 tap to change")+'" '+
     'onclick="event.stopPropagation();togTodoAcu(\''+row.r.id+'\','+row.i+')">'+
-    esc(row.over?"Overdue":TODO_ACUITY_LABEL[set?row.t.p:a])+'</button>';
+    (plain?"\u25cb":esc(row.over?"Overdue":TODO_ACUITY_LABEL[key]))+'</button>';
 }
 // one tap opens the choice, one tap makes it — no cycling through to get back
 let openTodoAcu=null;
