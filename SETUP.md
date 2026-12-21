@@ -1,3 +1,49 @@
+- **Paste an Epic header straight into the text card (v0.0.318)** — paste the banner block as it comes:
+  ```
+  RIH ED A-AMB6/A-AMB6
+  20000325117
+  Robert A Soucy is a 71 y.o.
+  ```
+  **The header is kept exactly as pasted** — same lines, same spacing — and sits on top of the HPI. The one-liner is built underneath it: *71M on Eliquis p/w ICH, hx HTN and afib.*
+  - **New Room / patient field**, filled by Suggest with **ED A-AMB6 Sou** — the room without the hospital code, and the first three letters of the last name, the way every other card is labelled.
+  - The unit line and the account number are **recognised as header, not as story**, so the one-liner no longer opens with the unit name or reads the account number as an age. **Title** stays the diagnosis.
+  - *71 y.o.* with **no sex stated** now parses — it gives `71[M/F]` for you to finish, instead of falling back to `[Age/Sex]`. With the sex present it resolves to `71M` outright.
+  - Fixed along the way: a header pasted with no story after it used to echo itself back as the problem, and crashed building the title.
+
+- **Four milestones, the exam on one line, and an intern file (v0.0.317)**
+  - **Rounds list milestones are now four**: **Handoff · Seen · Staffed · Note**, instead of eight. They reuse the keys that were already there, so **nothing already ticked was lost** — only the display narrowed. Staffed no longer waits on Staffed-Chief, which is no longer on screen; taking an earlier step back still un-ticks everything after it, the note included.
+  - **[INTERN-LIST.md](INTERN-LIST.md)** — new file collecting what was taken off the working app but an intern would need: the full eight-step consult chain with what each step means and why the order is enforced, the reasoning behind each of the five day marks, and a list of what still needs writing up. The app still records all eight steps, so the intern build can switch the fuller set back on with no migration.
+  - **The exam reads as one line.** Quick exam used to join findings with line breaks, which made a tall box you had to scroll inside. It now writes *eyes to voice, Ox3, PERRL, EOMI* on one line, and the exam box **grows to fit its exam** so the whole thing is on screen with no inner scrollbar. Splitting back into findings handles commas as well as line breaks — without that the comma-joined exam came back as one blob and edits silently did nothing.
+  - **Copy and paste**: **⧉ Copy exam** is now the primary button, with **⬚ Select all** beside it to select the whole exam ready to paste by hand.
+  - **No over-saving.** Saving an identical exam no longer stamps the field, bumps the record or marks anything for sync — only the trend's timestamp moves. A real change still saves and syncs as before.
+
+- **Blank boxes that matter now show on the card (v0.0.316)** — a sign-out box the detectors picked for *this* patient used to vanish from the card until something was typed in it, so a missing ICP on an EVD patient looked exactly like a patient with no EVD. Those boxes now appear as a quiet dimmed row: **ICP: —** followed by what goes in it (*ICP goal · current ICP range + waveform*). Filled rows stay bright, so the card still reads at a glance and the blanks sit underneath as a checklist.
+  Only boxes **relevant to that patient** appear — the same detectors that already decide which boxes the card gets, so a spine patient gets no DI watch row. **Tapping a blank row** opens the parameter panel, expands that box and puts the cursor in the field.
+  Blanks are display only: **copying the sign-out, presenting, and the spoken text all skip them**, exactly as before.
+
+- **The day, as you actually run it (v0.0.315)** — the Day strip is now your five marks:
+  **8 AM** plans sent out · NCCU seen in person — ticks itself once every NCCU patient is seen and nobody is without a plan; until then it counts “N in NCCU to see”.
+  **9:30 AM** everyone else seen — ticks itself once no one is left to see.
+  **10 AM** chart check, if no consult has come in — **optional**, so it never turns red. Its hint reads “clear so far” or “2 consults open — probably not”, and once the hour passes it just goes quiet.
+  **12–1 PM** chart check, **protected hour** — carries the line “In the chair until it is done. Critical care or Hasbro ER only.” The protected-block buttons sit under this mark, where they belong.
+  **4 PM** updates round · NCCU in person — hints how many to-dos are overdue.
+- **Symbols, not emoji** — the ⏰ and ⚡ picked up in the last two versions are gone, along with a ❓ that had been there longer. Everything is now a plain monochrome glyph in the app's own set: ◷ alarm on / off, ◷+ to build one now, ⊙ Quick exam, ⍰ for the how-tos.
+
+- **Timers, calendar, wound filter, notes and a quick exam (v0.0.314)**
+  - **Calendar alarms are on by default.** Setting any to-do timer — a preset or a picked time — now also builds the iPhone Calendar alarm, instead of making you tap ⏰ each time. The ⏰ button on the timer row is the switch: **alarm on / alarm off**. With it off, ⏰ now still builds one for that to-do alone.
+  - **Pick a date, not just a time.** The *at* field takes a **date and time**, so a to-do can be set for Thursday at 14:30, not only later today. A bare time still means today, rolling to tomorrow if that hour has gone.
+  - **Timed to-dos appear in Cal.** Any to-do with a time now shows in the **Cal** view on its day, next to the dated board tasks, with the patient and the time; overdue times read red. Tapping it jumps to the To-dos tab; the ✕ clears just that timer, with an Undo.
+  - **Deleting a patient clears their calendar.** Removing someone from **Rounds** now also removes the dated tasks they put on the calendar, so Cal never shows a patient who is no longer on your list. The Undo on the delete brings both back. Cal also ignores any card still pointing at a patient who has gone.
+  - **No wound list.** A new **No wound list** button in the Rounds toolbar shows your rounds patients and chart checks only, hiding both the mixed-in wound rows and the wound-check section. It is a switch, lit while on, and it travels between devices like the other Rounds switches.
+  - **Notes go to the afternoon update.** The free-text **Notes** box on a sign-out card is now **Afternoon / daytime notes** and saves straight into the daytime information, so what you type during the day appears as “NEW — daytime information” on the sign-out and seeds the board boxes. One box instead of two that said nearly the same thing; anything an older version left in the plain note field is carried into it.
+  - **Quick exam.** The exam now opens a **⚡ Quick exam** panel built from the last exam: one line per finding, every line already kept. **All unchanged — save** is one tap. Otherwise tap only the finding that moved — it strikes through and offers a short list of the plausible opposites for *that* finding (drift, pupils, strength, sedation, commands), or ✕ drop to remove it. Save writes the exam and files it in the trend. The full field builder is still there under ⬢ Fields; the quick panel just means you rarely need it.
+
+- **Day: three dots instead of the counting banner (v0.0.313)** — the “10:00 check — behind · 21 not seen” bar is gone. In its place, a simple progression across the top of **Day**:
+  **10 AM** rounds complete, plans communicated · **11 AM** ED consults seen / staffed · **12–1 PM** chart check and tasks.
+  Each is a dot: **grey** ahead of time, **amber and pulsing** in the hour it is due, **green** when done, **red** once its time has passed. The line between them fills in as you go. **Tap a dot to tick it**, tap again to untick. The 10 AM dot also ticks itself once everyone is seen and has a plan. Until a dot is done it carries a quiet count — how many left to see, how many consults are open, how many to-dos — which disappears once it is ticked.
+  Ticks live with the rest of the day's checkboxes, so they **reset each morning and merge between devices** by the same per-item rule, with no new sync machinery.
+  The **protected block** (“Sit down? 30 / 45 min”) was only reachable from the old banner, so removing it would have quietly taken the feature with it. It now sits under the strip, and only appears around midday when it is actually relevant — next to the 12–1 PM mark, which is that same sit-down. The rest of the banner's counting logic is deleted rather than left unreachable.
+
 - **Contradictions on an SO card now resolve to the latest thing said (v0.0.312)** — a box read “Tmax 101.1 · afebrile”, which cannot both be true. The readers that fill these boxes kept **every** match they found and listed them side by side. Each pattern now names the **fact** it states, and two matches of the same fact collapse to **whichever was written last in the note**. So a Tmax and an “afebrile” resolve to one; a repeated HR, WBC or PEEP keeps the newer value; intubated / extubated / trached pick one; “4L NC” and “room air” pick one.
   Lists are still lists: **two different drips both still show**, and a new rate for the *same* drug replaces its old rate. Line lists are untouched. Also fixed: “dvt ppx scds” no longer prints “scds” again beside itself, and the **Vent / O2** box had *two* readers writing into it, which is why it stacked up contradictory answers — now one.
 

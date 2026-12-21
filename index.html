@@ -540,7 +540,8 @@ button.bg.chgreset:hover{background:var(--e1);color:#231d00}
   color:var(--mut);font-family:var(--font);font-size:11.5px;font-weight:700;padding:8px 6px}
 .attime{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--mut);
   border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:var(--card2)}
-.attime input{background:transparent;border:0;color:var(--acc);font-family:var(--font);font-size:10.5px;font-weight:800;padding:0}
+.attime input{background:transparent;border:0;color:var(--acc);font-family:var(--font);font-size:10.5px;font-weight:800;padding:0;max-width:150px}
+button.alarmbtn.on{border-color:var(--ok);color:var(--ok)}
 button.alarmbtn{border:1px solid var(--line);background:var(--card2);color:var(--mut);font-family:var(--font);
   font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;cursor:pointer;white-space:nowrap}
 button.alarmbtn:hover{border-color:var(--acc);color:var(--acc)}
@@ -556,6 +557,67 @@ button.alarmbtn:hover{border-color:var(--acc);color:var(--acc)}
 .todoitem .tbtn.set.b-today{border-color:var(--acc);color:var(--acc)}
 .todoitem .tbtn.set.b-soon{border-color:var(--line);color:var(--mut)}
 .todoacu.a-over{border-color:var(--e3);color:var(--e3)}
+.calrow.todorow .cprob{font-weight:700;color:var(--text)}
+.calrow.todorow.over .ctime{color:var(--e3)}
+.bg.tc-TODO{border-color:var(--ok);color:var(--ok)}
+/* a box this patient should have but has not got yet: quiet, never loud */
+.pl.state.blank{cursor:pointer;opacity:.62;border-radius:6px;padding:1px 4px;margin-left:-4px}
+.pl.state.blank:hover{opacity:1;background:var(--card2)}
+.pl.state.blank .plab{color:var(--mut);font-weight:700}
+.blankmark{color:var(--mut);font-weight:800}
+.blankhint{font-size:10px;font-weight:700;color:var(--mut);margin-left:7px;opacity:.85}
+.nccuhint{font-size:10px;font-weight:700;color:var(--mut);margin-left:7px;text-transform:none;letter-spacing:0}
+/* the exam box fits its content rather than scrolling inside itself */
+textarea.examta{overflow-y:hidden;line-height:1.45}
+.exquick{border:1px solid var(--line);border-radius:10px;padding:9px;margin:6px 0;background:var(--card2)}
+.eqhead{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
+.eqhead b{font-size:11.5px}
+.eqhead span{font-size:10px;font-weight:700;color:var(--mut)}
+.eqsame{margin-bottom:8px}
+.eqline{margin-bottom:5px}
+button.eqtxt{display:flex;align-items:flex-start;gap:7px;width:100%;text-align:left;font-family:var(--font);
+  font-size:12px;font-weight:700;line-height:1.35;padding:7px 9px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:var(--card);color:var(--text)}
+button.eqtxt:hover{border-color:var(--acc)}
+.eqline.changed button.eqtxt{border-color:var(--warn);color:var(--mut);text-decoration:line-through}
+.eqmark{flex:0 0 auto;color:var(--ok);font-weight:900}
+.eqline.changed .eqmark{color:var(--warn);text-decoration:none;display:inline-block}
+.eqalts{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 2px 16px}
+.eqalts button{font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:7px;cursor:pointer;
+  border:1px solid var(--line);background:var(--card);color:var(--acc);font-family:var(--font)}
+.eqalts button.on{border-color:var(--ok);color:var(--ok);background:var(--card2)}
+.eqempty{font-size:11.5px;color:var(--mut);line-height:1.45;margin-bottom:8px}
+.protline{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--mut);margin:-4px 0 10px}
+.protline.on{color:var(--acc)}
+.protline button{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:7px;border:1px solid var(--line);
+  background:var(--card2);color:var(--acc);cursor:pointer;font-family:var(--font)}
+.protline button:hover{border-color:var(--acc)}
+.daymarks{display:flex;gap:0;margin:0 0 12px;flex-wrap:wrap}
+button.daymark{flex:1 1 180px;min-width:0;position:relative;display:flex;flex-direction:column;align-items:flex-start;
+  gap:2px;padding:10px 12px 10px 0;background:transparent;border:0;cursor:pointer;font-family:var(--font);text-align:left}
+/* the line that joins one dot to the next */
+button.daymark:before{content:"";position:absolute;left:0;right:0;top:15px;height:2px;background:var(--line)}
+button.daymark.first:before{left:5px}
+button.daymark.last:before{right:calc(100% - 7px)}
+button.daymark.done:before{background:var(--ok)}
+.dmdot{width:11px;height:11px;border-radius:50%;border:2px solid var(--line);background:var(--bg);
+  position:relative;z-index:1;margin-bottom:5px;box-sizing:border-box}
+.daymark.done .dmdot{border-color:var(--ok);background:var(--ok)}
+.daymark.now .dmdot{border-color:var(--e2);background:var(--bg);box-shadow:0 0 0 3px rgba(255,159,60,.18);animation:pulse 1.6s infinite}
+.daymark.missed .dmdot{border-color:var(--e3);background:var(--e3)}
+.dmtime{font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--mut)}
+.daymark.done .dmtime{color:var(--ok)} .daymark.now .dmtime{color:var(--e2)} .daymark.missed .dmtime{color:var(--e3)}
+.dmlabel{font-size:12px;font-weight:700;color:var(--text);line-height:1.3;padding-right:8px}
+.daymark.done .dmlabel{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--e0)}
+.daymark.soon .dmlabel{color:var(--mut)}
+/* an optional milestone whose hour has gone: quiet, never a red miss */
+.daymark.past{opacity:.55}
+.daymark.past .dmdot{background:var(--card2);border-color:var(--line)}
+.daymark.past .dmlabel,.daymark.past .dmtime{color:var(--mut)}
+.dmsub{font-size:10px;font-weight:700;color:var(--mut);line-height:1.3;margin-top:2px;padding-right:8px}
+.daymark.now .dmsub{color:var(--warn)}
+.dmhint{font-size:10.5px;font-weight:700;color:var(--mut)}
+.daymark.missed .dmhint{color:var(--e3)}
 button.slotedit{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card2);
   color:var(--mut);font-family:var(--font);font-size:11px;font-weight:800;letter-spacing:.03em;
   padding:5px 11px;border-radius:8px;cursor:pointer;margin:2px 0 4px}
@@ -1079,7 +1141,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.312 · 2026-12-20</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.318 · 2026-12-20</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1232,6 +1294,7 @@ B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
       <button class="btn sec sm" onclick="collapseRounds(false)">⊞ Expand</button>
       <button class="btn sec sm" id="round24Btn" onclick="toggleRound24()" title="Show AM Seen, Chart Day, Seen PM, and Chart Night">◑ 24 hr</button>
       <button class="btn sec sm" id="soCcFilterBtn" onclick="toggleSoCcFilter()">SO only</button>
+      <button class="btn sec sm" id="noWoundBtn" onclick="toggleRoundWounds()" title="Rounds patients and chart checks only — hide the wound-check list">No wound list</button>
       <button class="btn sec sm" id="soAllBtn" onclick="toggleSoAll()" title="Put every rounds patient and chart check on the SO board">● SO all</button>
       <button class="btn sec sm autotimer" id="roundTimersBtn" onclick="setRoundAutoTimers(!roundAutoTimersOff())">Auto timers</button>
       <button class="btn sec sm" id="floorGroupBtn" onclick="toggleFloorGroup()">Floors</button>
@@ -1260,7 +1323,7 @@ B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
 
 <!-- ============ TO-DOS ============ -->
 <section class="view active" id="view-todos">
-  <div class="banner">Every open to-do, hardest first. A timer set here is the same timer on the Rounds card and the SO board. ⏰ adds a real iPhone alarm that fires with this app closed.</div>
+  <div class="banner">Every open to-do, hardest first. A timer set here is the same timer on the Rounds card and the SO board. ◷ adds a real iPhone alarm that fires with this app closed.</div>
   <div class="roundtoolbar" aria-label="To-do tools">
     <span class="hpill" id="todocount">0 open</span>
     <div class="toolgrp">
@@ -1283,7 +1346,7 @@ B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
 <!-- ============ DAY ============ -->
 <section class="view" id="view-day">
   <div class="banner">Daily rhythm from the intern boot camp. Checkboxes reset each day. The current block is highlighted — consults layered on top of this never stop.</div>
-  <div id="pacebarday"></div>
+  <div id="daymarks"></div>
   <div id="blocks"></div>
 </section>
 
@@ -3818,6 +3881,10 @@ function migrate(d){
   d.roundGroupFloorAt=d.roundGroupFloorAt||0;
   d.roundGroupTag=String(d.roundGroupTag||"");
   d.roundGroupTagAt=d.roundGroupTagAt||0;
+  d.todoAlarm=d.todoAlarm!==false;
+  d.todoAlarmAt=d.todoAlarmAt||0;
+  d.roundNoWound=!!d.roundNoWound;
+  d.roundNoWoundAt=d.roundNoWoundAt||0;
   d.todoAll=!!d.todoAll;
   d.todoAllAt=d.todoAllAt||0;
   d.boardAutoTimersOff=!!d.boardAutoTimersOff;
@@ -4061,7 +4128,7 @@ function compactBoardForStartup(){
   (S.rounds||[]).forEach(r=>{r.collapsed=true});
   startupCompactBoard=false;
 }
-function renderAll(){render();renderRounds();renderNccu();renderTodos();renderHowTos();renderPhones();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);filterRefs()}
+function renderAll(){render();renderRounds();renderNccu();renderTodos();renderHowTos();renderPhones();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);filterRefs();examGrowAll()}
 // "how to epic WICU" is three filler-ish words and two that matter; matching the
 // whole string as one substring found nothing, so match word by word instead
 const REF_FILLER=["how","to","do","i","a","an","the","for","from","in","on","of","at","my","me","is","it","and","with","get","got"];
@@ -4510,8 +4577,14 @@ function workflowSet(c){
   }
   return set;
 }
+// The rounds list shows four milestones, not eight. The underlying keys are
+// unchanged, so nothing already ticked is lost and the full consult chain
+// (List · Pend note · Staffed-Chief · Comm'd Plan) is still recorded — see
+// INTERN-LIST.md, where it is kept for the intern version of this app.
+const CONSULT_WF_SIMPLE=[["handoff","Handoff"],["seen","Seen"],["staffedA","Staffed"],["signednote","Note"]];
 function visibleWorkflowSet(c){
   let set=workflowSet(c);
+  if(c&&c.type==="CONSULT"&&!isDressingRemoval(c))return CONSULT_WF_SIMPLE.slice();
   if(c&&c.type==="PROC"&&!needsDVTHold(c))set=set.filter(([k])=>k!=="dvt");
   // a drain pull is its own short workflow: hold DVT ppx, order meds, do it,
   // note, handoff, log — no consent, no supply run, no separate heads-up
@@ -4814,14 +4887,32 @@ function renderCal(){
   if(cw)cw.innerHTML=renderWoundRounds((S.rounds||[]).filter(matchSearch),"cal")+renderFormerWounds("cal");
   autoScheduleRoundDateTasksFor(S.rounds||[]);
   autoScheduleBoardDateTasksFor(S.consults||[]);
-  const items=S.consults.filter(c=>boardVisible(c)&&!c.closed&&(c.snoozeISO||c.deadlineISO)&&matchSearch(c));
+  const items=S.consults.filter(c=>boardVisible(c)&&!c.closed&&(c.snoozeISO||c.deadlineISO)&&matchSearch(c))
+    // belt and braces: a card still pointing at a patient who has gone from
+    // Rounds does not belong on the calendar either
+    .filter(c=>!c.roundId||(S.rounds||[]).some(r=>r.id===c.roundId));
   const byDay={};
   items.forEach(c=>{
     const iso=isSnoozed(c)?c.snoozeISO:(c.deadlineISO||c.snoozeISO);
     const d=new Date(iso);const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
     (byDay[k]=byDay[k]||[]).push([c,iso]);
   });
-  const todayK=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})();
+  // a to-do with a time on it is a dated task like any other, so it belongs
+  // on the calendar too — same row, tapping it opens the To-dos tab
+  const dayKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const todoCal=[];
+  // every patient who could carry a to-do, not just the ones the To-dos tab
+  // is currently filtered to: a timer belongs on the calendar either way
+  calTodoSources().forEach(r=>{
+    (nccuTodoArr(r)||[]).forEach((t,i)=>{
+      if(!t||!t.dueISO||effectivelyDone(r,t))return;
+      const txt=String(t.t||"").trim();if(!txt)return;
+      if(!matchSearch(r)&&String(globalSearch||"").trim()&&txt.toLowerCase().indexOf(globalSearch.trim().toLowerCase())<0)return;
+      todoCal.push({r:r,i:i,t:t,txt:txt,iso:t.dueISO});
+    });
+  });
+  todoCal.forEach(x=>{(byDay[dayKey(new Date(x.iso))]=byDay[dayKey(new Date(x.iso))]||[]).push([x,x.iso])});
+  const todayK=(()=>{const d=new Date();return dayKey(d)})();
   const keys=Object.keys(byDay).sort();
   el.innerHTML=keys.map(k=>{
     const d=new Date(k+"T12:00:00");
@@ -4830,13 +4921,52 @@ function renderCal(){
     return '<div class="calday"><div class="cdh '+cls+'">'+lbl+'</div>'+
       byDay[k].sort((a,b)=>Date.parse(a[1])-Date.parse(b[1])).map(([c,iso])=>{
         const t=new Date(iso);
+        if(c.txt!==undefined){                  // a to-do, not a board card
+          const over=Date.parse(iso)<=Date.now();
+          return '<div class="calrow hastrash todorow'+(over?" over":"")+'" data-id="'+esc(c.r.id)+'" '+
+           'onclick="calOpenTodo(\''+esc(c.r.id)+'\')">'+
+           '<button class="webtrash" title="Clear this timer" aria-label="Clear this timer" '+
+             'onclick="event.stopPropagation();calClearTodo(\''+esc(c.r.id)+'\','+c.i+')">✕</button>'+
+           '<span class="bg t tc-TODO">✓ To-do</span>'+
+           '<span class="cwho">'+esc(todoLabelOf(c.r))+'</span><span class="cprob">'+esc(c.txt)+'</span>'+
+           '<span class="ctime">◷ '+t.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+'</span></div>';
+        }
         return '<div class="calrow hastrash" data-id="'+c.id+'" onclick="openForm(\''+c.id+'\')">'+
          '<button class="webtrash" title="Cancel calendar item" aria-label="Cancel calendar item" onclick="event.stopPropagation();del(\''+c.id+'\',true)">✕</button>'+
          '<span class="bg t tc-'+(TYPES[c.type]?c.type:"CONSULT")+'">'+(TYPES[c.type]||TYPES.CONSULT).i+" "+(TYPES[c.type]||TYPES.CONSULT).l+'</span>'+
          '<span class="cwho">'+esc(c.loc||"")+'</span><span class="cprob">'+esc(c.prob||c.action||"")+'</span>'+
          '<span class="ctime">'+(isSnoozed(c)?"◷":"◷ "+t.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}))+'</span></div>';
       }).join("")+'</div>';
-  }).join("")||'<div class="empty">No dated tasks. Give a task a deadline or a ◷ snooze date and it shows up here.</div>';
+  }).join("")||'<div class="empty">No dated tasks. Give a task a deadline, a ◷ snooze date, or a to-do a time, and it shows up here.</div>';
+}
+function calTodoSources(){
+  const out=[],seen={};
+  (S.consults||[]).filter(c=>c&&c.type==="TODO"&&!c.closed&&!c.listHidden).forEach(c=>{out.push(c);seen[c.id]=1});
+  (S.rounds||[]).filter(r=>r&&!roundArchived(r)).forEach(r=>{if(!seen[r.id]){out.push(r);seen[r.id]=1}});
+  (S.consults||[]).filter(c=>c&&!c.closed&&!c.listHidden&&c.type==="CHART").forEach(c=>{if(!seen[c.id]){out.push(c);seen[c.id]=1}});
+  return out;
+}
+function calOpenTodo(id){
+  const nav=document.querySelector('nav button[data-view="todos"]');
+  if(nav)nav.click();
+  setTimeout(()=>{
+    const el=document.querySelector('#todolist .todoitem[data-id="'+id+'"]');
+    if(!el)return;
+    el.scrollIntoView({block:"center",behavior:"smooth"});
+    el.classList.add("flashcard");setTimeout(()=>el.classList.remove("flashcard"),1500);
+  },80);
+}
+function calClearTodo(id,i){
+  const r=findAny(id);if(!r)return;
+  const t=nccuTodoArr(r)[i];if(!t)return;
+  const was=t.dueISO;
+  setDue(t,null);r.updatedAt=Date.now();
+  renderCal();renderTodos();renderNccu();renderRounds();flushAutosave();
+  showToast("Timer cleared — "+String(t.t||"").slice(0,40),()=>{
+    const rr=findAny(id),tt=rr&&nccuTodoArr(rr)[i];if(!tt)return;
+    setDue(tt,was);rr.updatedAt=Date.now();
+    renderCal();renderTodos();renderNccu();renderRounds();flushAutosave();
+  },"Undo");
 }
 function boardTodoPatientChoices(){
   const choices=(S.rounds||[]).map(r=>({value:"round:"+r.id,label:r.label||"Patient"}));
@@ -5144,7 +5274,7 @@ function evSection(c){
       '<textarea class="evta" id="evf_'+c.id+'_'+i+'" placeholder="Paste the key OpenEvidence answer + citation here… (saves as you type)" oninput="saveFindingInput(\''+c.id+'\','+i+',this)" onchange="saveFinding(\''+c.id+'\','+i+',this)">'+esc(e.finding)+'</textarea>'+
       '</div>'
       :(e.finding?'<div class="evfind" onclick="togEvItem(\''+c.id+'\','+i+')">'+esc(e.finding)+'</div>':"");
-    return '<div class="evitem"><div class="evq" onclick="togEvItem(\''+c.id+'\','+i+')"><span class="qt">❓ '+esc(e.q)+'</span>'+impBadge+'<span style="color:var(--mut)">'+(e.open?"▾":"▸")+'</span></div>'+body+'</div>';
+    return '<div class="evitem"><div class="evq" onclick="togEvItem(\''+c.id+'\','+i+')"><span class="qt">⍰ '+esc(e.q)+'</span>'+impBadge+'<span style="color:var(--mut)">'+(e.open?"▾":"▸")+'</span></div>'+body+'</div>';
   }).join("");
   return '<div class="evsec">'+head+items+'</div>';
 }
@@ -5173,9 +5303,10 @@ function consultWfPrereqMissing(c,k){
   if(!c||c.type!=="CONSULT")return [];
   const wf=c.wf||{};
   const req={
-    staffedC:[["list","List"],["handoff","Handoff"],["seen","Seen"]],
-    staffedA:[["staffedC","Staffed-Chief"]],
-    commplan:[["staffedA","Staffed-Attg"]]
+    staffedC:[["handoff","Handoff"],["seen","Seen"]],
+    // Staffed asks only for what the list still shows: seen, and handed off
+    staffedA:[["handoff","Handoff"],["seen","Seen"]],
+    commplan:[["staffedA","Staffed"]]
   }[k]||[];
   return req.filter(([rk])=>!wf[rk]).map(([,l])=>l);
 }
@@ -5186,11 +5317,13 @@ function consultWfLabel(k){
 function clearConsultWfAfter(c,k){
   if(!c||c.type!=="CONSULT"||!c.wf)return;
   const downstream={
-    list:["seen","staffedC","staffedA","commplan"],
-    handoff:["seen","staffedC","staffedA","commplan"],
-    seen:["staffedC","staffedA","commplan"],
-    staffedC:["staffedA","commplan"],
-    staffedA:["commplan"]
+    list:["seen","staffedC","staffedA","commplan","signednote"],
+    handoff:["seen","staffedC","staffedA","commplan","signednote"],
+    seen:["staffedC","staffedA","commplan","signednote"],
+    staffedC:["staffedA","commplan","signednote"],
+    // un-ticking Staffed takes the note with it: the note is written off
+    // the staffed plan, so it cannot stand without one
+    staffedA:["commplan","signednote"]
   }[k]||[];
   downstream.forEach(x=>{c.wf[x]=false});
 }
@@ -5754,56 +5887,97 @@ function fmtLeft(ms){
 }
 function protectStart(mins){
   S.protect={until:Date.now()+mins*60000,mins:mins,startedAt:Date.now()};
-  save();renderPace();
-  showToast("Protected "+mins+" min — the list will keep",()=>{S.protect=null;save();renderPace()},"Undo");
+  save();renderDayMarks();
+  showToast("Protected "+mins+" min — the list will keep",()=>{S.protect=null;save();renderDayMarks()},"Undo");
 }
 function protectEnd(){
   const was=S.protect;
-  S.protect=null;save();renderPace();
-  showToast("Protected block ended",()=>{S.protect=was;save();renderPace()},"Undo");
+  S.protect=null;save();renderDayMarks();
+  showToast("Protected block ended",()=>{S.protect=was;save();renderDayMarks()},"Undo");
 }
-function paceDismiss(){ensureDay();S.day.paceOff=true;save();renderPace()}
-function paceShow(){ensureDay();S.day.paceOff=false;save();renderPace()}
-function paceState(){
-  const n=nowMin(),c=paceCounts(),left=protectLeftMs();
-  if(left)return {lv:"protect",head:"Protected block",body:fmtLeft(left)+" left — critical care only",c:c};
-  if(n<PACE_SEEN_BY){
-    const mins=PACE_SEEN_BY-n;
-    const owed=c.unseen+c.planless;
-    if(!owed&&c.total)return {lv:"ok",head:"On pace",body:"everyone seen, plans out — "+Math.floor(mins/60)+"h "+(mins%60)+"m to 10:00",c:c};
-    return {lv:mins<=60&&owed?"warn":"due",head:"By 10:00",
-      body:[c.unseen?c.unseen+" to see":"",c.planless?c.planless+" without a plan":""].filter(Boolean).join(" · ")+
-        " · "+(mins>=60?Math.floor(mins/60)+"h ":"")+(mins%60)+"m left",c:c};
-  }
-  if(c.unseen||c.planless)
-    return {lv:"late",head:"10:00 check — behind",
-      body:[c.unseen?c.unseen+" not seen":"",c.planless?c.planless+" plan not communicated":""].filter(Boolean).join(" · "),c:c};
-  if(n>=PACE_SIT_AT-15&&n<PACE_SIT_AT+150)
-    return {lv:"sit",head:"Sit down",body:"everyone seen — take the protected block",c:c,sit:true};
-  return {lv:"ok",head:"Caught up",body:c.total?"all "+c.total+" seen, plans out":"no patients on the list",c:c};
+// The pace banner counted what was undone and said it in words. Three dots
+// say the same thing faster: where the morning should be by now, and whether
+// it is. Ticks live in day.checks, so they reset daily and sync like the rest.
+const DAY_MARKS=[
+  {id:"am",at:8*60,t:"8 AM",l:"Plans sent out · NCCU seen in person",
+   auto:()=>{const n=nccuSeenCounts();const c=paceCounts();return !!n.total&&!n.unseen&&!c.planless},
+   hint:()=>{const n=nccuSeenCounts(),c=paceCounts();
+     return [n.unseen?n.unseen+" in NCCU to see":"",c.planless?c.planless+" without a plan":""].filter(Boolean).join(" · ")}},
+  {id:"rest",at:9*60+30,t:"9:30 AM",l:"Everyone else seen",
+   auto:()=>{const c=paceCounts();return !!c.total&&!c.unseen},
+   hint:()=>{const c=paceCounts();return c.unseen?c.unseen+" still to see":""}},
+  // optional: only if the morning left room for it, so it never reads as a
+  // miss — it goes quiet once the hour has passed instead of turning red
+  {id:"chart10",at:10*60,t:"10 AM",l:"Chart check — if no consult has come in",opt:true,
+   hint:()=>{const n=(S.consults||[]).filter(c=>c&&c.type==="CONSULT"&&!c.closed&&!isHiddenSnoozed(c)).length;
+     return n?n+" consult"+(n===1?"":"s")+" open — probably not":"clear so far"}},
+  {id:"charts",at:12*60,to:13*60,t:"12–1 PM",l:"Chart check — protected hour",
+   sub:"In the chair until it is done. Critical care or Hasbro ER only.",
+   hint:()=>{const n=todoRows().length;return n?n+" to-do"+(n===1?"":"s"):""}},
+  {id:"pm",at:16*60,t:"4 PM",l:"Updates round · NCCU in person",
+   hint:()=>{const n=todoRows().filter(x=>x&&x.over).length;return n?n+" overdue":""}}
+];
+// the NCCU half of the morning, counted the same way the pace counts are
+function nccuSeenCounts(){
+  const list=(S.rounds||[]).filter(r=>r&&!r.closed&&r.nccuSO&&(!r.listMode||r.listMode==="rounds"));
+  let seen=0;
+  list.forEach(r=>{if((r.chartChecks||{}).am||r.seen)seen++});
+  return {total:list.length,seen:seen,unseen:list.length-seen};
 }
-function paceBarHtml(){
+function dayMarkKey(m){return "mark:"+m.id}
+function dayMarkDone(m){
   ensureDay();
-  if(S.day.paceOff)return '<div class="pacebar off"><button type="button" class="pacemore" onclick="paceShow()">▸ Show pace</button></div>';
-  const st=paceState();
-  // the protected block is offered once the morning is actually done, not as a
-  // way out of being behind
-  const sit=!protectLeftMs()&&(st.sit||(st.lv==="ok"&&nowMin()>=PACE_SIT_AT-15));
-  return '<div class="pacebar '+st.lv+'">'+
-    '<span class="pacehead">'+esc(st.head)+'</span>'+
-    '<span class="pacebody">'+esc(st.body)+'</span>'+
-    (protectLeftMs()?'<button type="button" onclick="protectEnd()">End early</button>':
-      (sit?PACE_SIT_MINS.map(m=>'<button type="button" title="No pages except critical care for '+m+' minutes" onclick="protectStart('+m+')">'+m+' min</button>').join(""):""))+
-    '<button type="button" class="pacex" title="Hide for today" onclick="paceDismiss()">✕</button>'+
-  '</div>';
+  if(S.day.checks[dayMarkKey(m)])return true;        // ticked by hand
+  return m.auto?!!m.auto():false;                    // or the app can already tell
 }
-function renderPace(){
-  // the rounds list no longer carries it; the Day view still does
-  ["pacebarday"].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el)el.innerHTML=paceBarHtml();
-  });
+function dayMarkState(m){
+  if(dayMarkDone(m))return "done";
+  const n=nowMin(),end=m.to||m.at;
+  if(n>=end)return m.opt?"past":"missed";   // optional ones just go quiet
+  if(n>=m.at-60)return "now";
+  return "soon";
 }
+function togDayMark(id){
+  ensureDay();
+  const m=DAY_MARKS.find(x=>x.id===id);if(!m)return;
+  const k=dayMarkKey(m);
+  const was=!!S.day.checks[k];
+  S.day.checks[k]=!was;
+  if(!S.day.checks[k])delete S.day.checks[k];
+  S.day.at=S.day.at||{};S.day.at[k]=Date.now();
+  renderDayMarks();save();
+}
+function dayMarksHtml(){
+  ensureDay();
+  return '<div class="daymarks">'+DAY_MARKS.map((m,i)=>{
+    const st=dayMarkState(m),hint=(st==="done"?"":(m.hint?m.hint():""))||"";
+    return '<button type="button" class="daymark '+st+(i?"":" first")+(i===DAY_MARKS.length-1?" last":"")+'" '+
+      'title="'+esc(dayMarkDone(m)?"Done — tap to untick":"Tap when this is done")+'" '+
+      'onclick="togDayMark(\''+m.id+'\')">'+
+      '<span class="dmdot"></span>'+
+      '<span class="dmtime">'+esc(m.t)+'</span>'+
+      '<span class="dmlabel">'+esc(m.l)+'</span>'+
+      (m.sub?'<span class="dmsub">'+esc(m.sub)+'</span>':"")+
+      (hint?'<span class="dmhint">'+esc(hint)+'</span>':"")+
+    '</button>';
+  }).join("")+'</div>'+protectLineHtml();
+}
+// the sit-down block the old banner used to offer, kept where it belongs:
+// beside the 12-1 PM mark, and only when it is actually that time
+function protectLineHtml(){
+  const left=protectLeftMs();
+  if(left)return '<div class="protline on"><span>Protected \u00b7 '+fmtLeft(left)+' left — critical care only</span>'+
+    '<button type="button" onclick="protectEnd()">End early</button></div>';
+  if(nowMin()<PACE_SIT_AT-15||nowMin()>PACE_SIT_AT+150)return "";
+  return '<div class="protline"><span>Sit down?</span>'+
+    PACE_SIT_MINS.map(m=>'<button type="button" title="No pages except critical care for '+m+' minutes" '+
+      'onclick="protectStart('+m+')">'+m+' min</button>').join("")+'</div>';
+}
+function renderDayMarks(){
+  const el=document.getElementById("daymarks");
+  if(el)el.innerHTML=dayMarksHtml();
+}
+function renderPace(){renderDayMarks()}
 function renderBlocks(){
   renderPace();
   ensureDay();
@@ -6924,7 +7098,10 @@ function spineLimbApply(id,k,n){
   roundExamBuildApply(id,false);
 }
 function examRecord(id){return (S.rounds||[]).find(r=>r.id===id)||(S.consults||[]).find(c=>c.id===id)||null}
-function renderExamCards(id){if((S.consults||[]).some(c=>c.id===id))render();else renderRounds()}
+function renderExamCards(id){
+  if((S.consults||[]).some(c=>c.id===id))render();else renderRounds();
+  examGrowAll();
+}
 function examIntactText(mode,limbs){
   if(mode==="spine"){
     // written the way it is read on rounds: the muscle order above the scores
@@ -7379,6 +7556,115 @@ function roundExamParseIntoFields(id){
 function roundExamPaste(id,el){
   setTimeout(()=>{roundExamInput(id,el);roundExamParseIntoFields(id)},60);
 }
+// ===== Quick exam =====
+// Tapping the exam opens this and nothing else: the last exam, one line per
+// finding, every line already kept. You tap only what has changed, pick the
+// opposite from a short list, and save. No fields, no builder, no scrolling.
+let examQuickOpen={};            // id -> true while the picker is showing
+let examQuickOff={};             // id -> {lineIndex:replacementText|""}
+function examQuickLines(r){
+  const base=String(roundPrevExamText(r)||"").trim();
+  if(!base)return [];
+  // findings are separated by commas as often as by lines — split on both, or
+  // a comma-joined exam comes back as one undividable blob
+  return base.split(/\n|·|;|,/).map(x=>x.trim()).filter(Boolean);
+}
+// the plausible opposites for one finding, drawn from the shorthand we expand
+const EX_FLIPS=[
+  [/\bAO\s*x\s*[0-4]|oriented/i,["AOx4","AOx3","AOx2","confused","not oriented"]],
+  [/\bPERRL|pupil/i,["PERRL","R pupil sluggish","L pupil sluggish","pupils fixed"]],
+  [/\bEOMI|extraocular/i,["EOMI","gaze preference","new CN palsy"]],
+  [/\bMAE|moves all|antigravity|\bstrength|\b[0-5]\/5/i,["MAE x4","new weakness","not antigravity","no movement"]],
+  [/\bSILT|sensation/i,["SILT","new numbness","decreased sensation"]],
+  [/drift/i,["no drift","+ R drift","+ L drift"]],
+  [/clonus/i,["no clonus","clonus present"]],
+  [/sedated/i,["sedated","off sedation","not sedated"]],
+  [/intubated|extubated/i,["intubated","extubated","trached"]],
+  [/baseline/i,["at baseline","not at baseline","improved from baseline"]],
+  [/follow|command/i,["follows commands","does not follow commands","follows on the right only"]],
+  [/eye|open/i,["eyes open spontaneously","eyes open to voice","eyes open to pain","no eye opening"]]
+];
+function examQuickAlts(line){
+  const hit=EX_FLIPS.find(([re])=>re.test(line));
+  const alts=hit?hit[1].slice():["improved","worse","unchanged"];
+  return alts.filter(a=>a.toLowerCase()!==String(line||"").toLowerCase()).slice(0,5);
+}
+function toggleExamQuick(id){
+  const r=examRecord(id);if(!r)return;
+  examQuickOpen[id]=!examQuickOpen[id];
+  if(examQuickOpen[id])examQuickOff[id]={};
+  renderExamCards(id);
+}
+// a line is kept, or marked changed and waiting for its replacement
+function examQuickFlip(id,i){
+  examQuickOff[id]=examQuickOff[id]||{};
+  if(examQuickOff[id][i]===undefined)examQuickOff[id][i]="";
+  else delete examQuickOff[id][i];
+  renderExamCards(id);
+}
+function examQuickPick(id,i,v){
+  examQuickOff[id]=examQuickOff[id]||{};
+  examQuickOff[id][i]=v;
+  renderExamCards(id);
+}
+function examQuickText(r){
+  const off=examQuickOff[r.id]||{};
+  // one readable line, not one finding per row: a tall box you have to
+  // scroll is worse than a sentence you can take in at a glance
+  return examQuickLines(r).map((ln,i)=>{
+    if(off[i]===undefined)return ln;      // unchanged, carried forward
+    return String(off[i]||"").trim();     // changed; blank drops the line
+  }).filter(Boolean).join(", ");
+}
+function examQuickSave(id,sameAsBefore){
+  const r=examRecord(id);if(!r)return;
+  const txt=sameAsBefore?examQuickLines(r).join(", "):examQuickText(r);
+  if(!String(txt).trim()){showToast("Nothing to save — every finding was cleared");return}
+  examQuickOpen[id]=false;examQuickOff[id]={};
+  // an identical exam is not an edit: no stamp, no save, nothing for the
+  // other device to merge. Only the trend's timestamp moves.
+  if(String(r.exam||"").trim()===String(txt).trim()){
+    const retimed=examHistRecord(r,txt,sxNow());
+    renderExamCards(id);
+    if(retimed)save();
+    showToast("Same exam — nothing changed");
+    return;
+  }
+  r.exam=txt;r.examAt=sxNow();stampF(r,"exam");
+  r.prevExam=txt;stampF(r,"prevExam");
+  examHistRecord(r,txt,sxNow());
+  r.updatedAt=Date.now();
+  renderExamCards(id);render();save();
+  showToast(sameAsBefore?"Exam saved — unchanged from last":"Exam saved");
+}
+function examQuickHtml(r){
+  const lines=examQuickLines(r);
+  if(!examQuickOpen[r.id])return "";
+  if(!lines.length)return '<div class="exquick"><div class="eqempty">No previous exam to start from — type one below and save it. '+
+    'After that this picker carries it forward for you.</div>'+
+    '<div class="qbtns"><button type="button" onclick="toggleExamQuick(\''+r.id+'\')">Close</button></div></div>';
+  const off=examQuickOff[r.id]||{};
+  const nChanged=Object.keys(off).length;
+  return '<div class="exquick">'+
+    '<div class="eqhead"><b>Since the last exam</b><span>tap only what changed</span></div>'+
+    '<div class="qbtns eqsame"><button type="button" class="primary" onclick="examQuickSave(\''+r.id+'\',true)">'+
+      '✓ All unchanged — save</button></div>'+
+    lines.map((ln,i)=>{
+      const changed=off[i]!==undefined;
+      return '<div class="eqline'+(changed?" changed":"")+'">'+
+        '<button type="button" class="eqtxt" onclick="examQuickFlip(\''+r.id+'\','+i+')" '+
+          'title="'+(changed?"Keep this finding as it was":"Mark this finding as changed")+'">'+
+          '<span class="eqmark">'+(changed?"✎":"✓")+'</span>'+esc(ln)+'</button>'+
+        (changed?'<div class="eqalts">'+examQuickAlts(ln).map(a=>
+            '<button type="button" class="'+(off[i]===a?"on":"")+'" onclick="examQuickPick(\''+r.id+'\','+i+',\''+esc(a).replace(/'/g,"\\'")+'\')">'+esc(a)+'</button>').join("")+
+          '<button type="button" class="xbtn'+(off[i]===""?" on":"")+'" onclick="examQuickPick(\''+r.id+'\','+i+',\'\')" '+
+            'title="Drop this finding from today\'s exam">✕ drop</button></div>':"")+
+        '</div>';
+    }).join("")+
+    '<div class="qbtns"><button type="button" class="primary" onclick="examQuickSave(\''+r.id+'\',false)">'+
+      'Save exam'+(nChanged?" ("+nChanged+" changed)":"")+'</button>'+
+    '<button type="button" onclick="toggleExamQuick(\''+r.id+'\')">Close</button></div></div>';
+}
 function roundExamHtml(r){
   const prev=roundPrevExamText(r);
   // undefined means "never filled in" and gets seeded from the last exam;
@@ -7386,13 +7672,21 @@ function roundExamHtml(r){
   const cur=(r.exam===undefined||r.exam===null)?prev:r.exam;
   const nHist=(r.examHist||[]).length;
   const hasAny=!!String(cur||"").trim()||nHist>0;
-  return '<div class="fld"><label>Current exam</label><textarea class="evta" id="rexam_'+r.id+'" placeholder="Current exam..." style="min-height:84px;margin-top:6px" oninput="roundExamInput(\''+r.id+'\',this)" onpaste="roundExamPaste(\''+r.id+'\',this)" onblur="roundExamSave(\''+r.id+'\',this,false)">'+esc(cur)+'</textarea></div>'+
+  const hasPrev=!!String(prev||"").trim();
+  return '<div class="fld"><label>Current exam</label>'+
+    (hasPrev?'<div class="qbtns eqopen"><button type="button" class="'+(examQuickOpen[r.id]?"primary":"")+'" '+
+      'onclick="toggleExamQuick(\''+r.id+'\')" title="Start from the last exam and change only what is different">'+
+      (examQuickOpen[r.id]?"⌃ Close quick exam":"⊙ Quick exam — from last")+'</button></div>':"")+
+    examQuickHtml(r)+
+    '<textarea class="evta examta" id="rexam_'+r.id+'" placeholder="Current exam..." style="min-height:60px;margin-top:6px" oninput="examGrow(this);roundExamInput(\''+r.id+'\',this)" onpaste="roundExamPaste(\''+r.id+'\',this)" onblur="roundExamSave(\''+r.id+'\',this,false)">'+esc(cur)+'</textarea></div>'+
     // Save sits with the box it saves, so it is still there when the trend
     // panel below is closed
     '<div class="qbtns examsave">'+
       '<button type="button" class="primary" onpointerdown="event.preventDefault()" onclick="roundExamSave(\''+r.id+'\',document.getElementById(\'rexam_'+r.id+'\'),true)">Save exam</button>'+
       '<button type="button" onclick="toggleExamFields(\''+r.id+'\')" title="'+(r.examOpen?'Hide the exam fields':'Open the exam fields and trend')+'">'+(r.examOpen?'⤡ Hide fields':'⤢ Fields')+'</button>'+
-      (String(cur||"").trim()?'<button type="button" onclick="copyRoundExam(\''+r.id+'\')">⧉ Copy exam</button>':"")+
+      (String(cur||"").trim()?'<button type="button" class="primary" onclick="copyRoundExam(\''+r.id+'\')">⧉ Copy exam</button>':"")+
+      (String(cur||"").trim()?'<button type="button" onclick="selectRoundExam(\''+r.id+'\')" '+
+        'title="Select the whole exam, ready to paste somewhere else">⬚ Select all</button>':"")+
       (String(cur||"").trim()?'<button type="button" class="xbtn" onclick="clearRoundExam(\''+r.id+'\')">✕ Clear</button>':"")+
       (hasAny?'<button type="button" class="xbtn" onclick="clearRoundExamAll(\''+r.id+'\')">✕ Clear all'+(nHist?" ("+(nHist+1)+")":"")+'</button>':"")+
     '</div>'+
@@ -7405,6 +7699,14 @@ function roundExamHtml(r){
       '<button type="button" onpointerdown="event.preventDefault()" onclick="roundExamSave(\''+r.id+'\',document.getElementById(\'rexam_'+r.id+'\'),true)">Save exam</button>'+
     '</div>'+
     '</details>';
+}
+// for pasting into a note by hand: one tap puts the whole exam on the clipboard
+// selection, without having to drag through a box
+function selectRoundExam(id){
+  const el=document.getElementById("rexam_"+id);if(!el)return;
+  el.focus();el.select();
+  try{el.setSelectionRange(0,el.value.length)}catch(e){}
+  showToast("Exam selected — ⌘C to copy");
 }
 // clearing the box only; the saved trend is left alone
 function copyRoundExam(id){
@@ -7683,6 +7985,19 @@ function examExpandBox(id){
   showToast("Shorthand expanded",()=>{const e=document.getElementById("rexam_"+id);if(e){e.value=before;roundExamSave(id,e,true)}},"Undo");
 }
 const editedExamInputs=new Set();
+// the exam box fits its exam: no inner scrollbar, nothing hidden below the fold
+function examGrow(el){
+  if(!el||!el.style)return;
+  el.style.height="auto";
+  el.style.height=Math.min((el.scrollHeight||0)+2,420)+"px";
+}
+function examGrowAll(root){
+  try{
+    const d=(root&&root.querySelectorAll)?root:(typeof document!=="undefined"?document:null);
+    if(!d||!d.querySelectorAll)return;
+    Array.prototype.forEach.call(d.querySelectorAll("textarea.examta"),examGrow);
+  }catch(e){}
+}
 function roundExamInput(id,el){
   const r=examRecord(id);if(!r)return;
   const v=el.value.trim();
@@ -7775,6 +8090,13 @@ function teamRoomComparator(a,b){
 }
 function setRoundSort(m){S.roundSort=m;renderRounds();save()}
 function toggleSoCcFilter(){soCcOnly=!soCcOnly;renderRounds()}
+// the wound-check list is a different job from rounding; this hides it so the
+// Rounds view is your patients and your chart checks, nothing else
+function toggleRoundWounds(){
+  S.roundNoWound=!S.roundNoWound;
+  S.roundNoWoundAt=Date.now();
+  renderRounds();save();
+}
 // every rounds patient and every open chart check, on the SO board in one tap
 function soAllTargets(){
   const rounds=(S.rounds||[]).filter(Boolean);
@@ -8134,6 +8456,7 @@ function renderRounds(){
   const sb=document.getElementById("rsort");
   if(sb)Array.from(sb.children).forEach(b=>b.classList.toggle("on",b.dataset.m===(S.roundSort||"room")));
   const sf=document.getElementById("soCcFilterBtn");if(sf)sf.classList.toggle("on",soCcOnly);
+  const nw=document.getElementById("noWoundBtn");if(nw)nw.classList.toggle("on",!!S.roundNoWound);
   const sa=document.getElementById("soAllBtn");
   if(sa){
     const on=soAllOn();
@@ -8156,7 +8479,7 @@ function renderRounds(){
   if(rc)rc.textContent=total+" patient"+(total===1?"":"s")+
     (chartItems.length?" · incl "+chartItems.length+" chart check"+(chartItems.length===1?"":"s"):"")+
     (archived.length?" · "+archived.length+" archived":"");
-  const woundMix=S.roundGroupFloor?[]:woundMixRows();
+  const woundMix=(S.roundGroupFloor||S.roundNoWound)?[]:woundMixRows();
   let woundItems=woundMix.map(([w,former])=>Object.assign({},w,{_woundCard:w,_woundFormer:former}));
   const woundMixed=new Set(woundMix.map(([w])=>w.id));
   const renderRoundList=arr=>arr.map(r=>{
@@ -8225,7 +8548,7 @@ function renderRounds(){
     mainHtml=mixed.length?renderRoundList(mixed):'<div class="empty">Paste your list above and hit Sort — each line becomes a rounding card.</div>';
   }
   el.innerHTML=mainHtml+renderRoundArchive(archived)+((S.roundGroupFloor&&!sections)?renderRoundChartCheckList():"")+
-    renderRoundWoundList(visible.concat(S.rounds.filter(r=>r.listMode==="wound"&&matchSearch(r))),woundMixed)+trashHtml("round");
+    (S.roundNoWound?"":renderRoundWoundList(visible.concat(S.rounds.filter(r=>r.listMode==="wound"&&matchSearch(r))),woundMixed))+trashHtml("round");
 }
 function roundAutoTimersOff(){return !!((S.consults||[]).find(c=>c.type==="HANDOFF_NOTES")||{}).roundAutoTimersOff}
 function setRoundAutoTimers(off){
@@ -9359,10 +9682,27 @@ function delRound(id){
     S.formerWounds=S.formerWounds||[];
     if(!S.formerWounds.some(x=>x.id===r.id))S.formerWounds.push(Object.assign({},r,{updatedAt:now+1}));
   }
-  S.rounds=S.rounds.filter(x=>x.id!==id);renderRounds();render();save();
-  if(r)showToast("Removed "+r.label+" from rounds",()=>restoreRound(r));
+  // the dated tasks this patient put on the calendar go with them, or the
+  // Cal view keeps showing a patient who is no longer on the list
+  const calGone=(S.consults||[]).filter(c=>c&&c.roundId===id&&(c.deadlineISO||c.snoozeISO)&&!c.closed);
+  calGone.forEach(c=>tombSet(c.id,ts));
+  S.consults=(S.consults||[]).filter(c=>!calGone.some(x=>x.id===c.id));
+  S.rounds=S.rounds.filter(x=>x.id!==id);renderRounds();render();renderCal();save();
+  if(r)showToast("Removed "+r.label+" from rounds"+(calGone.length?" · "+calGone.length+" calendar item"+(calGone.length===1?"":"s"):""),
+    ()=>restoreRound(r,calGone));
 }
-function restoreRound(r){if(S.tomb)delete S.tomb[r.id];S.trash=(S.trash||[]).filter(x=>!x.item||x.item.id!==r.id);r.updatedAt=Date.now();S.formerWounds=(S.formerWounds||[]).filter(x=>x.id!==r.id);if(!S.rounds.some(x=>x.id===r.id))S.rounds.push(r);renderRounds();save()}
+function restoreRound(r,calGone){
+  if(S.tomb)delete S.tomb[r.id];
+  S.trash=(S.trash||[]).filter(x=>!x.item||x.item.id!==r.id);
+  r.updatedAt=Date.now();
+  S.formerWounds=(S.formerWounds||[]).filter(x=>x.id!==r.id);
+  if(!S.rounds.some(x=>x.id===r.id))S.rounds.push(r);
+  (calGone||[]).forEach(c=>{
+    if(S.tomb)delete S.tomb[c.id];
+    if(!S.consults.some(x=>x.id===c.id)){c.updatedAt=Date.now();S.consults.push(c)}
+  });
+  renderRounds();render();renderCal();save();
+}
 function todoLinesFromPlan(t){
   return String(t||"").split(/\n|;|·/).map(s=>s.trim().replace(/^[*•\-☐✓]\s*/,"")).filter(Boolean);
 }
@@ -12093,11 +12433,26 @@ function slotLines(r){
   keys.forEach(k=>{
     const d=slotDef(k),b=body[k],p=slotParentOf(k);
     const tier=(heads[k]||(slotIsHead(k)&&b))?"parent":((p&&heads[p])?"sub":"");
-    if(!b&&tier!=="parent")return;
+    // A box the detectors picked for this patient is worth showing even while
+    // it is blank — a missing sodium on a cranial patient is information.
+    // It is flagged empty so it stays out of the copied sign-out.
+    if(!b&&tier!=="parent"){
+      out.push({k:k,group:d.group,label:d.k==="exam"?d.l:d.l,body:"",tier:tier,
+        empty:true,hint:slotEmptyHint(r,k),text:""});
+      return;
+    }
     out.push({k:k,group:d.group,label:d.k==="exam"?"":d.l,body:b,tier:tier,
       text:b?slotLine(r,k):d.l});
   });
   return out;
+}
+// what to ask for in a blank row: the box's own field prompts, short
+function slotEmptyHint(r,k){
+  const d=slotDef(k);if(!d)return "";
+  const names=(slotVisibleFields(r,k)||[]).map(f=>String(f[1]||f[0]))
+    .map(x=>x.replace(/\s*\(.*?\)\s*/g," ").replace(/\s*—.*$/,"").trim())
+    .filter(Boolean);
+  return names.slice(0,3).join(" · ");
 }
 function slotToggle(id,k){
   const r=findAny(id);if(!r)return;
@@ -12128,6 +12483,20 @@ function slotRowToggle(id,k){
   const key=slotOpenKey(id,k);
   if(slotOpen[key])delete slotOpen[key];else slotOpen[key]=true;
   renderNccu();
+}
+// tapping a blank row on the card goes straight to that box, opening the
+// parameter panel on the way so you land on the field, not on a closed list
+function openSlotBox(id,k){
+  const r=findAny(id);if(!r)return;
+  slotBoardOpen[id]=true;
+  slotOpen[slotOpenKey(id,k)]=true;
+  renderNccu();
+  setTimeout(()=>{
+    const el=document.querySelector('.nccucard[data-id="'+id+'"] [data-slot="'+k+'"]');
+    if(!el)return;
+    el.scrollIntoView({block:"center",behavior:"smooth"});
+    const inp=el.querySelector("input,textarea,select");if(inp)inp.focus();
+  },60);
 }
 function slotOpenAll(id,on){
   const r=findAny(id);if(!r)return;
@@ -12433,7 +12802,7 @@ function sxAssemble(r){
   const examInWalk=prof.indexOf("exam")>=0;
   if(!examInWalk)exams.forEach(x=>lines.push({cls:"state",text:sxPeriod(sxClause(x.t))}));
   // slots carry the goal → current parameters, in spoken order
-  slotLines(r).forEach(l=>{if(l.k!=="exam"||examInWalk||!exams.length)lines.push({cls:"state",slotKey:l.k,label:l.label,tier:l.tier,
+  slotLines(r).forEach(l=>{if(l.k!=="exam"||examInWalk||!exams.length)lines.push({cls:"state",slotKey:l.k,label:l.label,tier:l.tier,empty:l.empty,hint:l.hint,
     text:l.body?sxPeriod(l.text):l.text,body:l.body?sxPeriod(l.body):""})});
   sxManagementThreads(r,examsAll.concat(dayItems)).forEach(l=>lines.push(l));
   const action=sxActionLine(r);
@@ -12441,7 +12810,7 @@ function sxAssemble(r){
   return lines;
 }
 // pasted text keeps the shape: detail sits under its heading
-function sxText(r){return sxAssemble(r).map(l=>(l.tier==="sub"?"  ":"")+l.text).join("\n")}
+function sxText(r){return sxAssemble(r).filter(l=>!l.empty).map(l=>(l.tier==="sub"?"  ":"")+l.text).join("\n")}
 function sxHasContent(r){return sxAll(r).length>0}
 // ---- migration: pull an existing template sign-out into the new model once ----
 const SX_FIELD_ROLE=[
@@ -12771,8 +13140,15 @@ function soTextShort(r,text,open){
 function sxPreviewHtml(r,open){
   const lines=sxAssemble(r);
   if(lines.length<=1&&!sxHasContent(r))return "";
-  return '<div class="sxpreview">'+lines.map(l=>'<div class="pl '+l.cls+(l.tier?" "+l.tier:"")+'">'+
-    (l.cls==="head"?esc(soTextShort(r,l.text,open!==false)):sxReadableLineHtml(r,l))+'</div>').join("")+'</div>';
+  return '<div class="sxpreview">'+lines.map(l=>{
+    if(l.empty)return '<div class="pl state blank'+(l.tier?" "+l.tier:"")+'" '+
+      'onclick="event.stopPropagation();openSlotBox(\''+r.id+'\',\''+esc(l.slotKey)+'\')" '+
+      'title="Relevant to this patient and still blank — tap to fill it in">'+
+      '<b class="plab">'+esc(l.label)+':</b> <span class="blankmark">—</span>'+
+      (l.hint?'<span class="blankhint">'+esc(l.hint)+'</span>':"")+'</div>';
+    return '<div class="pl '+l.cls+(l.tier?" "+l.tier:"")+'">'+
+      (l.cls==="head"?esc(soTextShort(r,l.text,open!==false)):sxReadableLineHtml(r,l))+'</div>';
+  }).join("")+'</div>';
 }
 function copySxCard(id){
   const r=findAny(id);if(!r)return;
@@ -12998,31 +13374,53 @@ function todoTimerRow(row){
   if(openTodoTimer!==row.r.id+":"+row.i)return "";
   const k="'"+row.r.id+"',"+row.i;
   const at=row.t.dueISO?new Date(row.t.dueISO):null;
-  const hhmm=at?String(at.getHours()).padStart(2,"0")+":"+String(at.getMinutes()).padStart(2,"0"):"";
+  const pad=n=>String(n).padStart(2,"0");
+  // datetime-local wants YYYY-MM-DDTHH:MM in local time, not an ISO string
+  const local=at?at.getFullYear()+"-"+pad(at.getMonth()+1)+"-"+pad(at.getDate())+"T"+pad(at.getHours())+":"+pad(at.getMinutes()):"";
   return '<div class="steptimer">'+
     [["+5m",5],["+15m",15],["+30m",30],["+1h",60],["+2h",120],["+4h",240],["tomorrow",1440]].map(x=>
       '<button onclick="event.stopPropagation();todoSetDL('+k+','+x[1]+')">'+x[0]+'</button>').join("")+
     '<button onclick="event.stopPropagation();todoSetDL('+k+',0)">✕ clear</button>'+
     // "at 16:00" is how you actually think about a repeat sodium
-    '<span class="attime">at <input type="time" value="'+esc(hhmm)+'" onclick="event.stopPropagation()" '+
+    '<span class="attime">at <input type="datetime-local" value="'+esc(local)+'" onclick="event.stopPropagation()" '+
       'onchange="event.stopPropagation();todoSetAt('+k+',this.value)"></span>'+
+    '<button class="alarmbtn'+(todoAlarmOn()?" on":"")+'" onclick="event.stopPropagation();toggleTodoAlarmDefault()" '+
+      'title="'+(todoAlarmOn()?"Setting a time also offers an iPhone Calendar alarm — tap to stop":"Setting a time does not offer a Calendar alarm — tap to turn on")+'">'+
+      (todoAlarmOn()?"◷ alarm on":"◷ alarm off")+'</button>'+
     (at?'<button class="alarmbtn" onclick="event.stopPropagation();todoAlarm('+k+')" '+
-      'title="Adds a real alarm to your iPhone Calendar that fires with this app closed">⏰ iPhone alarm</button>':"")+
+      'title="Build the iPhone Calendar alarm for this one now">◷+ alarm</button>':"")+
     '</div>';
 }
-// a clock time today, or tomorrow if that hour has already gone by
-function todoSetAt(id,i,hhmm){
-  const m=String(hhmm||"").match(/^(\d{1,2}):(\d{2})$/);
-  if(!m){todoSetDL(id,i,0);return}
-  const d=new Date();d.setHours(+m[1],+m[2],0,0);
-  if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);
+// a full date and time, or just a clock time meaning today — or tomorrow if
+// that hour has already gone by
+function todoParseAt(v){
+  const s=String(v||"").trim();
+  let m=s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{1,2}):(\d{2})/);
+  if(m)return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],0,0);
+  m=s.match(/^(\d{1,2}):(\d{2})$/);
+  if(m){const d=new Date();d.setHours(+m[1],+m[2],0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d}
+  return null;
+}
+function todoSetAt(id,i,v){
+  const d=todoParseAt(v);
+  if(!d){todoSetDL(id,i,0);return}
   const r=findAny(id);if(!r)return;
   const t=nccuTodoArr(r)[i];if(!t)return;
   setDue(t,d.toISOString());
   openTodoTimer=null;r.updatedAt=Date.now();
-  renderNccu();renderRounds();render();renderTodos();flushAutosave();
-  showToast("Timer set for "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+
-    (d.toDateString()!==new Date().toDateString()?" tomorrow":"")+" — "+String(t.t||"").slice(0,32));
+  renderNccu();renderRounds();render();renderTodos();renderCal();flushAutosave();
+  const sameDay=d.toDateString()===new Date().toDateString();
+  showToast("Timer set for "+(sameDay?"":d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+" ")+
+    d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+" — "+String(t.t||"").slice(0,32));
+  if(todoAlarmOn())todoAlarm(id,i);           // the Calendar alarm comes with it
+}
+// whether setting a time also builds the iPhone Calendar alarm. On by default.
+function todoAlarmOn(){return S.todoAlarm!==false}
+function toggleTodoAlarmDefault(){
+  S.todoAlarm=!todoAlarmOn();
+  S.todoAlarmAt=Date.now();
+  renderTodos();save();
+  showToast(todoAlarmOn()?"Setting a time will also offer a Calendar alarm":"Calendar alarms off — the ◷+ button still builds one");
 }
 function todoRowHtml(row){
   const onSo=!!row.r.nccuSO;
@@ -13134,7 +13532,10 @@ function todoAskNotify(){
 }
 function todoDone(id,i){nccuTodoToggle(id,i);renderTodos()}
 function togTodoTimer(id,i){const k=id+":"+i;openTodoTimer=(openTodoTimer===k)?null:k;openTodoAcu=null;renderTodos()}
-function todoSetDL(id,i,min){openTodoTimer=null;setNccuTodoDL(id,i,min);renderTodos()}
+function todoSetDL(id,i,min){
+  openTodoTimer=null;setNccuTodoDL(id,i,min);renderTodos();renderCal();
+  if(min&&todoAlarmOn())todoAlarm(id,i);
+}
 // jump to where this to-do actually lives
 function todoOpenPatient(id,where){
   const rec=findAny(id);
@@ -13188,9 +13589,22 @@ function nccuExamHtml(r){
     '</div>';
 }
 function nccuNoteHtml(r){
-  return '<div class="nccufield nbox"><div class="nccuhead"><b>Notes</b></div>'+
-    '<textarea class="nccunote" id="nccunote_'+r.id+'" placeholder="Free-text notes for this patient… (saves as you type)" '+
-    'oninput="nccuNoteSave(\''+r.id+'\',this)" onblur="nccuNoteSave(\''+r.id+'\',this)">'+esc(r.note||"")+'</textarea></div>';
+  // What you write here during the day IS the afternoon update: it saves
+  // straight into the daytime notes, so it shows as "NEW — daytime
+  // information" on the sign-out and seeds the board boxes like any other
+  // daytime text. One box, not two that say nearly the same thing.
+  return '<div class="nccufield nbox"><div class="nccuhead"><b>Afternoon / daytime notes</b>'+
+    '<span class="nccuhint">goes to the sign-out as new daytime information</span></div>'+
+    '<textarea class="nccunote" id="nccunote_'+r.id+'" placeholder="What changed since this morning… (saves as you type)" '+
+    'oninput="nccuNoteSave(\''+r.id+'\',this)" onblur="nccuNoteSave(\''+r.id+'\',this)">'+esc(roundDaytimeText(r))+'</textarea></div>';
+}
+// the box reads the daytime notes, falling back to whatever an older version
+// of the app left in the plain note field
+function roundDaytimeText(r){
+  if(!r)return "";
+  const day=String(r.daytimeNotes||"").trim();
+  if(day)return day;
+  return String(r.note||"").trim();
 }
 function nccuTodoHtml(r){
   const list=nccuTodoArr(r);
@@ -13212,11 +13626,17 @@ function nccuTodoHtml(r){
 function nccuNoteSave(id,el){
   const r=findAny(id);if(!r)return;
   const v=el.value.trim();
-  if(r.note===v)return;
-  r.note=v;stampF(r,"note");r.updatedAt=Date.now();
+  if(String(r.daytimeNotes||"")===v&&!String(r.note||"").trim())return;
+  const setOn=rec=>{
+    if(!rec)return;
+    rec.daytimeNotes=v;stampF(rec,"daytimeNotes");
+    // the old plain-note field is retired into this one, so nothing shows twice
+    if(String(rec.note||"").trim()){rec.note="";stampF(rec,"note")}
+  };
+  setOn(r);r.updatedAt=Date.now();
   // a rounding entry and its linked board card share one set of notes
-  if(nccuIsRound(r))(S.consults||[]).forEach(c=>{if(c.roundId===r.id&&!c.closed){c.note=v;stampF(c,"note");c.updatedAt=r.updatedAt}});
-  else if(r.roundId){const rr=(S.rounds||[]).find(x=>x.id===r.roundId);if(rr){rr.note=v;stampF(rr,"note");rr.updatedAt=r.updatedAt}}
+  if(nccuIsRound(r))(S.consults||[]).forEach(c=>{if(c.roundId===r.id&&!c.closed){setOn(c);c.updatedAt=r.updatedAt}});
+  else if(r.roundId){const rr=(S.rounds||[]).find(x=>x.id===r.roundId);if(rr){setOn(rr);rr.updatedAt=r.updatedAt}}
   autosave();
 }
 function nccuTodoToggle(id,i){
@@ -13683,12 +14103,77 @@ function tcProseOf(text,written){
   });
   return lines.join("\n").trim()||String(text||"");
 }
+// An Epic header pasted straight in looks like:
+//   RIH ED A-AMB6/A-AMB6
+//   20000325117
+//   Robert A Soucy is a 71 y.o. male
+// Those three lines are a location, an account number and a banner sentence.
+// They are not the story, so they are lifted out before the HPI is built —
+// otherwise the one-liner opens with the unit name and the number.
+const TC_EPIC_UNIT=/^[A-Z]{2,4}\s+(?:ED|ICU|OR|FLOOR|[A-Z0-9]{1,6})\s+[A-Z0-9-]+(?:\/[A-Z0-9-]+)?\s*$/;
+const TC_EPIC_ACCT=/^\s*\d{7,}\s*$/;
+// the sex is optional, and so is the word boundary after it — "71 y.o." with
+// nothing following is the common paste and must still match
+const TC_EPIC_BANNER=/^(.*?)\s+is\s+an?\s+(\d{1,3})\s*(?:y\.o\.|y\/o|yo|year[- ]old)(?:\s*,?\s*(male|female|man|woman|m|f)\b)?.*$/i;
+function tcEpicHeader(text){
+  const lines=String(text||"").split(/\r?\n/);
+  const keep=[],raws=[],hdr={};
+  lines.forEach(raw=>{
+    const line=raw.trim();
+    if(!line){keep.push(raw);return}
+    if(!hdr.loc&&TC_EPIC_UNIT.test(line)){hdr.loc=line.split("/")[0].trim();raws.push(raw);return}
+    if(TC_EPIC_ACCT.test(line)){hdr.acct=line;raws.push(raw);return}   // never read as the age
+    const b=line.match(TC_EPIC_BANNER);
+    if(b){
+      hdr.age=b[2];
+      if(b[3])hdr.sex=/^(m|man|male)$/i.test(b[3])?"M":"F";
+      hdr.name=b[1].trim();
+      raws.push(raw);
+      const after=line.slice(b[0].length);                  // anything the banner ran into
+      if(after.trim())keep.push(after);
+      return;
+    }
+    keep.push(raw);
+  });
+  // the header is kept exactly as it was pasted — same lines, same spacing —
+  // and only skipped when working out the one-liner underneath it
+  hdr.raw=raws.join("\n");
+  hdr.body=keep.join("\n").trim();
+  // "RIH ED A-AMB6" is the hospital and then the room; the room is the part
+  // that identifies the bed, so the hospital code at the front comes off
+  if(hdr.loc){
+    const parts=hdr.loc.split(/\s+/);
+    hdr.room=(parts.length>2&&/^[A-Z]{2,4}$/.test(parts[0]))?parts.slice(1).join(" "):hdr.loc;
+  }
+  // first three letters of the last name, the way every other card is labelled
+  if(hdr.name){
+    const words=hdr.name.replace(/[^A-Za-z\s'-]/g," ").split(/\s+/).filter(w=>w.length>1);
+    const last=words[words.length-1]||"";
+    if(last)hdr.pt3=last.charAt(0).toUpperCase()+last.slice(1,3).toLowerCase();
+  }
+  return hdr;
+}
 function tcExtract(text){
   const out={};
+  const hdr=tcEpicHeader(text);
+  if(hdr.loc||hdr.age){text=hdr.raw?hdr.body:text;out.epic=hdr}
   const written=tcWritten(text);
-  let am=text.match(/(\d{1,3})\s*(?:yo|y\/?o|year[- ]old)\s*,?\s*(male|female|m|f)\b/i);
+  let am=text.match(/(\d{1,3})\s*(?:y\.o\.|y\/o|yo|year[- ]old)\s*,?\s*(male|female|man|woman|m|f)\b/i);
   if(!am)am=text.match(/(\d{1,3})\s?([MF])(?![A-Za-z])/);
-  if(am)out.ageSex=am[1]+(/^m/i.test(am[2])?"M":"F");
+  if(am)out.ageSex=am[1]+(/^(m|man)/i.test(am[2])?"M":"F");
+  // an age with no sex beside it still gives us the age
+  if(!out.ageSex&&hdr.age)out.ageSex=hdr.age+(hdr.sex||"[M/F]");
+  if(!out.ageSex){
+    const bare=text.match(/\b(\d{1,3})\s*(?:y\.o\.|y\/o|yo|year[- ]old)/i);
+    if(bare){
+      const sx=text.match(/\b(male|female|man|woman)\b/i);
+      out.ageSex=bare[1]+(sx?(/^(m|man)/i.test(sx[1])?"M":"F"):"[M/F]");
+    }
+  }
+  if(hdr.room)out.room=hdr.room;
+  if(hdr.pt3)out.pt=hdr.pt3;
+  // "bed + first three of the last name", the way every other card is labelled
+  if(hdr.room||hdr.pt3)out.loc=[hdr.room,hdr.pt3].filter(Boolean).join(" ");
   const meds=TC_MEDS.filter(m=>m[0].test(text)).map(m=>m[1]);
   const pod=text.match(/pod\s?(\d+)/i);
   const pmh=TC_PMH.filter(p=>p[0].test(text)).map(p=>p[1]==="POD_"?("POD"+(pod?pod[1]:"_")):p[1]);
@@ -13718,7 +14203,7 @@ function tcExtract(text){
   // title from playbook + measurements
   const sugns=SUGG.filter(s=>suggMatch(s,text)).map(s=>s.n);
   const m=parseMeas(text);
-  let title=sugns[0]||sents[0].slice(0,50);
+  let title=sugns[0]||String(sents[0]||"").slice(0,50);
   const bits=[];if(m.thick!==undefined)bits.push(m.thick+" mm");if(m.mls!==undefined)bits.push("MLS "+m.mls+" mm");if(m.vol!==undefined)bits.push(m.vol+" cm³");
   out.title=title+(bits.length?" ("+bits.join(", ")+")":"");
   // problem = first sentence, stripped of age/sex prefix
@@ -13747,6 +14232,8 @@ function tcExtract(text){
     (story.length?" "+story.join(". ")+".":""))
     .replace(/\bp\/w\b([^]*?)[,;]?\s*\bp\/w\b\s*/i,"p/w$1 ")   // one p/w per sentence
     .replace(/\s{2,}/g," ").replace(/\s+([,.])/g,"$1");
+  // a pasted header stays on top of the HPI, untouched
+  if(out.epic&&out.epic.raw)out.hpi=out.epic.raw+"\n"+out.hpi;
   // plan
   // each generic line carries the topic it covers, so a protocol that already
   // speaks to that topic replaces it instead of repeating it
@@ -13796,6 +14283,7 @@ function hideTC(){document.getElementById("ovTC").classList.remove("show")}
 // builder inside the consult form ("ftc"), so the same card yields the same
 // text in both places ----
 const TC_SECTIONS=[
+  {k:"loc",  label:"Room / patient",tag:"input"},
   {k:"title",label:"Title",tag:"input"},
   {k:"hpi",  label:"HPI",tag:"textarea",h:48},
   {k:"img",  label:"Imaging",tag:"input"},
@@ -14130,8 +14618,8 @@ function tcParse(){tcParseAll("tc")}
 function renderTCFlags(){tcRenderFlags("tc")}
 function tcBuild(){tcRebuild("tc")}
 // ---- text consult embedded in the consult form ----
-const TC_PARTS=["title","hpi","exam","img","labs","acap","plan"];
-const FTC=["src","title","hpi","exam","img","labs","acap","plan"];
+const TC_PARTS=["loc","title","hpi","exam","img","labs","acap","plan"];
+const FTC=["src","loc","title","hpi","exam","img","labs","acap","plan"];
 let ftcOutDirty=false;
 // the form mount reuses the shared engine; these names remain as call-site aliases
 function ftcTouch(){tcStore("ftc")}
@@ -14580,8 +15068,8 @@ function renderCapture(){
   })();
   const add=(cls,ico,main,sub,fn)=>{capActions.push({fn:fn});rows.push('<button class="caprow '+cls+'" onclick="runCap('+(capActions.length-1)+')"><span class="ci">'+ico+'</span><span class="ct"><b>'+main+'</b>'+(sub?'<span class="csub">'+sub+'</span>':"")+'</span></button>')};
   howToHits(text).forEach(x=>{
-    if(!x.h)add("primary","❓","W&I / NICU how-tos","making a chart, pushing imaging, name changes, merging",()=>openHowTo(""));
-    else add("primary","❓","How to — "+esc(x.h.title),"Reference · Logistics how-to",()=>openHowTo(x.h.id));
+    if(!x.h)add("primary","⍰","W&I / NICU how-tos","making a chart, pushing imaging, name changes, merging",()=>openHowTo(""));
+    else add("primary","⍰","How to — "+esc(x.h.title),"Reference · Logistics how-to",()=>openHowTo(x.h.id));
   });
   scoreShortcutsFor(text).forEach(sc=>{
     add("","◎","Open "+sc.label+" score",sc.ref,()=>openScoreReference(sc.ref));
@@ -14843,7 +15331,7 @@ async function fetchGistFile(f,auto){
   if(!r.ok){const e=new Error("GitHub raw "+r.status);e.status=r.status;throw e}
   return r.text();
 }
-function syncDoc(){return {tombFormat:2,consults:S.consults,rounds:S.rounds||[],formerWounds:S.formerWounds||[],tomb:S.tomb||{},day:S.day,roundCycleAt:S.roundCycleAt||0,round24:!!S.round24,round24At:S.round24At||0,roundGroupFloor:!!S.roundGroupFloor,roundGroupFloorAt:S.roundGroupFloorAt||0,roundGroupTag:String(S.roundGroupTag||""),roundGroupTagAt:S.roundGroupTagAt||0,todoAll:!!S.todoAll,todoAllAt:S.todoAllAt||0,boardAutoTimersOff:!!S.boardAutoTimersOff,boardAutoTimersAt:S.boardAutoTimersAt||0,ts:Date.now()}}
+function syncDoc(){return {tombFormat:2,consults:S.consults,rounds:S.rounds||[],formerWounds:S.formerWounds||[],tomb:S.tomb||{},day:S.day,roundCycleAt:S.roundCycleAt||0,round24:!!S.round24,round24At:S.round24At||0,roundGroupFloor:!!S.roundGroupFloor,roundGroupFloorAt:S.roundGroupFloorAt||0,roundGroupTag:String(S.roundGroupTag||""),roundGroupTagAt:S.roundGroupTagAt||0,todoAll:!!S.todoAll,todoAllAt:S.todoAllAt||0,roundNoWound:!!S.roundNoWound,roundNoWoundAt:S.roundNoWoundAt||0,todoAlarm:S.todoAlarm!==false,todoAlarmAt:S.todoAlarmAt||0,boardAutoTimersOff:!!S.boardAutoTimersOff,boardAutoTimersAt:S.boardAutoTimersAt||0,ts:Date.now()}}
 const TOMB_KEEP_MS=45*24*3600*1000;
 function tombStamp(){return Date.now()}
 function tombSet(id,ts){
@@ -15184,13 +15672,19 @@ function mergeState(local,remote){
   const roundGroupTagAt=Math.max(lgt,rgt);
   const roundGroupTag=(lgt||rgt)?(lgt>=rgt?String(local.roundGroupTag||""):String(remote.roundGroupTag||""))
     :String(local.roundGroupTag||remote.roundGroupTag||"");
+  const lal=local.todoAlarmAt||0,ral=remote.todoAlarmAt||0;
+  const todoAlarmAt=Math.max(lal,ral);
+  const todoAlarm=(lal||ral)?(lal>=ral?local.todoAlarm!==false:remote.todoAlarm!==false):(local.todoAlarm!==false&&remote.todoAlarm!==false);
+  const lnw=local.roundNoWoundAt||0,rnw=remote.roundNoWoundAt||0;
+  const roundNoWoundAt=Math.max(lnw,rnw);
+  const roundNoWound=(lnw||rnw)?(lnw>=rnw?!!local.roundNoWound:!!remote.roundNoWound):!!(local.roundNoWound||remote.roundNoWound);
   const lta=local.todoAllAt||0,rta=remote.todoAllAt||0;
   const todoAllAt=Math.max(lta,rta);
   const todoAll=(lta||rta)?(lta>=rta?!!local.todoAll:!!remote.todoAll):!!(local.todoAll||remote.todoAll);
   const lat=local.boardAutoTimersAt||0,rat=remote.boardAutoTimersAt||0;
   const boardAutoTimersAt=Math.max(lat,rat);
   const boardAutoTimersOff=(lat||rat)?(lat>=rat?!!local.boardAutoTimersOff:!!remote.boardAutoTimersOff):!!(local.boardAutoTimersOff||remote.boardAutoTimersOff);
-  return {tombFormat:2,consults:consults,rounds:rounds,formerWounds:formerWounds,tomb:tomb,day:day,roundCycleAt:roundCycleAt,round24:round24,round24At:round24At,roundGroupFloor:roundGroupFloor,roundGroupFloorAt:roundGroupFloorAt,roundGroupTag:roundGroupTag,roundGroupTagAt:roundGroupTagAt,todoAll:todoAll,todoAllAt:todoAllAt,boardAutoTimersOff:boardAutoTimersOff,boardAutoTimersAt:boardAutoTimersAt};
+  return {tombFormat:2,consults:consults,rounds:rounds,formerWounds:formerWounds,tomb:tomb,day:day,roundCycleAt:roundCycleAt,round24:round24,round24At:round24At,roundGroupFloor:roundGroupFloor,roundGroupFloorAt:roundGroupFloorAt,roundGroupTag:roundGroupTag,roundGroupTagAt:roundGroupTagAt,todoAll:todoAll,todoAllAt:todoAllAt,roundNoWound:roundNoWound,roundNoWoundAt:roundNoWoundAt,todoAlarm:todoAlarm,todoAlarmAt:todoAlarmAt,boardAutoTimersOff:boardAutoTimersOff,boardAutoTimersAt:boardAutoTimersAt};
 }
 function parseSyncDocument(content){
   const doc=JSON.parse(content);
@@ -15250,7 +15744,7 @@ async function doSync(auto){
     const merged=mergeState(S,remoteSnapshot);
     preserveLocalCardView(S,merged);
     slotCustomScan(merged);                 // rows another device named arrive with it
-    S.consults=merged.consults;S.rounds=merged.rounds;S.formerWounds=merged.formerWounds;S.tomb=merged.tomb;S.day=merged.day;S.roundCycleAt=merged.roundCycleAt;S.round24=merged.round24;S.round24At=merged.round24At;S.roundGroupFloor=merged.roundGroupFloor;S.roundGroupFloorAt=merged.roundGroupFloorAt;S.roundGroupTag=merged.roundGroupTag;S.roundGroupTagAt=merged.roundGroupTagAt;S.todoAll=merged.todoAll;S.todoAllAt=merged.todoAllAt;S.boardAutoTimersOff=merged.boardAutoTimersOff;S.boardAutoTimersAt=merged.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
+    S.consults=merged.consults;S.rounds=merged.rounds;S.formerWounds=merged.formerWounds;S.tomb=merged.tomb;S.day=merged.day;S.roundCycleAt=merged.roundCycleAt;S.round24=merged.round24;S.round24At=merged.round24At;S.roundGroupFloor=merged.roundGroupFloor;S.roundGroupFloorAt=merged.roundGroupFloorAt;S.roundGroupTag=merged.roundGroupTag;S.roundGroupTagAt=merged.roundGroupTagAt;S.todoAll=merged.todoAll;S.todoAllAt=merged.todoAllAt;S.roundNoWound=merged.roundNoWound;S.roundNoWoundAt=merged.roundNoWoundAt;S.todoAlarm=merged.todoAlarm;S.todoAlarmAt=merged.todoAlarmAt;S.boardAutoTimersOff=merged.boardAutoTimersOff;S.boardAutoTimersAt=merged.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
     compactBoardForStartup();
     // Show the fetched/merged cards before waiting for a possible upload.
     renderAllSafe();
@@ -15374,7 +15868,7 @@ async function findAllSyncGists(){
 function absorbRemote(remote){
   const m=mergeState(S,remote);
   slotCustomScan(m);
-  S.consults=m.consults;S.rounds=m.rounds;S.formerWounds=m.formerWounds;S.tomb=m.tomb;S.day=m.day;S.roundCycleAt=m.roundCycleAt;S.round24=m.round24;S.round24At=m.round24At;S.roundGroupFloor=m.roundGroupFloor;S.roundGroupFloorAt=m.roundGroupFloorAt;S.roundGroupTag=m.roundGroupTag;S.roundGroupTagAt=m.roundGroupTagAt;S.todoAll=m.todoAll;S.todoAllAt=m.todoAllAt;S.boardAutoTimersOff=m.boardAutoTimersOff;S.boardAutoTimersAt=m.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
+  S.consults=m.consults;S.rounds=m.rounds;S.formerWounds=m.formerWounds;S.tomb=m.tomb;S.day=m.day;S.roundCycleAt=m.roundCycleAt;S.round24=m.round24;S.round24At=m.round24At;S.roundGroupFloor=m.roundGroupFloor;S.roundGroupFloorAt=m.roundGroupFloorAt;S.roundGroupTag=m.roundGroupTag;S.roundGroupTagAt=m.roundGroupTagAt;S.todoAll=m.todoAll;S.todoAllAt=m.todoAllAt;S.roundNoWound=m.roundNoWound;S.roundNoWoundAt=m.roundNoWoundAt;S.todoAlarm=m.todoAlarm;S.todoAlarmAt=m.todoAlarmAt;S.boardAutoTimersOff=m.boardAutoTimersOff;S.boardAutoTimersAt=m.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
 }
 // if an earlier build ever made a second sync gist, pull its contents in rather
 // than stranding whatever was written there

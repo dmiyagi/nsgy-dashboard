@@ -534,15 +534,47 @@ const capTodoResult=(function(){
   return 'Capture-box to-do checks PASS';
 })();report(capTodoResult);
 
-// the pace banner is off the rounds list, still on the Day view
+// the pace banner is gone from both lists; the Day view shows three dots now
 const paceResult=(function(){
   const rounds=source.match(/<section class="view" id="view-rounds">[\s\S]*?<div class="roundentry">/)[0];
   if(rounds.indexOf('id="pacebar"')>=0)throw new Error('the pace timer is still on the rounds list');
-  if(source.indexOf('id="pacebarday"')<0)throw new Error('the Day view lost its pace bar too');
-  const rp=source.match(/function renderPace\(\)\{[\s\S]*?\n\}\n/)[0];
-  if(rp.indexOf('"pacebar"')>=0)throw new Error('renderPace still targets the removed bar');
-  if(rp.indexOf('"pacebarday"')<0)throw new Error('renderPace no longer draws the Day view bar');
-  return 'Pace bar removal checks PASS';
+  if(source.indexOf('id="pacebarday"')>=0)throw new Error('the Day view still carries the counting banner');
+  if(source.indexOf('id="daymarks"')<0)throw new Error('the Day view has no milestone strip');
+  const rp=source.match(/function renderPace\(\)\{[\s\S]*?\n/)[0];
+  if(rp.indexOf("renderDayMarks")<0)throw new Error('the clock tick no longer redraws the Day view');
+
+  // the five milestones, in order, with the wording that was asked for
+  const marks=source.match(/const DAY_MARKS=\[[\s\S]*?\n\];/)[0];
+  const ids=[...marks.matchAll(/id:"([a-z0-9]+)"/g)].map(m=>m[1]);
+  if(ids.join()!=="am,rest,chart10,charts,pm")throw new Error('the milestones are wrong or out of order: '+ids.join());
+  [["8 AM","Plans sent out \u00b7 NCCU seen in person"],
+   ["9:30 AM","Everyone else seen"],
+   ["10 AM","Chart check \u2014 if no consult has come in"],
+   ["12\u20131 PM","Chart check \u2014 protected hour"],
+   ["4 PM","Updates round \u00b7 NCCU in person"]].forEach(([t,l])=>{
+    if(marks.indexOf('"'+t+'"')<0)throw new Error('missing the time '+t);
+    if(marks.indexOf(l)<0)throw new Error('missing the milestone: '+l);
+  });
+  // the 10 AM one is optional, so it must never read as a miss
+  if(marks.indexOf("opt:true")<0)throw new Error('the optional chart check is not marked optional');
+  const st=source.match(/function dayMarkState\([\s\S]*?\n\}/)[0];
+  if(st.indexOf('m.opt?"past"')<0)throw new Error('an optional milestone would turn red like a missed one');
+  // the protected hour is the noon chart check, and says what interrupts it
+  if(marks.indexOf("Critical care or Hasbro ER only")<0)throw new Error('the protected hour does not say what may interrupt it');
+  if(source.indexOf("PACE_SIT_AT=12*60")<0)throw new Error('the protected block no longer sits at noon');
+  // the 8 AM mark knows about the NCCU half of the morning
+  const nc=source.match(/function nccuSeenCounts\(\)\{[\s\S]*?\n\}/)[0];
+  if(nc.indexOf("r.nccuSO")<0)throw new Error('the 8 AM mark does not count NCCU patients');
+  // a tick lands in day.checks, which already resets daily and merges per key
+  const tog=source.match(/function togDayMark\([\s\S]*?\n\}/)[0];
+  if(tog.indexOf("S.day.checks")<0)throw new Error('a tick is not stored with the rest of the day');
+  if(tog.indexOf("S.day.at")<0)throw new Error('a tick carries no time, so it cannot merge between devices');
+  if(tog.indexOf("ensureDay")<0)throw new Error('a tick could land on yesterday');
+  // every dot has a state to draw
+  ["done","missed","now","soon","past"].forEach(k=>{
+    if(source.indexOf(".daymark."+k+" .dmdot")<0&&source.indexOf(".daymark."+k)<0)throw new Error('no styling for a '+k+' dot');
+  });
+  return 'Day milestone strip checks PASS';
 })();report(paceResult);
 
 // ---------- The To-do board ----------
@@ -599,8 +631,10 @@ const todoBoardWiring=(function(){
   ["renderNccu()","renderRounds()","renderTodos()"].forEach(f=>{
     if(set.indexOf(f)<0)throw new Error('setting a timer does not refresh '+f);
   });
-  if(source.indexOf("function todoSetDL(id,i,min){openTodoTimer=null;setNccuTodoDL(id,i,min)")<0)
-    throw new Error('the tab sets timers its own way instead of the shared one');
+  const sdl=source.match(/function todoSetDL\([\s\S]*?\n\}/)[0];
+  if(sdl.indexOf("setNccuTodoDL")<0)throw new Error('the tab sets timers its own way instead of the shared one');
+  // a preset also offers the Calendar alarm, when that default is on
+  if(sdl.indexOf("todoAlarmOn()")<0)throw new Error('a preset timer skips the Calendar alarm default');
   const rows=source.match(/function todoRows\(\)\{[\s\S]*?\n\}\n/)[0];
   if(rows.indexOf("nccuTodoArr(r)")<0)throw new Error('the tab does not read the real to-dos');
   if(rows.indexOf("effectivelyDone(r,t)")<0)throw new Error('finished to-dos would still be listed');
@@ -665,7 +699,7 @@ const todoTimerResult=(function(){
   const all=source.match(/function renderAll\(\)\{[^\n]*\n/)[0];
   if(all.indexOf("renderTodos()")<0)throw new Error('the clock tick never re-renders the To-dos tab');
   // and it is still one timer object shared with Rounds and the SO board
-  if(source.match(/function todoSetDL\([\s\S]*?\n/)[0].indexOf("setNccuTodoDL")<0)throw new Error('the To-dos tab sets a timer of its own instead of the shared one');
+  if(source.match(/function todoSetDL\([\s\S]*?\n\}/)[0].indexOf("setNccuTodoDL")<0)throw new Error('the tab sets timers its own way instead of the shared one');
   return 'To-do timer / colour scheme checks PASS';
 })();report(todoTimerResult);
 
@@ -732,8 +766,14 @@ const todoAddResult=(function(){
   // a timer can be set to a clock time, and a time gone by means tomorrow
   const at=source.match(/function todoSetAt\([\s\S]*?\n\}/)[0];
   if(at.indexOf("setDue")<0)throw new Error('a clock time does not stamp the timer, so it would not sync');
-  if(at.indexOf("d.setDate(d.getDate()+1)")<0)throw new Error('a time already past today does not roll to tomorrow');
-  if(source.indexOf('type="time"')<0)throw new Error('there is no time field on the timer row');
+  // a date can be picked as well as a time
+  const parse=source.match(/function todoParseAt\([\s\S]*?\n\}/)[0];
+  if(parse.indexOf("d.setDate(d.getDate()+1)")<0)throw new Error('a bare time already past today does not roll to tomorrow');
+  if(!/\(\\d\{4\}\)-/.test(parse))throw new Error('a full date cannot be entered');
+  if(source.indexOf('type="datetime-local"')<0)throw new Error('the timer row has no date field');
+  // and the Calendar alarm is the default when a time is set
+  if(at.indexOf("todoAlarmOn()")<0)throw new Error('setting a time does not offer the Calendar alarm');
+  if(source.indexOf("function todoAlarmOn(){return S.todoAlarm!==false}")<0)throw new Error('the Calendar alarm is not on by default');
   // the iPhone alarm is a real calendar alarm
   const ics=source.match(/function todoAlarm\([\s\S]*?\n\}/)[0];
   ["BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:PT0M","DTSTART:","text/calendar"].forEach(k=>{
@@ -798,3 +838,147 @@ const slotShutResult=(function(){
   if(todo.indexOf("effectivelyDone")<0)throw new Error('finished to-dos would be listed too');
   return 'SO card collapse / every-to-do checks PASS';
 })();report(slotShutResult);
+
+// ===== Calendar, wound filter, notes and quick exam checks =====
+(function(){
+  // deleting a rounds patient takes their calendar items with them
+  const del=source.match(/function delRound\([\s\S]*?\n\}/)[0];
+  if(del.indexOf("c.roundId===id")<0)throw new Error('deleting a patient leaves their calendar items behind');
+  if(del.indexOf("renderCal()")<0)throw new Error('the calendar is not refreshed after a delete');
+  const res=source.match(/function restoreRound\([\s\S]*?\n\}/)[0];
+  if(res.indexOf("calGone")<0)throw new Error('undoing a delete does not bring the calendar items back');
+  const cal=source.match(/function renderCal\(\)\{[\s\S]*?\n\}\n/)[0];
+  if(cal.indexOf("(S.rounds||[]).some(r=>r.id===c.roundId)")<0)
+    throw new Error('the calendar would still list a patient who has gone from Rounds');
+  // a timed to-do belongs on the calendar
+  if(cal.indexOf("calTodoSources()")<0)throw new Error('timed to-dos do not reach the calendar');
+  if(cal.indexOf("calOpenTodo")<0)throw new Error('a calendar to-do does not open the To-dos tab');
+  const src=source.match(/function calTodoSources\(\)\{[\s\S]*?\n\}/)[0];
+  if(src.indexOf("S.rounds")<0||src.indexOf('type==="CHART"')<0)
+    throw new Error('the calendar only scans some patients for timers');
+  report("PASS calendar follows the patient list and carries timed to-dos");
+
+  // the wound list can be taken out of the Rounds view
+  const rr=source.match(/function renderRounds\(\)\{[\s\S]*?\n\}\n/)[0];
+  if(rr.indexOf("S.roundNoWound")<0)throw new Error('the wound mix ignores the no-wound switch');
+  if(!/S\.roundNoWound\?"":renderRoundWoundList/.test(source))
+    throw new Error('the wound section still renders with the switch on');
+  if(source.indexOf('id="noWoundBtn"')<0)throw new Error('there is no button for the wound filter');
+  if(source.match(/function syncDoc\(\)[^\n]*/)[0].indexOf("roundNoWound")<0)
+    throw new Error('the wound filter would not travel between devices');
+  report("PASS the Rounds view can show patients and chart checks only");
+
+  // the notes box is the afternoon / daytime information
+  const ns=source.match(/function nccuNoteSave\([\s\S]*?\n\}/)[0];
+  if(ns.indexOf('daytimeNotes')<0)throw new Error('the notes box does not feed the daytime information');
+  if(ns.indexOf('stampF(rec,"daytimeNotes")')<0)throw new Error('daytime notes typed here would not sync');
+  const nh=source.match(/function nccuNoteHtml\([\s\S]*?\n\}/)[0];
+  if(nh.indexOf("roundDaytimeText(r)")<0)throw new Error('the box does not read back the daytime notes');
+  report("PASS notes on a card file into the afternoon / daytime information");
+
+  // quick exam: start from the last one, change only what moved
+  const q=source.match(/function examQuickHtml\([\s\S]*?\n\}/)[0];
+  if(q.indexOf("All unchanged")<0)throw new Error('there is no one-tap way to carry the exam forward');
+  const ql=source.match(/function examQuickLines\([\s\S]*?\n\}/)[0];
+  if(ql.indexOf("roundPrevExamText")<0)throw new Error('the quick exam does not start from the previous exam');
+  const qs=source.match(/function examQuickSave\([\s\S]*?\n\}/)[0];
+  ["examHistRecord","stampF(r,\"exam\")"].forEach(f=>{
+    if(qs.indexOf(f)<0)throw new Error('a quick exam does not '+(f[0]==='e'?'join the trend':'sync'));
+  });
+  if(source.indexOf("toggleExamQuick")<0)throw new Error('the exam does not open the quick picker');
+  if(!/EX_FLIPS/.test(source))throw new Error('there are no opposites to pick from');
+  report("PASS quick exam carries the last exam forward, one tap per change");
+})();
+
+// ===== Relevant-but-blank row checks =====
+(function(){
+  const sl=source.match(/function slotLines\(r\)\{[\s\S]*?\n\}/)[0];
+  if(sl.indexOf("empty:true")<0)throw new Error('a blank but relevant box is still dropped from the card');
+  if(sl.indexOf("slotEmptyHint")<0)throw new Error('a blank row offers no prompt for what goes in it');
+  // only boxes the detectors picked for THIS patient, never the whole catalogue
+  if(sl.indexOf("slotActiveKeys")<0&&source.match(/function slotLines[\s\S]*?slotActiveKeys/)===null)
+    throw new Error('blank rows are not limited to the boxes relevant to this patient');
+  // and they must never reach the copied or spoken sign-out
+  const tx=source.match(/function sxText\([^\n]*/)[0];
+  if(tx.indexOf("!l.empty")<0)throw new Error('blank rows would be copied into the sign-out text');
+  // tapping one goes to that box with the panel open
+  const ob=source.match(/function openSlotBox\([\s\S]*?\n\}/)[0];
+  ["slotBoardOpen[id]=true","slotOpen[slotOpenKey(id,k)]=true"].forEach(f=>{
+    if(ob.indexOf(f)<0)throw new Error('tapping a blank row does not open its box: '+f);
+  });
+  if(source.indexOf("openSlotBox(\\'")<0&&source.indexOf('openSlotBox(\\"')<0&&!/openSlotBox\(/.test(source.match(/function sxPreviewHtml[\s\S]*?\n\}/)[0]))
+    throw new Error('the blank row on the card is not wired to open its box');
+  // quiet styling, so filled content still leads
+  if(source.indexOf(".pl.state.blank")<0)throw new Error('a blank row has no styling of its own');
+  report("PASS relevant-but-blank boxes show on the card and stay out of the copy");
+})();
+
+// ===== Simplified milestones + exam formatting checks =====
+(function(){
+  // four milestones on a consult card, built from keys that already existed
+  const simple=source.match(/const CONSULT_WF_SIMPLE=\[[\s\S]*?\];/)[0];
+  const labels=[...simple.matchAll(/,"([^"]+)"\]/g)].map(m=>m[1]);
+  if(labels.join()!=="Handoff,Seen,Staffed,Note")throw new Error('the milestones are not the four asked for: '+labels.join());
+  const keys=[...simple.matchAll(/\["([a-zA-Z]+)",/g)].map(m=>m[1]);
+  keys.forEach(k=>{
+    if(source.match(/const WF_ITEMS=\[[^\n]*/)[0].indexOf('"'+k+'"')<0)
+      throw new Error('milestone '+k+' is a new key, so old ticks would be lost');
+  });
+  // the full eight-step chain is still recorded underneath
+  const full=source.match(/const WF_ITEMS=\[[^\n]*/)[0];
+  ["list","pendnote","staffedC","commplan"].forEach(k=>{
+    if(full.indexOf('"'+k+'"')<0)throw new Error('the full chain lost '+k+', which the intern build needs');
+  });
+  // Staffed must not wait on a step that is no longer on screen
+  const pre=source.match(/function consultWfPrereqMissing\([\s\S]*?\n\}/)[0];
+  if(/staffedA:\[\[\"staffedC\"/.test(pre))throw new Error('Staffed still blocks on the hidden Staffed-Chief step');
+  // taking a step back takes the note with it
+  const clr=source.match(/function clearConsultWfAfter\([\s\S]*?\n\}/)[0];
+  if(clr.indexOf('"signednote"')<0)throw new Error('un-ticking an earlier step leaves a signed note stranded');
+  report("PASS rounds list shows four milestones, full chain still recorded");
+
+  // the exam saves as one readable line and the box grows to fit it
+  const qt=source.match(/function examQuickText\([\s\S]*?\n\}/)[0];
+  if(qt.indexOf('join(", ")')<0)throw new Error('the quick exam still writes one finding per line');
+  const ql=source.match(/function examQuickLines\([\s\S]*?\n\}/)[0];
+  if(ql.indexOf("|,/")<0)throw new Error('a comma-joined exam cannot be split back into findings');
+  if(source.indexOf("textarea.examta{overflow-y:hidden")<0)throw new Error('the exam box would still scroll inside itself');
+  if(source.match(/function renderAll\(\)[^\n]*/)[0].indexOf("examGrowAll()")<0)
+    throw new Error('the exam box is not re-fitted after a render');
+  // copying and selecting are both one tap
+  if(source.indexOf("function selectRoundExam")<0)throw new Error('there is no one-tap select for pasting the exam');
+  // an unchanged exam must not stamp, sync or churn the record
+  const qs=source.match(/function examQuickSave\([\s\S]*?\n\}/)[0];
+  if(qs.indexOf('String(r.exam||"").trim()===String(txt).trim()')<0)
+    throw new Error('saving an identical exam would still mark the record dirty');
+  report("PASS exam reads as one line, fits its box, and does not over-save");
+})();
+
+// ===== Pasted Epic header checks =====
+(function(){
+  const hdr=source.match(/function tcEpicHeader\([\s\S]*?\n\}/)[0];
+  if(hdr.indexOf("hdr.raw=raws.join")<0)throw new Error('the pasted header is not kept verbatim');
+  if(hdr.indexOf("hdr.room=")<0)throw new Error('the room is not pulled out of the header');
+  if(hdr.indexOf("hdr.pt3=")<0)throw new Error('the patient initials are not pulled out of the header');
+  // the banner must match with no sex stated: "... is a 71 y.o."
+  const ban=source.match(/const TC_EPIC_BANNER=[^\n]*/)[0];
+  if(!/\(\?:\\s\*,\?\\s\*\(male\|female\|man\|woman\|m\|f\)\\b\)\?/.test(ban))
+    throw new Error('an age with no sex beside it would not match the banner');
+  // the account number must never be read as an age
+  if(source.indexOf("const TC_EPIC_ACCT")<0)throw new Error('the account-number line is not recognised');
+  const ex=source.match(/function tcExtract\([\s\S]*?\n  if\(hdr\.room\)/)[0];
+  if(ex.indexOf("hdr.raw?hdr.body:text")<0)throw new Error('a header pasted on its own would echo into the problem');
+  // the header goes back on top of the HPI untouched
+  if(source.indexOf('out.hpi=out.epic.raw+"\\n"+out.hpi')<0)throw new Error('the header is not put back above the one-liner');
+  // room + patient land in a field that is actually stored
+  if(source.match(/const TC_SECTIONS=\[[\s\S]*?\];/)[0].indexOf('k:"loc"')<0)
+    throw new Error('there is no Room / patient field');
+  ["const TC_PARTS=","const FTC="].forEach(n=>{
+    if(source.match(new RegExp(n+"[^\\n]*"))[0].indexOf('"loc"')<0)
+      throw new Error(n+' does not persist the Room / patient field');
+  });
+  // a title with an empty body must not throw
+  if(/let title=sugns\[0\]\|\|sents\[0\]\.slice/.test(source))
+    throw new Error('a header with no story still crashes the title');
+  report("PASS a pasted Epic header keeps its lines and yields room + patient");
+})();
