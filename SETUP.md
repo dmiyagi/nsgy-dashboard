@@ -1,3 +1,28 @@
+- **A free-text pad on every rounds card (v0.0.321)** — a plain **Notes** box between the sign-out notes and the exam. Not a sign-out box, not a to-do, not the exam: whatever you want to keep about that patient, in your own words.
+  - Saves as you type, grows to fit what you write, and never scrolls inside itself.
+  - Syncs like every other typed field (`freeNotes` is stamped and merged), and the rounds entry and the board card tied to it share one pad, so it reads the same wherever you open the patient.
+  - **⧉ Copy** and **✕ Clear** appear once there is something in it; Clear is undoable.
+  - Typing an identical value does not mark the card dirty.
+
+- **Quick exam is one picker per field, and exams go back to line breaks (v0.0.320)**
+  - Tapping **⊙ Quick exam — from last** now shows **one row per field the last exam actually had** — nothing else. Each row is that field's own dropdown, already set to **what it said last time**: Orient, Pupils, Eye movements, BUE, BLE, Drift, Sensation. Change the one that moved and save.
+  - Every row has a **✎** to swap the list for a blank and type the finding instead (and the cursor lands in it); **≡** switches back. Fields that are always free text (head circumference, dermatome, lines, comments) are blanks from the start.
+  - **×** leaves a field out of today's exam; **+ add a field…** brings in one the last exam did not have.
+  - A value you typed by hand last time is kept as an option, so it is never silently dropped.
+  - A live preview under the rows shows exactly what will be saved.
+  - **Exams are written one finding per line again**, not joined into a comma one-liner. The box still grows to fit the whole exam, so nothing scrolls inside itself.
+  - The quick view and the full exam builder now read from **one set of option lists**, so they can never drift apart.
+- **The day on one line, and across the top of the app (v0.0.320)**
+  - The Day page strip is now a **single line**: dot, hour, three or four words (`8 AM Plans out · NCCU`), and a count badge when something is outstanding. The full wording and the protected-hour note moved into the tooltip.
+  - A **smaller strip now runs across the top of every view** — just the five dots and their hours, with the clock at the right. Tap an hour there to tick it, the same as on the Day page. It redraws with everything else, so it never goes stale.
+
+- **Chart checks are not to-dos (v0.0.319)** — a to-do is something you finish; a chart check is something you look at again every day.
+  - Tap **↻** on any to-do (rounds card, SO card, consult card, chart-check card) to make it a standing chart check. It leaves the to-do rows and moves to **its own last line of the card**: `↻ CHART CHECK 2  ○ check for biopsy ×  ○ check Na daily ×`.
+  - The **○ / ✓** button is today's tick. Ticking it does **not** finish it and does **not** hide it — it greys the chip and the tick clears itself at midnight, so tomorrow it is waiting again.
+  - It leaves the list only when you tap its **×**. Tapping the chip's text turns it back into an ordinary to-do.
+  - The To-dos board no longer mixes them in: they have their own **↻ Chart check (n left today)** section at the bottom, which is what the noon chart-check hour is for.
+  - Both the flag and today's tick sync as fields of their own, so ticking one on the phone and another on the desktop never collides, and a chart check is never resurrected as "done".
+
 - **Paste an Epic header straight into the text card (v0.0.318)** — paste the banner block as it comes:
   ```
   RIH ED A-AMB6/A-AMB6

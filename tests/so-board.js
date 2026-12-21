@@ -574,6 +574,28 @@ const paceResult=(function(){
   ["done","missed","now","soon","past"].forEach(k=>{
     if(source.indexOf(".daymark."+k+" .dmdot")<0&&source.indexOf(".daymark."+k)<0)throw new Error('no styling for a '+k+' dot');
   });
+  // the Day strip is one line: short labels, the long wording in the tooltip
+  const dm=source.match(/function dayMarksHtml\(\)\{[\s\S]*?\n\}/)[0];
+  if(dm.indexOf("m.s||m.l")<0)throw new Error('the strip still prints the long wording on the page');
+  if(dm.indexOf("dmsub")>=0)throw new Error('the strip still carries a second line of text');
+  if(dm.indexOf("dayMarkTitle")<0)throw new Error('the full wording is not kept in the tooltip');
+  if(!/\.daymarks\{[^}]*overflow-x:auto/.test(source))throw new Error('the strip would wrap onto a second row');
+  if(!/button\.daymark\{[^}]*white-space:nowrap/.test(source))throw new Error('a milestone can still break across lines');
+  [["am","Plans out"],["rest","Everyone seen"],["chart10","Chart check (if free)"],
+   ["charts","Protected hour"],["pm","Updates"]].forEach(([id,short])=>{
+    if(marks.indexOf(short)<0)throw new Error('no short label for the '+id+' mark');
+  });
+  // and the same day, smaller, across the top of every view
+  if(source.indexOf('id="daystrip"')<0)throw new Error('there is no strip across the top of the app');
+  const ds=source.match(/function dayStripHtml\(\)\{[\s\S]*?\n\}/)[0];
+  ["dsdot","togDayMark","dayMarkState"].forEach(k=>{
+    if(ds.indexOf(k)<0)throw new Error('the top strip has no '+k);
+  });
+  if(ds.indexOf("m.l")>=0||ds.indexOf("m.s")>=0)throw new Error('the top strip is not just dots and hours');
+  const rd=source.match(/function renderDayMarks\(\)\{[\s\S]*?\n\}/)[0];
+  if(rd.indexOf("daystrip")<0)throw new Error('the top strip is never drawn');
+  if(source.match(/function renderAll\(\)[^\n]*/)[0].indexOf("renderDayMarks()")<0)
+    throw new Error('the top strip would go stale outside the Day view');
   return 'Day milestone strip checks PASS';
 })();report(paceResult);
 
@@ -876,18 +898,18 @@ const slotShutResult=(function(){
   if(nh.indexOf("roundDaytimeText(r)")<0)throw new Error('the box does not read back the daytime notes');
   report("PASS notes on a card file into the afternoon / daytime information");
 
-  // quick exam: start from the last one, change only what moved
+  // quick exam: one row per field, each starting where it was
   const q=source.match(/function examQuickHtml\([\s\S]*?\n\}/)[0];
   if(q.indexOf("All unchanged")<0)throw new Error('there is no one-tap way to carry the exam forward');
-  const ql=source.match(/function examQuickLines\([\s\S]*?\n\}/)[0];
-  if(ql.indexOf("roundPrevExamText")<0)throw new Error('the quick exam does not start from the previous exam');
+  const sd=source.match(/function examQuickSeed\([\s\S]*?\n\}/)[0];
+  if(sd.indexOf("roundPrevExamText")<0)throw new Error('the quick exam does not start from the previous exam');
+  if(sd.indexOf("examGivenFields")<0)throw new Error('it shows fields the last exam never had');
   const qs=source.match(/function examQuickSave\([\s\S]*?\n\}/)[0];
   ["examHistRecord","stampF(r,\"exam\")"].forEach(f=>{
     if(qs.indexOf(f)<0)throw new Error('a quick exam does not '+(f[0]==='e'?'join the trend':'sync'));
   });
   if(source.indexOf("toggleExamQuick")<0)throw new Error('the exam does not open the quick picker');
-  if(!/EX_FLIPS/.test(source))throw new Error('there are no opposites to pick from');
-  report("PASS quick exam carries the last exam forward, one tap per change");
+  report("PASS quick exam carries the last exam forward, one row per field");
 })();
 
 // ===== Relevant-but-blank row checks =====
@@ -937,11 +959,9 @@ const slotShutResult=(function(){
   if(clr.indexOf('"signednote"')<0)throw new Error('un-ticking an earlier step leaves a signed note stranded');
   report("PASS rounds list shows four milestones, full chain still recorded");
 
-  // the exam saves as one readable line and the box grows to fit it
-  const qt=source.match(/function examQuickText\([\s\S]*?\n\}/)[0];
-  if(qt.indexOf('join(", ")')<0)throw new Error('the quick exam still writes one finding per line');
-  const ql=source.match(/function examQuickLines\([\s\S]*?\n\}/)[0];
-  if(ql.indexOf("|,/")<0)throw new Error('a comma-joined exam cannot be split back into findings');
+  // the exam is written one finding per line, and the box grows to show it all
+  const qt=source.match(/function examQuickCompose\([\s\S]*?\n\}/)[0];
+  if(qt.indexOf('join("\\n")')<0)throw new Error('the exam is squashed onto one line again');
   if(source.indexOf("textarea.examta{overflow-y:hidden")<0)throw new Error('the exam box would still scroll inside itself');
   if(source.match(/function renderAll\(\)[^\n]*/)[0].indexOf("examGrowAll()")<0)
     throw new Error('the exam box is not re-fitted after a render');
@@ -951,7 +971,7 @@ const slotShutResult=(function(){
   const qs=source.match(/function examQuickSave\([\s\S]*?\n\}/)[0];
   if(qs.indexOf('String(r.exam||"").trim()===String(txt).trim()')<0)
     throw new Error('saving an identical exam would still mark the record dirty');
-  report("PASS exam reads as one line, fits its box, and does not over-save");
+  report("PASS exam reads one finding per line, fits its box, and does not over-save");
 })();
 
 // ===== Pasted Epic header checks =====
@@ -981,4 +1001,127 @@ const slotShutResult=(function(){
   if(/let title=sugns\[0\]\|\|sents\[0\]\.slice/.test(source))
     throw new Error('a header with no story still crashes the title');
   report("PASS a pasted Epic header keeps its lines and yields room + patient");
+})();
+
+// ===== Standing chart checks =====
+(function(){
+  const assert=(x,m)=>{if(!x)throw new Error(m)};
+  // a chart check is never a to-do: it must be kept out of every open list
+  assert(/if\(!t\|\|isChartCheck\(t\)\|\|effectivelyDone\(r,t\)\)return;/.test(source),
+    'chart checks would still sit in the to-do buckets');
+  ["rStepsHtml","nccuTodoHtml","chartCheckTasksHtml","stepsHtml"].forEach(n=>{
+    const f=source.match(new RegExp("function "+n+"\\([\\s\\S]*?\\n\\}"))[0];
+    if(f.indexOf("ccOpenIdx")<0)throw new Error(n+' still mixes chart checks into the to-do rows');
+    if(f.indexOf("ccLineHtml")<0)throw new Error(n+' has no chart-check line');
+  });
+  // the tick is for today only, and ticking never marks the item done
+  const tog=source.match(/function ccToggleToday\([\s\S]*?\n\}/)[0];
+  if(tog.indexOf("x.done")>=0)throw new Error('ticking a chart check would mark it done and hide it');
+  if(tog.indexOf("todayStr()")<0)throw new Error("the tick does not reset with the day");
+  // only the x removes it
+  const chip=source.match(/function ccChipHtml\([\s\S]*?\n\}/)[0];
+  if(chip.indexOf("nccuTodoRemove")<0)throw new Error('there is no way to take a chart check off the list');
+  // flagging one clears whatever it carried as a to-do
+  const flag=source.match(/function ccSetFlag\([\s\S]*?\n\}/)[0];
+  if(flag.indexOf("x.done=false")<0||flag.indexOf("rememberDone(o,x.t,false)")<0)
+    throw new Error('a finished to-do made into a chart check would stay crossed off');
+  // both devices have to agree about the flag and about today's tick
+  const mw=source.match(/function mergeWorkArray\([\s\S]*?\n\}/)[0];
+  ["x.ccFlagAt","x.ccAt","if(x.cc)return x;"].forEach(k=>{
+    if(mw.indexOf(k)<0)throw new Error('sync does not carry '+k);
+  });
+  // behaviour, run for real
+  const fn2=n=>{const a=source.indexOf('function '+n+'('),line=source.slice(a,source.indexOf('\n',a));
+    return line.endsWith('}')?line:source.slice(a,source.indexOf('\n}',a)+2)};
+  const out=new Function(`
+    const todayStr=()=>new Date().toDateString();
+    const workKey=t=>String(t||'').trim().toLowerCase();
+    const rememberDone=()=>{};
+    let S={rounds:[{id:'r',steps:[]}],consults:[{id:'c',roundId:'r',tasks:[]}]};
+    const item={t:'check Na',done:true},copy={t:'check Na',done:true};
+    S.rounds[0].steps.push(item);S.consults[0].tasks.push(copy);
+    const findAny=id=>S.rounds[0];
+    const nccuTodoArr=r=>r.steps;
+    const renderNccu=()=>{},renderRounds=()=>{},render=()=>{},renderTodos=()=>{},flushAutosave=()=>{},showToast=()=>{};
+    ${["isChartCheck","ccCheckedToday","ccOpenIdx","ccIdxOf","ccRelated","ccEachCopy","ccRedraw","ccSetFlag","ccToggleToday"].map(fn2).join("\n")}
+    ccSetFlag('r',0,true);
+    const res={flagged:isChartCheck(item),copyFlagged:isChartCheck(copy),done:item.done,
+               openRows:ccOpenIdx(S.rounds[0].steps).length,ccRows:ccIdxOf(S.rounds[0].steps).length};
+    ccToggleToday('r',0);
+    res.ticked=ccCheckedToday(item);res.copyTicked=ccCheckedToday(copy);
+    res.stillThere=S.rounds[0].steps.length;
+    ccToggleToday('r',0);
+    res.untick=ccCheckedToday(item);
+    item.ccDay='Mon Jan 01 2024';
+    res.staleTick=ccCheckedToday(item);
+    return res;
+  `)();
+  assert(out.flagged&&out.copyFlagged,'the board copy did not become a chart check too');
+  assert(out.done===false,'the old done tick survived the change');
+  assert(out.openRows===0&&out.ccRows===1,'the chart check still counts as an open to-do');
+  assert(out.ticked&&out.copyTicked,"today's tick did not reach both copies");
+  assert(out.stillThere===1,'ticking it took it off the list');
+  assert(out.untick===false,'the tick could not be cleared');
+  assert(out.staleTick===false,"yesterday's tick still reads as checked");
+  report("PASS chart checks stay on the card, tick for the day, and leave only when removed");
+})();
+
+// ===== Quick exam: a picker per field, seeded from the last exam =====
+(function(){
+  const assert=(x,m)=>{if(!x)throw new Error(m)};
+  // every field offers its own list, and any field can be typed instead
+  const fh=source.match(/function examQuickFieldHtml\([\s\S]*?\n\}/)[0];
+  if(fh.indexOf("examQuickOptsFor")<0)throw new Error('a field has no list of its own to pick from');
+  if(fh.indexOf('class="eqin"')<0)throw new Error('a field cannot be filled in by hand');
+  if(fh.indexOf("examQuickType")<0)throw new Error('there is no way to swap a list for a blank');
+  // the value last used must survive even when it is not one of the options
+  if(fh.indexOf("list.push(val)")<0)throw new Error('a hand-written value from last time would be dropped');
+  // typing must not redraw the card out from under the cursor
+  const set=source.match(/function examQuickSet\([\s\S]*?\n\}/)[0];
+  if(set.indexOf("renderExamCards")>=0)throw new Error('typing in a field would re-render and lose focus');
+  if(set.indexOf("eqprev_")<0)throw new Error('the preview does not follow what you pick');
+  // the builder and the quick view read from one list, not two
+  ["EX_OX_OPTS","EX_EYE_OPTS","EX_CMD_OPTS","EX_MOD_OPTS","EX_DRE_OPTS","EX_PUP_OPTS","EX_LABELS"].forEach(c=>{
+    if(source.indexOf("const "+c+"=")<0)throw new Error(c+' is not shared with the exam builder');
+  });
+  const fn2=n=>{const a=source.indexOf('function '+n+'('),line=source.slice(a,source.indexOf('\n',a));
+    return line.endsWith('}')?line:source.slice(a,source.indexOf('\n}',a)+2)};
+  const order=source.match(/const EX_QUICK_ORDER=[\s\S]*?\];/)[0];
+  const out=new Function(`
+    ${order}
+    ${["examQuickLineFor","examQuickCompose"].map(fn2).join("\n")}
+    const text=examQuickCompose({ox:"AOx3",pup:"PERRL",pupilR:"3",pupilL:"3",bue:"5/5",ble:"5/5",
+                                 drift:"no drift",rueSens:"SILT",dermSens:"C6",hc:"42 cm",dre:"+ DRE"});
+    return {text:text,lines:text.split("\\n")};
+  `)();
+  assert(out.lines.length===8,'the exam did not come out one finding per line: '+JSON.stringify(out.lines));
+  assert(out.lines[0]==="AOx3",'the orientation line is not first');
+  assert(out.lines[1]==="PERRL · R pupil 3 mm, L pupil 3 mm",'the pupil sizes are not kept with the finding');
+  assert(out.lines.indexOf("BUE 5/5")>=0&&out.lines.indexOf("BLE 5/5")>=0,'motor groups lost their labels');
+  assert(out.lines.indexOf("Sensation: RUE SILT; C6")>=0,'sensation by limb and dermatome did not join up');
+  assert(out.lines.indexOf("Head circumference: 42 cm")>=0,'the head circumference was written twice over');
+  assert(out.text.indexOf(", ")<0||out.text.indexOf("pupil 3 mm, L")>=0,'findings were joined with commas again');
+  report("PASS the quick exam is one picker per field and writes a line for each");
+})();
+
+// ===== The free-text pad on a rounds card =====
+(function(){
+  const assert=(x,m)=>{if(!x)throw new Error(m)};
+  const h=source.match(/function roundFreeNotesHtml\([\s\S]*?\n\}/)[0];
+  assert(h.indexOf("r.freeNotes")>=0,'the pad does not read back what was typed');
+  assert(h.indexOf("roundFreeNotesSave")>=0,'the pad never saves');
+  assert(h.indexOf("examGrow(this)")>=0,'the pad would scroll inside itself instead of growing');
+  // it is on the rounds card, under the sign-out notes
+  assert(/patientHandoffNotesHtml\(r\)\+\n\s*roundFreeNotesHtml\(r\)/.test(source),
+    'the pad is not on the rounds card');
+  // saving: stamped, shared with the linked board card, and not on every keystroke
+  const sv=source.match(/function roundFreeNotesSave\([\s\S]*?\n\}/)[0];
+  assert(sv.indexOf('stampF(rec,"freeNotes")')>=0,'notes typed here would not sync');
+  assert(sv.indexOf('String(r.freeNotes||"")===v')>=0,'an unchanged pad would still mark the card dirty');
+  assert(sv.indexOf("c.roundId===r.id")>=0,'the rounds entry and its board card would keep different notes');
+  assert(sv.indexOf("autosave()")>=0,'the pad writes through on every keystroke');
+  // and it merges between devices like every other typed field
+  const mf=source.match(/const MERGE_FIELDS=\[[\s\S]*?\];/)[0];
+  assert(mf.indexOf('"freeNotes"')>=0,'the pad is not merged between devices');
+  report("PASS each rounds card carries a free-text pad that saves and syncs");
 })();

@@ -10,8 +10,10 @@ function extract(name) {
 }
 const names=['savedContentFingerprint','save','compactBoardForStartup','renderReadOnly','normalizeDeletionStamps','parseSyncDocument','mergeState','mergeWorkRecord','mergeExamHist','examTextKey','removePatientWork','workRemoved','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','chartNextDueMin','applyChartSeenSnooze','toggleAutoTimers','attachBoardTodo','boardVisible','spineMotorParts','examOptionKey','reconcileTaskList','examReplaceFinding','examIntactText','examStructFromText','examGivenFields','examVisibleFields','examDefaultFields','examAllFieldKeys','examFieldKeysForMode','examMotorKeys','examRecord','examTextKey','examHistRecord','roundExamIntact','roundExamSave','renderExamCards','examGrow','examGrowAll','roundExamBuilderHtml','examPickHtml','examFieldWrap','examInputHtml','examSpineMotorHtml','examGradeHtml','spineExamWarningHtml','examCarryoverText','examPupilParts','examPupilHtml','isDressingRemoval','workflowSet','normalizeDressingChecklist','setChartAutoTimers','soExamFirst','autoTimersDisabled','roundAutoTimersOff','setRoundAutoTimers','handoffNotesRecord','handoffNotesKey','handoffNotesSave'];
 const optionConstants=(appSource.match(/const EX_[A-Z_]+_OPTS=[^\n]+/g)||[]).join("\n")+"\n"+(appSource.match(/const EX_GRADES=[^\n]+/)||[""])[0];
+const labelConstant=(appSource.match(/const EX_LABELS=[^\n]+/)||[""])[0];
 const setup=`
 ${optionConstants}
+${labelConstant}
 const assert=(value,message)=>{if(!value)throw new Error(message)};
 const workKey=t=>String(t||'').trim().toLowerCase(),wasDone=(o,t)=>(o.doneKeys||[]).includes(workKey(t));
 let BOARD_AUTO_TIMERS_OFF=false,startupCompactBoard=true;

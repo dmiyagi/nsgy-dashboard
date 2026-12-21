@@ -457,6 +457,25 @@ button.rdone.finaldone{background:#123527}
 .nccufield.tbox{border-left:2px solid var(--teal)}
 .nccunote{width:100%;min-height:68px;background:var(--card);border:1px solid var(--line);border-radius:7px;color:var(--text);font-family:var(--font);font-size:12.5px;padding:7px 9px;resize:vertical}
 .nccunote:focus{outline:none;border-color:var(--acc)}
+/* standing chart checks: the last line of a card, ticked for today, never
+   leaving the list until you take them off */
+.ccline{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:7px;padding-top:6px;border-top:1px dashed var(--line)}
+.ccline .cclabel{font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);flex:0 0 auto}
+.ccline .cclabel b{color:var(--acc)}
+.ccline.alldone .cclabel{color:var(--ok)}
+.ccchip{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:999px;background:var(--card2);overflow:hidden}
+.ccchip.on{opacity:.6}
+.ccchip .ccmark{border:0;background:transparent;color:var(--mut);font-size:11px;font-weight:900;padding:2px 2px 2px 8px;cursor:pointer;font-family:var(--font);line-height:1}
+.ccchip.on .ccmark{color:var(--ok)}
+.ccchip .cctxt{border:0;background:transparent;color:var(--text);font-size:11.5px;font-weight:700;padding:3px 4px;cursor:pointer;font-family:var(--font);text-align:left}
+.ccchip.on .cctxt{text-decoration:line-through;color:var(--mut)}
+.ccchip .ccx{border:0;background:transparent;color:var(--mut);font-size:11px;font-weight:800;padding:3px 7px 3px 2px;cursor:pointer;font-family:var(--font)}
+.ccbtn{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:6px;font-size:11px;font-weight:800;padding:1px 6px;cursor:pointer;font-family:var(--font);flex:0 0 auto}
+.ccbtn:hover{color:var(--acc);border-color:var(--acc)}
+.todoitem.cc .ccmark.big{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:999px;width:22px;height:22px;font-size:12px;font-weight:900;cursor:pointer;font-family:var(--font);flex:0 0 auto}
+.todoitem.cc.ccon{opacity:.55}
+.todoitem.cc.ccon .ccmark.big{color:var(--ok);border-color:var(--ok)}
+.todosec.s-cc>summary{color:var(--mut)}
 .nccutodos{display:flex;flex-direction:column;gap:2px}
 .nccutodo{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;color:var(--text);padding:2px 0}
 .nccutodo.done{color:var(--mut);opacity:.55}
@@ -574,50 +593,82 @@ textarea.examta{overflow-y:hidden;line-height:1.45}
 .eqhead b{font-size:11.5px}
 .eqhead span{font-size:10px;font-weight:700;color:var(--mut)}
 .eqsame{margin-bottom:8px}
-.eqline{margin-bottom:5px}
-button.eqtxt{display:flex;align-items:flex-start;gap:7px;width:100%;text-align:left;font-family:var(--font);
-  font-size:12px;font-weight:700;line-height:1.35;padding:7px 9px;border-radius:8px;cursor:pointer;
-  border:1px solid var(--line);background:var(--card);color:var(--text)}
-button.eqtxt:hover{border-color:var(--acc)}
-.eqline.changed button.eqtxt{border-color:var(--warn);color:var(--mut);text-decoration:line-through}
-.eqmark{flex:0 0 auto;color:var(--ok);font-weight:900}
-.eqline.changed .eqmark{color:var(--warn);text-decoration:none;display:inline-block}
-.eqalts{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 2px 16px}
-.eqalts button{font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:7px;cursor:pointer;
+/* one row per exam field: label, its own list or a blank, and the two
+   small buttons that switch between them or leave the field out */
+.eqfields{display:flex;flex-direction:column;gap:5px}
+.eqfield{display:flex;align-items:center;gap:7px}
+.eqfield label{flex:0 0 108px;font-size:10px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.eqfield select.eqsel,.eqfield input.eqin{flex:1;min-width:0;font-family:var(--font);font-size:12px;font-weight:700;
+  padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.eqfield input.eqin::placeholder{font-weight:600;color:var(--mut)}
+.eqfield.typed input.eqin{border-color:var(--acc)}
+.eqfield .eqmode,.eqfield .eqdrop{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--mut);
+  border-radius:7px;font-size:11px;font-weight:800;padding:4px 7px;cursor:pointer;font-family:var(--font)}
+.eqfield .eqmode.on{color:var(--acc);border-color:var(--acc)}
+.eqfield .eqmode:hover,.eqfield .eqdrop:hover{color:var(--acc);border-color:var(--acc)}
+.eqadd{display:flex;gap:6px;align-items:center;margin-top:8px}
+.eqadd select{flex:1;min-width:0;font-family:var(--font);font-size:11.5px;font-weight:700;padding:5px 7px;
+  border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--mut)}
+.eqadd button{font-size:11px;font-weight:800;padding:5px 11px;border-radius:8px;cursor:pointer;
   border:1px solid var(--line);background:var(--card);color:var(--acc);font-family:var(--font)}
-.eqalts button.on{border-color:var(--ok);color:var(--ok);background:var(--card2)}
+.eqprev{white-space:pre-wrap;font-size:11.5px;line-height:1.45;color:var(--text);margin:9px 0 2px;
+  padding:7px 9px;border-radius:8px;border:1px dashed var(--line);background:var(--card)}
 .eqempty{font-size:11.5px;color:var(--mut);line-height:1.45;margin-bottom:8px}
+/* the free pad: the same shell as the sign-out notes, one box, no labels */
+.freenotes{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--card2)}
+.freenotes h3{font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
+textarea.fnotesta{width:100%;min-height:52px;resize:vertical}
+.fnbtns{margin-top:6px}
 .protline{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--mut);margin:-4px 0 10px}
 .protline.on{color:var(--acc)}
 .protline button{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:7px;border:1px solid var(--line);
   background:var(--card2);color:var(--acc);cursor:pointer;font-family:var(--font)}
 .protline button:hover{border-color:var(--acc)}
-.daymarks{display:flex;gap:0;margin:0 0 12px;flex-wrap:wrap}
-button.daymark{flex:1 1 180px;min-width:0;position:relative;display:flex;flex-direction:column;align-items:flex-start;
-  gap:2px;padding:10px 12px 10px 0;background:transparent;border:0;cursor:pointer;font-family:var(--font);text-align:left}
-/* the line that joins one dot to the next */
-button.daymark:before{content:"";position:absolute;left:0;right:0;top:15px;height:2px;background:var(--line)}
-button.daymark.first:before{left:5px}
-button.daymark.last:before{right:calc(100% - 7px)}
-button.daymark.done:before{background:var(--ok)}
+/* the Day page strip: one line, scrolled sideways if it has to be */
+.daymarks{display:flex;gap:0;margin:0 0 12px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.daymarks::-webkit-scrollbar{display:none}
+button.daymark{flex:0 1 auto;min-width:0;position:relative;display:flex;align-items:center;gap:6px;
+  padding:9px 13px;background:transparent;border:0;cursor:pointer;font-family:var(--font);
+  text-align:left;white-space:nowrap}
+/* on one line the marks sit side by side, divided rather than joined — a
+   connector would run straight through the words */
+button.daymark:before{content:"";position:absolute;left:0;top:30%;bottom:30%;width:1px;background:var(--line)}
+button.daymark.first:before{display:none}
 .dmdot{width:11px;height:11px;border-radius:50%;border:2px solid var(--line);background:var(--bg);
-  position:relative;z-index:1;margin-bottom:5px;box-sizing:border-box}
+  position:relative;z-index:1;flex:0 0 auto;box-sizing:border-box}
 .daymark.done .dmdot{border-color:var(--ok);background:var(--ok)}
 .daymark.now .dmdot{border-color:var(--e2);background:var(--bg);box-shadow:0 0 0 3px rgba(255,159,60,.18);animation:pulse 1.6s infinite}
 .daymark.missed .dmdot{border-color:var(--e3);background:var(--e3)}
-.dmtime{font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--mut)}
+.dmtime{font-size:10px;font-weight:900;letter-spacing:.05em;color:var(--mut)}
 .daymark.done .dmtime{color:var(--ok)} .daymark.now .dmtime{color:var(--e2)} .daymark.missed .dmtime{color:var(--e3)}
-.dmlabel{font-size:12px;font-weight:700;color:var(--text);line-height:1.3;padding-right:8px}
+.dmlabel{font-size:11.5px;font-weight:700;color:var(--text)}
 .daymark.done .dmlabel{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--e0)}
 .daymark.soon .dmlabel{color:var(--mut)}
 /* an optional milestone whose hour has gone: quiet, never a red miss */
 .daymark.past{opacity:.55}
 .daymark.past .dmdot{background:var(--card2);border-color:var(--line)}
 .daymark.past .dmlabel,.daymark.past .dmtime{color:var(--mut)}
-.dmsub{font-size:10px;font-weight:700;color:var(--mut);line-height:1.3;margin-top:2px;padding-right:8px}
-.daymark.now .dmsub{color:var(--warn)}
-.dmhint{font-size:10.5px;font-weight:700;color:var(--mut)}
-.daymark.missed .dmhint{color:var(--e3)}
+.dmhint{font-size:10px;font-weight:900;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:0 5px}
+.daymark.missed .dmhint{color:var(--e3);border-color:var(--e3)}
+/* the same day across the top of every view: dots and hours, nothing else */
+.daystrip{display:flex;align-items:center;gap:2px;padding:4px 12px;overflow-x:auto;scrollbar-width:none;
+  border-bottom:1px solid var(--line);background:var(--card)}
+.daystrip::-webkit-scrollbar{display:none}
+.daystrip:empty{display:none}
+button.dsmark{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;cursor:pointer;
+  font-family:var(--font);font-size:10px;font-weight:900;letter-spacing:.04em;color:var(--mut);
+  padding:3px 7px;border-radius:999px;white-space:nowrap}
+button.dsmark:hover{background:var(--card2)}
+.dsdot{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--line);background:transparent;box-sizing:border-box}
+.dsmark.done .dsdot{border-color:var(--ok);background:var(--ok)}
+.dsmark.done{color:var(--ok);text-decoration:line-through;text-decoration-color:var(--e0)}
+.dsmark.now .dsdot{border-color:var(--e2);box-shadow:0 0 0 2px rgba(255,159,60,.18)}
+.dsmark.now{color:var(--e2)}
+.dsmark.missed .dsdot{border-color:var(--e3);background:var(--e3)}
+.dsmark.missed{color:var(--e3)}
+.dsmark.past{opacity:.5}
+.dsprot{font-size:10px;font-weight:900;color:var(--acc);margin-left:6px;white-space:nowrap}
+.dsnow{margin-left:auto;font-size:10px;font-weight:900;color:var(--mut);padding-left:8px}
 button.slotedit{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card2);
   color:var(--mut);font-family:var(--font);font-size:11px;font-weight:800;letter-spacing:.03em;
   padding:5px 11px;border-radius:8px;cursor:pointer;margin:2px 0 4px}
@@ -1141,13 +1192,15 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.318 · 2026-12-20</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.321 · 2026-12-20</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
   <button id="saveNow" class="savebtn" onclick="manualSaveNow()" title="Flush pending edits and sync now if connected">Save</button>
   <button id="syncdot" class="none" onclick="openSync()" aria-label="Sync status"></button>
 </header>
+
+<div class="daystrip" id="daystrip" title="The day at a glance — tap an hour when it is done"></div>
 
 <nav>
   <button data-view="todos" class="active"><span class="ico">✓</span>To-dos</button>
@@ -4128,7 +4181,7 @@ function compactBoardForStartup(){
   (S.rounds||[]).forEach(r=>{r.collapsed=true});
   startupCompactBoard=false;
 }
-function renderAll(){render();renderRounds();renderNccu();renderTodos();renderHowTos();renderPhones();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);filterRefs();examGrowAll()}
+function renderAll(){renderDayMarks();render();renderRounds();renderNccu();renderTodos();renderHowTos();renderPhones();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);filterRefs();examGrowAll()}
 // "how to epic WICU" is three filler-ish words and two that matter; matching the
 // whole string as one substring found nothing, so match word by word instead
 const REF_FILLER=["how","to","do","i","a","an","the","for","from","in","on","of","at","my","me","is","it","and","with","get","got"];
@@ -4761,10 +4814,12 @@ function taskTimerRow(c,i){
 }
 function stepsHtml(c){
   const st=c.steps||[];if(!st.length)return "";
-  return '<div class="steps">'+st.map((s,i)=>{
+  const todo=ccOpenIdx(st);
+  return (todo.length?('<div class="steps">'+todo.map(i=>{
+    const s=st[i];
     if(effectivelyDone(c,s))return '<div class="step done" onclick="undoStep(\''+c.id+'\','+i+')">✓ '+esc(s.t)+'</div>';
-    return '<div class="step active"><button onclick="doneStep(\''+c.id+'\','+i+')">✓ done</button> <span class="stxt">'+esc(s.t)+'</span>'+stepTimerBtn(c,i,s)+'</div>'+stepTimerRow(c,i);
-  }).join("")+'</div>';
+    return '<div class="step active"><button onclick="doneStep(\''+c.id+'\','+i+')">✓ done</button> <span class="stxt">'+esc(s.t)+'</span>'+stepTimerBtn(c,i,s)+ccMakeBtn(c,i)+'</div>'+stepTimerRow(c,i);
+  }).join("")+'</div>'):"")+ccLineHtml(c,st);
 }
 function togStepTimer(id,i){const k=id+":"+i;openStepTimer=(openStepTimer===k)?null:k;render()}
 function togTaskTimer(id,i){const k=id+":"+i;openTaskTimer=(openTaskTimer===k)?null:k;render();renderRounds()}
@@ -5899,22 +5954,22 @@ function protectEnd(){
 // say the same thing faster: where the morning should be by now, and whether
 // it is. Ticks live in day.checks, so they reset daily and sync like the rest.
 const DAY_MARKS=[
-  {id:"am",at:8*60,t:"8 AM",l:"Plans sent out · NCCU seen in person",
+  {id:"am",at:8*60,t:"8 AM",s:"Plans out · NCCU",l:"Plans sent out · NCCU seen in person",
    auto:()=>{const n=nccuSeenCounts();const c=paceCounts();return !!n.total&&!n.unseen&&!c.planless},
    hint:()=>{const n=nccuSeenCounts(),c=paceCounts();
      return [n.unseen?n.unseen+" in NCCU to see":"",c.planless?c.planless+" without a plan":""].filter(Boolean).join(" · ")}},
-  {id:"rest",at:9*60+30,t:"9:30 AM",l:"Everyone else seen",
+  {id:"rest",at:9*60+30,t:"9:30 AM",s:"Everyone seen",l:"Everyone else seen",
    auto:()=>{const c=paceCounts();return !!c.total&&!c.unseen},
    hint:()=>{const c=paceCounts();return c.unseen?c.unseen+" still to see":""}},
   // optional: only if the morning left room for it, so it never reads as a
   // miss — it goes quiet once the hour has passed instead of turning red
-  {id:"chart10",at:10*60,t:"10 AM",l:"Chart check — if no consult has come in",opt:true,
+  {id:"chart10",at:10*60,t:"10 AM",s:"Chart check (if free)",l:"Chart check — if no consult has come in",opt:true,
    hint:()=>{const n=(S.consults||[]).filter(c=>c&&c.type==="CONSULT"&&!c.closed&&!isHiddenSnoozed(c)).length;
      return n?n+" consult"+(n===1?"":"s")+" open — probably not":"clear so far"}},
-  {id:"charts",at:12*60,to:13*60,t:"12–1 PM",l:"Chart check — protected hour",
+  {id:"charts",at:12*60,to:13*60,t:"12–1 PM",s:"Protected hour",l:"Chart check — protected hour",
    sub:"In the chair until it is done. Critical care or Hasbro ER only.",
    hint:()=>{const n=todoRows().length;return n?n+" to-do"+(n===1?"":"s"):""}},
-  {id:"pm",at:16*60,t:"4 PM",l:"Updates round · NCCU in person",
+  {id:"pm",at:16*60,t:"4 PM",s:"Updates · NCCU",l:"Updates round · NCCU in person",
    hint:()=>{const n=todoRows().filter(x=>x&&x.over).length;return n?n+" overdue":""}}
 ];
 // the NCCU half of the morning, counted the same way the pace counts are
@@ -5947,20 +6002,40 @@ function togDayMark(id){
   S.day.at=S.day.at||{};S.day.at[k]=Date.now();
   renderDayMarks();save();
 }
+function dayMarkTitle(m){
+  const hint=m.hint?m.hint():"";
+  return [m.t+" — "+m.l,m.sub||"",hint||"",dayMarkDone(m)?"Done — tap to untick":"Tap when this is done"]
+    .filter(Boolean).join(" · ");
+}
+// One line, read left to right: where the day should be by now. The long
+// wording lives in the tooltip; the strip itself says only the hour, the
+// three or four words that name it, and the count that is still outstanding.
 function dayMarksHtml(){
   ensureDay();
   return '<div class="daymarks">'+DAY_MARKS.map((m,i)=>{
     const st=dayMarkState(m),hint=(st==="done"?"":(m.hint?m.hint():""))||"";
+    const n=(hint.match(/^(\d+)/)||[])[1];
     return '<button type="button" class="daymark '+st+(i?"":" first")+(i===DAY_MARKS.length-1?" last":"")+'" '+
-      'title="'+esc(dayMarkDone(m)?"Done — tap to untick":"Tap when this is done")+'" '+
-      'onclick="togDayMark(\''+m.id+'\')">'+
+      'title="'+esc(dayMarkTitle(m))+'" onclick="togDayMark(\''+m.id+'\')">'+
       '<span class="dmdot"></span>'+
       '<span class="dmtime">'+esc(m.t)+'</span>'+
-      '<span class="dmlabel">'+esc(m.l)+'</span>'+
-      (m.sub?'<span class="dmsub">'+esc(m.sub)+'</span>':"")+
-      (hint?'<span class="dmhint">'+esc(hint)+'</span>':"")+
+      '<span class="dmlabel">'+esc(m.s||m.l)+'</span>'+
+      (n?'<span class="dmhint">'+esc(n)+'</span>':"")+
     '</button>';
   }).join("")+'</div>'+protectLineHtml();
+}
+// The same day, smaller still, for the top of every view: the dot, the hour,
+// and nothing else. It is there to be glanced at, not read.
+function dayStripHtml(){
+  ensureDay();
+  const n=nowMin();
+  return DAY_MARKS.map(m=>{
+    const st=dayMarkState(m);
+    return '<button type="button" class="dsmark '+st+'" title="'+esc(dayMarkTitle(m))+'" '+
+      'onclick="togDayMark(\''+m.id+'\')"><span class="dsdot"></span>'+esc(m.t)+'</button>';
+  }).join("")+
+  (protectLeftMs()?'<span class="dsprot">Protected · '+esc(fmtLeft(protectLeftMs()))+'</span>':"")+
+  '<span class="dsnow">'+esc(String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0"))+'</span>';
 }
 // the sit-down block the old banner used to offer, kept where it belongs:
 // beside the 12-1 PM mark, and only when it is actually that time
@@ -5976,6 +6051,8 @@ function protectLineHtml(){
 function renderDayMarks(){
   const el=document.getElementById("daymarks");
   if(el)el.innerHTML=dayMarksHtml();
+  const top=document.getElementById("daystrip");
+  if(top)top.innerHTML=dayStripHtml();
 }
 function renderPace(){renderDayMarks()}
 function renderBlocks(){
@@ -6753,6 +6830,48 @@ function roundBaselineDiffHtml(r){
   return '<div class="mbdiff"><span class="mbdifflab">New in the baseline</span>'+html+
     (bits.length?'<span class="mbstale">'+esc(bits.join(" · "))+' older than this</span>':"")+'</div>';
 }
+// A plain pad on the card. Not a sign-out box, not a to-do, not the exam:
+// whatever you want to keep about this patient, in your own words. It saves
+// as you type, grows to fit, and syncs like every other typed field.
+function roundFreeNotesHtml(r){
+  const v=String(r.freeNotes||"");
+  return '<div class="freenotes"><h3>Notes</h3>'+
+    '<textarea class="evta examta fnotesta" id="fnotes_'+r.id+'" '+
+      'placeholder="Free text — anything you want to keep. Saves as you type." '+
+      'oninput="examGrow(this);roundFreeNotesSave(\''+r.id+'\',this)" '+
+      'onblur="roundFreeNotesSave(\''+r.id+'\',this,true)">'+esc(v)+'</textarea>'+
+    (v.trim()?'<div class="qbtns fnbtns">'+
+      '<button type="button" onclick="event.stopPropagation();copyFreeNotes(\''+r.id+'\')">\u29c9 Copy</button>'+
+      '<button type="button" class="xbtn" onclick="event.stopPropagation();clearFreeNotes(\''+r.id+'\')">\u2715 Clear</button>'+
+     '</div>':"")+'</div>';
+}
+function roundFreeNotesSave(id,el,flush){
+  const r=findAny(id);if(!r)return;
+  const v=el.value;
+  if(String(r.freeNotes||"")===v){if(flush)flushAutosave();return}
+  const now=Date.now();
+  const setOn=rec=>{if(rec){rec.freeNotes=v;stampF(rec,"freeNotes");rec.updatedAt=now}};
+  setOn(r);
+  // a rounds entry and the board cards tied to it keep one pad between them
+  if((S.rounds||[]).some(x=>x.id===r.id))(S.consults||[]).forEach(c=>{if(c.roundId===r.id&&!c.closed)setOn(c)});
+  else if(r.roundId){const rr=(S.rounds||[]).find(x=>x.id===r.roundId);setOn(rr)}
+  if(flush)flushAutosave();else autosave();
+}
+function copyFreeNotes(id){
+  const r=findAny(id);if(!r)return;
+  const t=String(r.freeNotes||"").trim();if(!t){showToast("Nothing in the notes yet");return}
+  toClip(t);showToast("Notes copied");
+}
+function clearFreeNotes(id){
+  const r=findAny(id);if(!r)return;
+  const was=String(r.freeNotes||"");
+  if(!was.trim())return;
+  roundFreeNotesSave(id,{value:""},true);
+  renderRounds();renderNccu();render();
+  showToast("Notes cleared",()=>{
+    roundFreeNotesSave(id,{value:was},true);renderRounds();renderNccu();render();
+  },"Undo");
+}
 function patientHandoffNotesHtml(r){
   return '<div class="handoffnotes" aria-label="Patient sign-out notes"><h3>Sign-out notes</h3>'+
     [["daytime","Afternoon rounds / new daytime information"],["morning","Morning baseline / sign-out notes"],["previous","Previous-day notes"]].map(([kind,label])=>{
@@ -6818,12 +6937,83 @@ function rStepTimerRow(r,i){
   if(openRStepTimer!==r.id+":"+i)return "";
   return '<div class="steptimer">'+[["+15m",15],["+30m",30],["+1h",60],["+2h",120],["+4h",240]].map(([l,m])=>'<button onclick="setRStepDL(\''+r.id+'\','+i+','+m+')">'+l+'</button>').join("")+'<button onclick="setRStepDL(\''+r.id+'\','+i+',0)">✕ clear</button></div>';
 }
+// ================= STANDING CHART CHECKS =================
+// A to-do is something you finish; a chart check is something you look at
+// again every day. It carries a tick for today, it sits on its own last line
+// of the card, and it never leaves the list until you take it off.
+function isChartCheck(t){return !!(t&&t.cc)}
+function ccCheckedToday(t){return !!(t&&t.ccDay&&t.ccDay===todayStr())}
+function ccOpenIdx(list){return (list||[]).map((t,i)=>i).filter(i=>!isChartCheck(list[i]))}
+function ccIdxOf(list){return (list||[]).map((t,i)=>i).filter(i=>isChartCheck(list[i]))}
+// a rounds entry and the board cards tied to it hold the same item twice —
+// every write here goes to all of them so the tick cannot disagree
+function ccRelated(r){
+  const round=(S.rounds||[]).find(x=>x.id===r.id||x.id===r.roundId);
+  const list=[r].concat(round?[round]:[]).concat((S.consults||[]).filter(c=>round&&c.roundId===round.id&&!c.closed));
+  return Array.from(new Set(list));
+}
+function ccEachCopy(r,text,fn){
+  const key=workKey(text);if(!key)return;
+  const now=Date.now();
+  ccRelated(r).forEach(o=>{
+    [].concat(o.steps||[],o.tasks||[]).forEach(x=>{if(workKey(x.t)===key)fn(x,o)});
+    o.updatedAt=now;
+  });
+}
+function ccRedraw(){renderNccu();renderRounds();render();renderTodos();flushAutosave()}
+function ccSetFlag(id,i,on){
+  const r=findAny(id);if(!r)return;
+  const t=nccuTodoArr(r)[i];if(!t)return;
+  const now=Date.now();
+  ccEachCopy(r,t.t,(x,o)=>{
+    x.cc=!!on;x.ccFlagAt=now;
+    // a chart check is never "done" — clear any tick it carried as a to-do
+    if(on){x.done=false;x.dueISO=null;rememberDone(o,x.t,false)}
+    else {x.ccDay="";x.ccAt=now}
+  });
+  ccRedraw();
+  showToast(on?"Chart check — stays on the list until you remove it":"Back to a to-do");
+}
+function ccToggleToday(id,i){
+  const r=findAny(id);if(!r)return;
+  const t=nccuTodoArr(r)[i];if(!t)return;
+  const on=!ccCheckedToday(t),now=Date.now();
+  ccEachCopy(r,t.t,x=>{x.ccDay=on?todayStr():"";x.ccAt=now});
+  ccRedraw();
+}
+function ccChipHtml(o,i,t){
+  const on=ccCheckedToday(t);
+  return '<span class="ccchip'+(on?" on":"")+'">'+
+    '<button type="button" class="ccmark" title="'+(on?"Checked today — tap to clear":"Not checked today — tap when you have looked")+'" '+
+      'onclick="event.stopPropagation();ccToggleToday(\''+o.id+'\','+i+')">'+(on?"✓":"○")+'</button>'+
+    '<button type="button" class="cctxt" title="Make this an ordinary to-do again" '+
+      'onclick="event.stopPropagation();ccSetFlag(\''+o.id+'\','+i+',false)">'+negHtml(t.t)+'</button>'+
+    '<button type="button" class="ccx" title="Stop checking this for good" '+
+      'onclick="event.stopPropagation();nccuTodoRemove(\''+o.id+'\','+i+')">×</button></span>';
+}
+// the last line of the card: every standing check, ticked or not
+function ccLineHtml(o,list){
+  const idx=ccIdxOf(list);
+  if(!idx.length)return "";
+  const left=idx.filter(i=>!ccCheckedToday(list[i])).length;
+  return '<div class="ccline'+(left?"":" alldone")+'">'+
+    '<span class="cclabel" title="Standing chart checks — they stay until you remove them">↻ Chart check'+
+      (left?' <b>'+left+'</b>':' ✓')+'</span>'+
+    idx.map(i=>ccChipHtml(o,i,list[i])).join("")+'</div>';
+}
+function ccMakeBtn(o,i){
+  return '<button type="button" class="ccbtn" title="Make this a standing chart check — it stays on the list" '+
+    'onclick="event.stopPropagation();ccSetFlag(\''+o.id+'\','+i+',true)">↻</button>';
+}
 function rStepsHtml(r){
   const st=r.steps||[];if(!st.length)return "";
-  return '<div class="rsteps">'+st.map((s,i)=>{
+  const todo=ccOpenIdx(st);
+  const rows=todo.length?('<div class="rsteps">'+todo.map(i=>{
+    const s=st[i];
     if(effectivelyDone(r,s))return '<div class="step done" onclick="rStepUndo(\''+r.id+'\','+i+')">✓ <span class="stxt">'+esc(s.t)+'</span><button class="xbtn" onclick="event.stopPropagation();rStepRemove(\''+r.id+'\','+i+')">×</button></div>';
-    return '<div class="step active"><button onclick="rStepDone(\''+r.id+'\','+i+')">✓ done</button> <span class="stxt">'+esc(s.t)+'</span>'+rStepTimerBtn(r,i,s)+'<button class="xbtn" onclick="event.stopPropagation();rStepRemove(\''+r.id+'\','+i+')">×</button></div>'+rStepTimerRow(r,i);
-  }).join("")+'</div>';
+    return '<div class="step active"><button onclick="rStepDone(\''+r.id+'\','+i+')">✓ done</button> <span class="stxt">'+esc(s.t)+'</span>'+rStepTimerBtn(r,i,s)+ccMakeBtn(r,i)+'<button class="xbtn" onclick="event.stopPropagation();rStepRemove(\''+r.id+'\','+i+')">×</button></div>'+rStepTimerRow(r,i);
+  }).join("")+'</div>'):"";
+  return rows+ccLineHtml(r,st);
 }
 // Keep stable storage keys so existing checkmarks survive the new labels.
 // Normal view has three checks; 24-hour view uses one daytime chart check plus evening/night checks.
@@ -6987,6 +7177,19 @@ const EX_SUTURE_OPTS=["","approximated","splayed","overriding"];
 const EX_MOVES_OPTS=["","Moves all extremities spontaneously and symmetrically","Moves all extremities spontaneously","Moves all extremities symmetrically","Asymmetric spontaneous movement","Trace movement","No movement"];
 const EX_REFLEX_OPTS=["","- hoffmans","- clonus","- hoffmans, - clonus","+ hoffmans","+ clonus","+ hoffmans, + clonus","no hoffmans or clonus"];
 const EX_MOTOR_OPTS=["","5/5","4+/5","4/5","4-/5","3/5","2/5","1/5","0/5","antigravity","FC antigravity","spont antigravity","follows commands","FC squeeze hands","FC wiggle toes","wiggles toes","moves spontaneously","trace movement","no movement","TF","extensor","withdraw","localize","baseline","pain-limited","NT","UTA"];
+const EX_OX_OPTS=["","A+Ox3","Ox0","Ox1","Ox2","Ox3","Ox4","AOx3","intubated","UTA"];
+const EX_EYE_OPTS=["","open spontaneously","open to voice","open to stimulation","closed","eyes open","eyes closed","eyes open to voice","eyes open to stim","opens to pain","UTA eyes"];
+const EX_CMD_OPTS=["","follows commands","FC squeeze hands","FC wiggle toes","FC squeeze hands + wiggle toes","not following commands","sedated / UTA commands"];
+const EX_MOD_OPTS=["","intubated","sedated","intubated + sedated","aphasic","confused","pain-limited","hard of hearing","baseline deficit"];
+const EX_COUGH_OPTS=["","Present cough reflex","Absent cough reflex","+ cough","- cough","cough present","cough absent","UTA cough"];
+const EX_CORNEAL_OPTS=["","Present corneal reflex bilaterally","Absent corneal reflex bilaterally","Present left corneal reflex only","Present right corneal reflex only","bilateral corneals","R corneal","L corneal","no corneals","corneals UTA"];
+const EX_EOMI_OPTS=["","EOMI","limited eye movements","UTA"];
+const EX_DRIFT_OPTS=["","no drift","RUE + drift","LUE + drift","BUE + drift","UTA drift"];
+const EX_SENS_OPTS=["","SILT","decreased sensation","sensory level","baseline numbness","UTA sensation"];
+const EX_SPINESENS_OPTS=["","+ sensation","- sensation","SILT","decreased","numbness","paresthesias","baseline","UTA"];
+const EX_DRE_OPTS=["","+ DRE","- DRE","DRE intact","DRE decreased","DRE absent","DRE deferred","DRE not indicated"];
+const EX_PUP_OPTS=["","PERRL","PERRV","brisk bilaterally","reactive bilaterally","sluggish bilaterally","NR","R > L","L > R","R > L baseline","L > R baseline","anisocoria baseline","UTA"];
+const EX_LABELS={ox:"Orient",mental:"Mental status",eye:"Eyes",cmd:"Commands",mod:"Modifier",pup:"Pupils",eomi:"Eye movements",gaze:"Gaze/track",cough:"Cough",corneal:"Corneals",face:"Face",skin:"Skin",lines:"Lines / drains",bue:"BUE",ble:"BLE",bueSp:"BUE spine",bleSp:"BLE spine",rueSp:"RUE motor",lueSp:"LUE motor",rleSp:"RLE motor",lleSp:"LLE motor",rue:"RUE single",lue:"LUE single",rle:"RLE single",lle:"LLE single",delt:"Delt",bi:"Bi",tri:"Tri",we:"WE",ff:"FF",fa:"FA",spl:"Lower motor",ucmt:"Upper comment",lcmt:"Lower comment",reflex:"Reflexes",dre:"DRE",rueSens:"RUE sensation",lueSens:"LUE sensation",rleSens:"RLE sensation",lleSens:"LLE sensation",dermSens:"Dermatome / level",drift:"Drift",sens:"Sensation",fontanelle:"Fontanelle",sutures:"Sutures",hc:"Head circumference",moves:"Spontaneous movement",comment:"Comment",extra:"Extra"};
 function examFieldWrap(id,k,label,inner,wide,removable){
   return '<div class="examfield '+(wide?'wide ':'')+(removable?'xable':'')+'"><label>'+label+inner+'</label>'+(removable?'<button type="button" class="xf" title="Hide this field" onclick="roundExamDropField(\''+id+'\',\''+k+'\')">×</button>':"")+'</div>';
 }
@@ -7128,7 +7331,7 @@ function examPupilParts(values){
 }
 function examPupilHtml(id,values){
   const parts=examPupilParts(values);
-  const options=["","PERRL","PERRV","brisk bilaterally","reactive bilaterally","sluggish bilaterally","NR","R > L","L > R","R > L baseline","L > R baseline","anisocoria baseline","UTA"];
+  const options=EX_PUP_OPTS.slice();
   if(parts.finding&&!options.includes(parts.finding))options.push(parts.finding);
   const select='<select id="ex_pup_'+id+'" onchange="roundExamBuildApply(\''+id+'\',false)">'+options.map(o=>'<option value="'+esc(o)+'"'+(o===parts.finding?' selected':'')+'>'+esc(o)+'</option>').join("")+'</select>';
   const size=(side,value)=>'<label>'+side+' size (mm, optional)<input type="number" min="0" max="12" step="0.5" id="ex_pup'+side+'_'+id+'" value="'+esc(value)+'" placeholder="—" oninput="roundExamBuildApply(\''+id+'\',false)"></label>';
@@ -7322,18 +7525,9 @@ function roundExamBuilderHtml(r,cur){
   v.mode=r.examMode||v.mode||"basic";
   const scores=EX_MOTOR_OPTS.slice();
   const neuroScores=scores.slice();
-  const ox=["","A+Ox3","Ox0","Ox1","Ox2","Ox3","Ox4","AOx3","intubated","UTA"];
-  const eyes=["","open spontaneously","open to voice","open to stimulation","closed","eyes open","eyes closed","eyes open to voice","eyes open to stim","opens to pain","UTA eyes"];
-  const cmds=["","follows commands","FC squeeze hands","FC wiggle toes","FC squeeze hands + wiggle toes","not following commands","sedated / UTA commands"];
-  const mods=["","intubated","sedated","intubated + sedated","aphasic","confused","pain-limited","hard of hearing","baseline deficit"];
-
-  const cough=["","Present cough reflex","Absent cough reflex","+ cough","- cough","cough present","cough absent","UTA cough"];
-  const corneal=["","Present corneal reflex bilaterally","Absent corneal reflex bilaterally","Present left corneal reflex only","Present right corneal reflex only","bilateral corneals","R corneal","L corneal","no corneals","corneals UTA"];
+  const ox=EX_OX_OPTS,eyes=EX_EYE_OPTS,cmds=EX_CMD_OPTS,mods=EX_MOD_OPTS,cough=EX_COUGH_OPTS,corneal=EX_CORNEAL_OPTS;
   const mode=[["basic","Cranial"],["four","Cranial (R/L)"],["spine","Spine"],["intubated","Intubated"],["pediatric","Pediatric"]];
-  const drift=["","no drift","RUE + drift","LUE + drift","BUE + drift","UTA drift"];
-  const sens=["","SILT","decreased sensation","sensory level","baseline numbness","UTA sensation"];
-  const spineSens=["","+ sensation","- sensation","SILT","decreased","numbness","paresthesias","baseline","UTA"];
-  const dre=["","+ DRE","- DRE","DRE intact","DRE decreased","DRE absent","DRE deferred","DRE not indicated"];
+  const drift=EX_DRIFT_OPTS,sens=EX_SENS_OPTS,spineSens=EX_SPINESENS_OPTS,dre=EX_DRE_OPTS;
   const upperLabs=["Delt","Bi","Tri","WE","FF","FA"], lowerLabs=["IP","Quad","AT","EHL","Gastroc"];
   const defs={
     ox:()=>examPickHtml(id,"ox","Orient",ox,v.ox,false,true),
@@ -7342,7 +7536,7 @@ function roundExamBuilderHtml(r,cur){
     cmd:()=>examPickHtml(id,"cmd","Commands",cmds,v.cmd,false,true),
     mod:()=>examPickHtml(id,"mod","Modifier",mods,v.mod,false,true),
     pup:()=>examPupilHtml(id,v),
-    eomi:()=>examPickHtml(id,"eomi","Eye movements",["","EOMI","limited eye movements","UTA"],v.eomi,false,true),
+    eomi:()=>examPickHtml(id,"eomi","Eye movements",EX_EOMI_OPTS,v.eomi,false,true),
     gaze:()=>examPickHtml(id,"gaze","Gaze/track",EX_GAZE_OPTS,v.gaze,true,true),
     cough:()=>examPickHtml(id,"cough","Cough",cough,v.cough,false,true),
     corneal:()=>examPickHtml(id,"corneal","Corneals",corneal,v.corneal,false,true),
@@ -7386,7 +7580,7 @@ function roundExamBuilderHtml(r,cur){
     comment:()=>examInputHtml(id,"comment","Comment",v.comment,"follows, pain-limited, baseline ___",true,true),
     extra:()=>examInputHtml(id,"extra","Extra","", "other exam details", true,true)
   };
-  const labels={ox:"Orient",mental:"Mental status",eye:"Eyes",cmd:"Commands",mod:"Modifier",pup:"Pupils",eomi:"Eye movements",gaze:"Gaze/track",cough:"Cough",corneal:"Corneals",face:"Face",skin:"Skin",lines:"Lines / drains",bue:"BUE",ble:"BLE",bueSp:"BUE spine",bleSp:"BLE spine",rueSp:"RUE motor",lueSp:"LUE motor",rleSp:"RLE motor",lleSp:"LLE motor",rue:"RUE single",lue:"LUE single",rle:"RLE single",lle:"LLE single",delt:"Delt",bi:"Bi",tri:"Tri",we:"WE",ff:"FF",fa:"FA",spl:"Lower motor",ucmt:"Upper comment",lcmt:"Lower comment",reflex:"Reflexes",dre:"DRE",rueSens:"RUE sensation",lueSens:"LUE sensation",rleSens:"RLE sensation",lleSens:"LLE sensation",dermSens:"Dermatome / level",drift:"Drift",sens:"Sensation",fontanelle:"Fontanelle",sutures:"Sutures",hc:"Head circumference",moves:"Spontaneous movement",comment:"Comment",extra:"Extra"};
+  const labels=EX_LABELS;
   const all=Object.keys(defs).filter(k=>examFieldKeysForMode(v.mode).includes(k));
   const fields=examVisibleFields(r,v.mode,defs,v);
   const addOpts=all.filter(k=>!fields.includes(k)).map(k=>'<option value="'+k+'">'+esc(labels[k]||k)+'</option>').join("");
@@ -7557,70 +7751,171 @@ function roundExamPaste(id,el){
   setTimeout(()=>{roundExamInput(id,el);roundExamParseIntoFields(id)},60);
 }
 // ===== Quick exam =====
-// Tapping the exam opens this and nothing else: the last exam, one line per
-// finding, every line already kept. You tap only what has changed, pick the
-// opposite from a short list, and save. No fields, no builder, no scrolling.
+// Tapping the exam opens this and nothing else: one row per field the last
+// exam actually had, each already showing what it said last time. Pick the
+// new value from that field's list, or tap the pencil and type it. Nothing
+// else is on screen — no builder, no modes, no fields you did not use.
 let examQuickOpen={};            // id -> true while the picker is showing
-let examQuickOff={};             // id -> {lineIndex:replacementText|""}
-function examQuickLines(r){
-  const base=String(roundPrevExamText(r)||"").trim();
-  if(!base)return [];
-  // findings are separated by commas as often as by lines — split on both, or
-  // a comma-joined exam comes back as one undividable blob
-  return base.split(/\n|·|;|,/).map(x=>x.trim()).filter(Boolean);
+let examQuickVals={};            // id -> {fieldKey:value} being edited
+let examQuickFields={};          // id -> which field rows are showing
+let examQuickTyped={};           // id -> {fieldKey:true} for rows typed by hand
+const EX_FIELD_PICKS={ox:EX_OX_OPTS,mental:EX_MENTAL_OPTS,eye:EX_EYE_OPTS,pup:EX_PUP_OPTS,eomi:EX_EOMI_OPTS,
+  gaze:EX_GAZE_OPTS,corneal:EX_CORNEAL_OPTS,cough:EX_COUGH_OPTS,face:EX_FACE_OPTS,skin:EX_SKIN_OPTS,
+  moves:EX_MOVES_OPTS,cmd:EX_CMD_OPTS,mod:EX_MOD_OPTS,reflex:EX_REFLEX_OPTS,dre:EX_DRE_OPTS,
+  drift:EX_DRIFT_OPTS,sens:EX_SENS_OPTS,fontanelle:EX_FONTANELLE_OPTS,sutures:EX_SUTURE_OPTS,
+  rueSens:EX_SPINESENS_OPTS,lueSens:EX_SPINESENS_OPTS,rleSens:EX_SPINESENS_OPTS,lleSens:EX_SPINESENS_OPTS,
+  bue:EX_MOTOR_OPTS,ble:EX_MOTOR_OPTS,rue:EX_MOTOR_OPTS,lue:EX_MOTOR_OPTS,rle:EX_MOTOR_OPTS,lle:EX_MOTOR_OPTS};
+// a field with no list is a blank to fill in
+const EX_QUICK_PH={hc:"cm",dermSens:"C6 · T10 sensory level · saddle anesthesia",spl:"IP/quad/AT/EHL/gastroc 5/5",
+  ucmt:"RUE pain limited, hand baseline",lcmt:"RLE radic pain, foot drop baseline",
+  lines:"EVD R · a-line L radial · CVL RIJ · Foley · JP",comment:"follows, pain-limited, baseline ___",
+  extra:"other exam details",bueSp:"5/5/5/5/5/5",bleSp:"5/5/5/5/5",rueSp:"5/5/5/5/5/5",lueSp:"5/5/5/5/5/5",
+  rleSp:"5/5/5/5/5",lleSp:"5/5/5/5/5"};
+function examQuickOptsFor(k){
+  const list=EX_FIELD_PICKS[k];
+  return Array.isArray(list)?list:null;
 }
-// the plausible opposites for one finding, drawn from the shorthand we expand
-const EX_FLIPS=[
-  [/\bAO\s*x\s*[0-4]|oriented/i,["AOx4","AOx3","AOx2","confused","not oriented"]],
-  [/\bPERRL|pupil/i,["PERRL","R pupil sluggish","L pupil sluggish","pupils fixed"]],
-  [/\bEOMI|extraocular/i,["EOMI","gaze preference","new CN palsy"]],
-  [/\bMAE|moves all|antigravity|\bstrength|\b[0-5]\/5/i,["MAE x4","new weakness","not antigravity","no movement"]],
-  [/\bSILT|sensation/i,["SILT","new numbness","decreased sensation"]],
-  [/drift/i,["no drift","+ R drift","+ L drift"]],
-  [/clonus/i,["no clonus","clonus present"]],
-  [/sedated/i,["sedated","off sedation","not sedated"]],
-  [/intubated|extubated/i,["intubated","extubated","trached"]],
-  [/baseline/i,["at baseline","not at baseline","improved from baseline"]],
-  [/follow|command/i,["follows commands","does not follow commands","follows on the right only"]],
-  [/eye|open/i,["eyes open spontaneously","eyes open to voice","eyes open to pain","no eye opening"]]
-];
-function examQuickAlts(line){
-  const hit=EX_FLIPS.find(([re])=>re.test(line));
-  const alts=hit?hit[1].slice():["improved","worse","unchanged"];
-  return alts.filter(a=>a.toLowerCase()!==String(line||"").toLowerCase()).slice(0,5);
+// the exam reads down the page, one finding per line, in the order it is said
+const EX_QUICK_ORDER=["ox","mental","eye","pup","eomi","gaze","corneal","cough","face","fontanelle","sutures","hc",
+  "moves","cmd","mod","bue","ble","rue","lue","rle","lle","bueSp","bleSp","rueSp","lueSp","rleSp","lleSp",
+  "delt","bi","tri","we","ff","fa","dre","SENS","reflex","drift","sens","skin","lines","spl","ucmt","lcmt","comment","extra"];
+function examQuickLineFor(k,v){
+  const s=String(v||"").trim();if(!s)return "";
+  const motor={bue:"BUE",ble:"BLE",rue:"RUE",lue:"LUE",rle:"RLE",lle:"LLE",delt:"Delt",bi:"Bi",tri:"Tri",we:"WE",ff:"FF",fa:"FA"};
+  const spine={bueSp:"BUE",bleSp:"BLE",rueSp:"RUE",lueSp:"LUE",rleSp:"RLE",lleSp:"LLE"};
+  if(motor[k])return motor[k]+" "+s;
+  if(spine[k])return spine[k]+": "+s;
+  if(k==="mental")return "Mental status/behavior: "+s;
+  if(k==="fontanelle")return "Anterior fontanelle "+s;
+  if(k==="sutures")return "Sutures "+s;
+  if(k==="hc")return "Head circumference: "+s.replace(/\s*cm$/i,"")+" cm";
+  if(k==="dre")return "DRE: "+s;
+  if(k==="skin")return "Skin: "+s;
+  if(k==="lines")return "Lines: "+s;
+  return s;
+}
+// one finding per line — an exam is read down the page, not across it
+function examQuickCompose(vals){
+  const v=vals||{},out=[];
+  EX_QUICK_ORDER.forEach(k=>{
+    if(k==="pup"){
+      const sizes=[v.pupilR?"R pupil "+v.pupilR+" mm":"",v.pupilL?"L pupil "+v.pupilL+" mm":""].filter(Boolean).join(", ");
+      const t=[String(v.pup||"").trim(),sizes].filter(Boolean).join(" · ");
+      if(t)out.push(t);
+      return;
+    }
+    if(k==="SENS"){
+      const sl=[["RUE","rueSens"],["LUE","lueSens"],["RLE","rleSens"],["LLE","lleSens"]]
+        .filter(x=>String(v[x[1]]||"").trim()).map(x=>x[0]+" "+String(v[x[1]]).trim());
+      const derm=String(v.dermSens||"").trim();
+      if(sl.length||derm)out.push("Sensation: "+sl.concat(derm?[derm]:[]).join("; "));
+      return;
+    }
+    const line=examQuickLineFor(k,v[k]);
+    if(line)out.push(line);
+  });
+  return out.join("\n");
+}
+// every row starts at what that field said last time
+function examQuickSeed(r){
+  const prev=String(roundPrevExamText(r)||"").trim();
+  const v=examStructFromText(prev);
+  const vals={};
+  examAllFieldKeys().concat(["pupilR","pupilL"]).forEach(k=>{if(String(v[k]||"").trim())vals[k]=String(v[k]).trim()});
+  // the parser writes AOx3 as Ox3; keep whichever one was actually written,
+  // or saving a single changed field would quietly reword the rest
+  const ao=prev.match(/\bAOx([0-4])\b/i);
+  if(ao&&vals.ox==="Ox"+ao[1])vals.ox="AOx"+ao[1];
+  const given=examGivenFields(v);
+  const fields=given.length?given:examDefaultFields(r.examMode||v.mode||"basic",r.examLimbs);
+  return {vals:vals,fields:fields.filter((k,i,a)=>a.indexOf(k)===i)};
 }
 function toggleExamQuick(id){
   const r=examRecord(id);if(!r)return;
   examQuickOpen[id]=!examQuickOpen[id];
-  if(examQuickOpen[id])examQuickOff[id]={};
+  if(examQuickOpen[id]){
+    const seed=examQuickSeed(r);
+    examQuickVals[id]=seed.vals;examQuickFields[id]=seed.fields;examQuickTyped[id]={};
+  }
   renderExamCards(id);
 }
-// a line is kept, or marked changed and waiting for its replacement
-function examQuickFlip(id,i){
-  examQuickOff[id]=examQuickOff[id]||{};
-  if(examQuickOff[id][i]===undefined)examQuickOff[id][i]="";
-  else delete examQuickOff[id][i];
+// typing must not redraw the card underneath the cursor, so only the preview moves
+function examQuickSet(id,k,v){
+  examQuickVals[id]=examQuickVals[id]||{};
+  examQuickVals[id][k]=String(v||"").trim();
+  const el=document.getElementById("eqprev_"+id);
+  if(el)el.textContent=examQuickCompose(examQuickVals[id])||"— nothing picked yet —";
+}
+function examQuickType(id,k){
+  examQuickTyped[id]=examQuickTyped[id]||{};
+  examQuickTyped[id][k]=!examQuickTyped[id][k];
+  renderExamCards(id);
+  // tapping the pencil means you are about to type: land the cursor there
+  if(examQuickTyped[id][k])setTimeout(()=>{const el=document.getElementById("eq_"+k+"_"+id);if(el&&el.focus)el.focus()},0);
+}
+function examQuickDrop(id,k){
+  examQuickFields[id]=(examQuickFields[id]||[]).filter(x=>x!==k);
+  if(examQuickVals[id]){
+    delete examQuickVals[id][k];
+    if(k==="pup"){delete examQuickVals[id].pupilR;delete examQuickVals[id].pupilL}
+  }
   renderExamCards(id);
 }
-function examQuickPick(id,i,v){
-  examQuickOff[id]=examQuickOff[id]||{};
-  examQuickOff[id][i]=v;
+function examQuickAddField(id){
+  const sel=document.getElementById("eqadd_"+id);if(!sel||!sel.value)return;
+  const k=sel.value;
+  examQuickFields[id]=(examQuickFields[id]||[]).concat([k]).filter((x,i,a)=>a.indexOf(x)===i);
   renderExamCards(id);
 }
-function examQuickText(r){
-  const off=examQuickOff[r.id]||{};
-  // one readable line, not one finding per row: a tall box you have to
-  // scroll is worse than a sentence you can take in at a glance
-  return examQuickLines(r).map((ln,i)=>{
-    if(off[i]===undefined)return ln;      // unchanged, carried forward
-    return String(off[i]||"").trim();     // changed; blank drops the line
-  }).filter(Boolean).join(", ");
+function examQuickFieldHtml(r,k){
+  const id=r.id,vals=examQuickVals[id]||{},val=String(vals[k]||"");
+  const opts=examQuickOptsFor(k);
+  const typed=!opts||!!(examQuickTyped[id]||{})[k];
+  let ctrl;
+  if(typed){
+    ctrl='<input type="text" class="eqin" id="eq_'+k+'_'+id+'" value="'+esc(val)+'" '+
+      'placeholder="'+esc(EX_QUICK_PH[k]||"type the finding")+'" '+
+      'oninput="examQuickSet(\''+id+'\',\''+k+'\',this.value)">';
+  }else{
+    const list=opts.slice();
+    if(val&&!list.some(o=>examOptionKey(o)===examOptionKey(val)))list.push(val);
+    ctrl='<select class="eqsel" onchange="examQuickSet(\''+id+'\',\''+k+'\',this.value)">'+
+      list.map(o=>'<option value="'+esc(o)+'"'+(examOptionKey(o)===examOptionKey(val)?" selected":"")+'>'+
+        (String(o).trim()?esc(o):"— not examined —")+'</option>').join("")+'</select>';
+  }
+  return '<div class="eqfield'+(typed?" typed":"")+'"><label>'+esc(EX_LABELS[k]||k)+'</label>'+ctrl+
+    (opts?'<button type="button" class="eqmode'+(typed?" on":"")+'" '+
+      'title="'+(typed?"Pick from the list instead":"Type this one in instead")+'" '+
+      'onclick="examQuickType(\''+id+'\',\''+k+'\')">'+(typed?"≡":"✎")+'</button>':"")+
+    '<button type="button" class="eqdrop" title="Leave this field out of today\'s exam" '+
+      'onclick="examQuickDrop(\''+id+'\',\''+k+'\')">×</button></div>';
+}
+function examQuickHtml(r){
+  if(!examQuickOpen[r.id])return "";
+  const id=r.id;
+  const prev=String(roundPrevExamText(r)||"").trim();
+  const fields=(examQuickFields[id]||[]).filter((k,i,a)=>a.indexOf(k)===i);
+  const rest=examAllFieldKeys().filter(k=>!fields.includes(k));
+  const body=fields.length?fields.map(k=>examQuickFieldHtml(r,k)).join(""):
+    '<div class="eqempty">No fields yet — add the ones you examined below.</div>';
+  return '<div class="exquick">'+
+    '<div class="eqhead"><b>Exam fields</b><span>'+
+      (prev?"each one starts where it was — change only what moved":"nothing to carry forward yet")+'</span></div>'+
+    (prev?'<div class="qbtns eqsame"><button type="button" class="primary" onclick="examQuickSave(\''+id+'\',true)">'+
+      '✓ All unchanged — save</button></div>':"")+
+    '<div class="eqfields">'+body+'</div>'+
+    '<div class="eqadd"><select id="eqadd_'+id+'"><option value="">+ add a field…</option>'+
+      rest.map(k=>'<option value="'+k+'">'+esc(EX_LABELS[k]||k)+'</option>').join("")+'</select>'+
+      '<button type="button" onclick="examQuickAddField(\''+id+'\')">Add</button></div>'+
+    '<div class="eqprev" id="eqprev_'+id+'">'+esc(examQuickCompose(examQuickVals[id]||{})||"— nothing picked yet —")+'</div>'+
+    '<div class="qbtns"><button type="button" class="primary" onclick="examQuickSave(\''+id+'\',false)">Save exam</button>'+
+    '<button type="button" onclick="toggleExamQuick(\''+id+'\')">Close</button></div></div>';
 }
 function examQuickSave(id,sameAsBefore){
   const r=examRecord(id);if(!r)return;
-  const txt=sameAsBefore?examQuickLines(r).join(", "):examQuickText(r);
-  if(!String(txt).trim()){showToast("Nothing to save — every finding was cleared");return}
-  examQuickOpen[id]=false;examQuickOff[id]={};
+  const txt=sameAsBefore?String(roundPrevExamText(r)||"").trim():examQuickCompose(examQuickVals[id]||{});
+  if(!String(txt).trim()){showToast("Nothing to save — every field is empty");return}
+  examQuickOpen[id]=false;
   // an identical exam is not an edit: no stamp, no save, nothing for the
   // other device to merge. Only the trend's timestamp moves.
   if(String(r.exam||"").trim()===String(txt).trim()){
@@ -7636,34 +7931,6 @@ function examQuickSave(id,sameAsBefore){
   r.updatedAt=Date.now();
   renderExamCards(id);render();save();
   showToast(sameAsBefore?"Exam saved — unchanged from last":"Exam saved");
-}
-function examQuickHtml(r){
-  const lines=examQuickLines(r);
-  if(!examQuickOpen[r.id])return "";
-  if(!lines.length)return '<div class="exquick"><div class="eqempty">No previous exam to start from — type one below and save it. '+
-    'After that this picker carries it forward for you.</div>'+
-    '<div class="qbtns"><button type="button" onclick="toggleExamQuick(\''+r.id+'\')">Close</button></div></div>';
-  const off=examQuickOff[r.id]||{};
-  const nChanged=Object.keys(off).length;
-  return '<div class="exquick">'+
-    '<div class="eqhead"><b>Since the last exam</b><span>tap only what changed</span></div>'+
-    '<div class="qbtns eqsame"><button type="button" class="primary" onclick="examQuickSave(\''+r.id+'\',true)">'+
-      '✓ All unchanged — save</button></div>'+
-    lines.map((ln,i)=>{
-      const changed=off[i]!==undefined;
-      return '<div class="eqline'+(changed?" changed":"")+'">'+
-        '<button type="button" class="eqtxt" onclick="examQuickFlip(\''+r.id+'\','+i+')" '+
-          'title="'+(changed?"Keep this finding as it was":"Mark this finding as changed")+'">'+
-          '<span class="eqmark">'+(changed?"✎":"✓")+'</span>'+esc(ln)+'</button>'+
-        (changed?'<div class="eqalts">'+examQuickAlts(ln).map(a=>
-            '<button type="button" class="'+(off[i]===a?"on":"")+'" onclick="examQuickPick(\''+r.id+'\','+i+',\''+esc(a).replace(/'/g,"\\'")+'\')">'+esc(a)+'</button>').join("")+
-          '<button type="button" class="xbtn'+(off[i]===""?" on":"")+'" onclick="examQuickPick(\''+r.id+'\','+i+',\'\')" '+
-            'title="Drop this finding from today\'s exam">✕ drop</button></div>':"")+
-        '</div>';
-    }).join("")+
-    '<div class="qbtns"><button type="button" class="primary" onclick="examQuickSave(\''+r.id+'\',false)">'+
-      'Save exam'+(nChanged?" ("+nChanged+" changed)":"")+'</button>'+
-    '<button type="button" onclick="toggleExamQuick(\''+r.id+'\')">Close</button></div></div>';
 }
 function roundExamHtml(r){
   const prev=roundPrevExamText(r);
@@ -8504,6 +8771,7 @@ function renderRounds(){
      '<textarea class="evta rplan" id="rplan_'+r.id+'" placeholder="Plan / to-dos from rounds… (saves as you type)" style="min-height:34px;margin-top:5px" oninput="roundPlanPreview(\''+r.id+'\',this)" onchange="planSave(\''+r.id+'\',this)" onblur="if(this.value.trim())planSave(\''+r.id+'\',this)">'+esc(r.planDraft||"")+'</textarea>'+
      '<div class="roundsugg" id="rsugg_'+r.id+'">'+roundSuggestHtml(r)+'</div>'+
      patientHandoffNotesHtml(r)+
+     roundFreeNotesHtml(r)+
      roundExamHtml(r)+
      roundChartHtml(r)+
      '<div class="cardbtns">'+
@@ -8612,10 +8880,12 @@ function chartCheckButtonsHtml(c){
 }
 function chartCheckTasksHtml(c){
   const ts=c.tasks||[];if(!ts.length)return "";
-  return '<div class="rsteps">'+ts.map((t,i)=>{
+  const todo=ccOpenIdx(ts);
+  return (todo.length?('<div class="rsteps">'+todo.map(i=>{
+    const t=ts[i];
     if(effectivelyDone(c,t))return '<div class="step done" onclick="togChk(\''+c.id+'\','+i+')">✓ <span class="stxt">'+esc(t.t)+'</span><button class="xbtn" onclick="event.stopPropagation();chartCheckTaskRemove(\''+c.id+'\','+i+')">×</button></div>';
-    return '<div class="step active"><button onclick="togChk(\''+c.id+'\','+i+')">✓ done</button> <span class="stxt">'+esc(t.t)+'</span>'+taskTimerBtn(c,i,t)+'<button class="xbtn" onclick="event.stopPropagation();chartCheckTaskRemove(\''+c.id+'\','+i+')">×</button></div>'+taskTimerRow(c,i);
-  }).join("")+'</div>';
+    return '<div class="step active"><button onclick="togChk(\''+c.id+'\','+i+')">✓ done</button> <span class="stxt">'+esc(t.t)+'</span>'+taskTimerBtn(c,i,t)+ccMakeBtn(c,i)+'<button class="xbtn" onclick="event.stopPropagation();chartCheckTaskRemove(\''+c.id+'\','+i+')">×</button></div>'+taskTimerRow(c,i);
+  }).join("")+'</div>'):"")+ccLineHtml(c,ts);
 }
 function chartCheckStage(c){
   const checks=chartOnlyChecks(),wf=c.wf||{},next=checks.find(([k])=>!wf[k]);
@@ -9151,7 +9421,7 @@ function patientSavedInfo(r){
   if(!r)return "";
   const details=[r.raw,r.plan,r.note].filter(Boolean);
   const text=details.length?'<details style="margin-top:8px"><summary>Patient details / notes</summary><div class="state" style="white-space:pre-wrap">'+esc(details.join("\n\n"))+'</div></details>':"";
-  return text+patientHandoffNotesHtml(r)+((r.listMode==="chart"||r.listMode==="wound")?roundExamHtml(r):"");
+  return text+patientHandoffNotesHtml(r)+roundFreeNotesHtml(r)+((r.listMode==="chart"||r.listMode==="wound")?roundExamHtml(r):"");
 }
 function patientMoveButtons(r){
   return '<div class="cardbtns"><button onclick="movePatientList(\''+r.id+'\',\'rounds\')">→ Rounds</button><button onclick="movePatientList(\''+r.id+'\',\'chart\')">→ Chart check</button><button onclick="movePatientList(\''+r.id+'\',\'wound\')">＋ Wound check</button></div>';
@@ -13306,7 +13576,7 @@ function todoRows(){
   const out=[];
   todoSourcePatients().forEach(r=>{
     (nccuTodoArr(r)||[]).forEach((t,i)=>{
-      if(!t||effectivelyDone(r,t))return;
+      if(!t||isChartCheck(t)||effectivelyDone(r,t))return;
       const txt=String(t.t||"").trim();if(!txt)return;
       if(q&&(txt+" "+todoLabelOf(r)).toLowerCase().indexOf(q)<0)return;
       out.push({r:r,i:i,t:t,txt:txt,bucket:todoBucket(r,t),over:todoPastDue(t),
@@ -13324,6 +13594,40 @@ function todoRows(){
     return todoLabelOf(a.r).localeCompare(todoLabelOf(b.r));
   });
   return out;
+}
+// the standing checks, gathered across everyone, for the chart-check hour
+function ccBoardRows(){
+  const q=String(todoFilter||"").trim().toLowerCase();
+  const out=[];
+  todoSourcePatients().forEach(r=>{
+    (nccuTodoArr(r)||[]).forEach((t,i)=>{
+      if(!isChartCheck(t))return;
+      const txt=String(t.t||"").trim();if(!txt)return;
+      if(q&&(txt+" "+todoLabelOf(r)).toLowerCase().indexOf(q)<0)return;
+      out.push({r:r,i:i,t:t,txt:txt,on:ccCheckedToday(t)});
+    });
+  });
+  // what you have not looked at yet comes first
+  out.sort((a,b)=>a.on!==b.on?(a.on?1:-1):todoLabelOf(a.r).localeCompare(todoLabelOf(b.r)));
+  return out;
+}
+function ccBoardRowHtml(row){
+  return '<div class="todoitem cc'+(row.on?" ccon":"")+'" data-id="'+esc(row.r.id)+'">'+
+    '<button type="button" class="ccmark big" title="'+(row.on?"Checked today — tap to clear":"Not checked today")+'" '+
+      'onclick="ccToggleToday(\''+row.r.id+'\','+row.i+')">'+(row.on?"✓":"○")+'</button>'+
+    '<div class="todomain"><div class="todotext">'+negHtml(row.txt)+'</div>'+
+      '<div class="todowho"><button type="button" class="todowhobtn" title="Open this patient on Rounds" '+
+        'onclick="event.stopPropagation();todoOpenPatient(\''+row.r.id+'\',\'rounds\')">'+esc(todoLabelOf(row.r))+'</button></div></div>'+
+    '<button type="button" class="xbtn" title="Stop checking this for good" '+
+      'onclick="event.stopPropagation();nccuTodoRemove(\''+row.r.id+'\','+row.i+')">×</button></div>';
+}
+function ccBoardHtml(){
+  const rows=ccBoardRows();
+  if(!rows.length)return "";
+  const left=rows.filter(x=>!x.on).length;
+  return '<details class="closedsec todosec s-cc" open><summary>↻ Chart check ('+left+' left today)'+
+    '<span class="todosechint">stays on the list until you remove it</span></summary>'+
+    rows.map(ccBoardRowHtml).join("")+'</details>';
 }
 function todoAcuityBtn(row){
   const a=todoAcuity(row.r,row.t),set=row.set;
@@ -13450,13 +13754,14 @@ function renderTodos(){
     const over=rows.filter(x=>x.bucket==="over").length;
     cnt.textContent=rows.length+" open"+(over?" · "+over+" overdue":"");
   }
-  el.innerHTML=rows.length?TODO_BUCKETS.map(b=>{
+  const ccHtml=ccBoardHtml();
+  el.innerHTML=(rows.length?TODO_BUCKETS.map(b=>{
     const mine=rows.filter(x=>x.bucket===b[0]);
     if(!mine.length)return "";
     return '<details class="closedsec todosec s-'+b[0]+'" open><summary>'+esc(b[1])+' ('+mine.length+')'+
       (b[2]?'<span class="todosechint">'+esc(b[2])+'</span>':"")+'</summary>'+
       mine.map(todoRowHtml).join("")+'</details>';
-  }).join(""):'<div class="empty">Nothing open'+(todoFilter?" matching that":"")+'.<br>Type one above, or let the SO board send them here.</div>';
+  }).join(""):(ccHtml?"":'<div class="empty">Nothing open'+(todoFilter?" matching that":"")+'.<br>Type one above, or let the SO board send them here.</div>'))+ccHtml;
   todoNotifyDue();
 }
 function toggleTodoAll(){
@@ -13608,20 +13913,23 @@ function roundDaytimeText(r){
 }
 function nccuTodoHtml(r){
   const list=nccuTodoArr(r);
-  const open=list.filter(t=>!effectivelyDone(r,t)).length;
-  const rows=list.length?('<div class="nccutodos">'+list.map((t,i)=>{
-    const done=effectivelyDone(r,t);
+  const todo=ccOpenIdx(list);
+  const open=todo.filter(i=>!effectivelyDone(r,list[i])).length;
+  const rows=todo.length?('<div class="nccutodos">'+todo.map(i=>{
+    const t=list[i],done=effectivelyDone(r,t);
     return '<div class="nccutodo'+(done?' done':'')+'">'+
       '<input type="checkbox" '+(done?'checked':'')+' onchange="nccuTodoToggle(\''+r.id+'\','+i+')">'+
       '<span class="ttxt">'+negHtml(t.t)+'</span>'+
       (done?"":nccuTodoTimerBtn(r,i,t))+
+      (done?"":ccMakeBtn(r,i))+
       '<button type="button" class="xbtn" onclick="nccuTodoRemove(\''+r.id+'\','+i+')">×</button></div>'+
       (done?"":nccuTodoTimerRow(r,i));
   }).join("")+'</div>'):'<div class="nccuempty">Nothing open.</div>';
   return '<div class="nccufield tbox"><div class="nccuhead"><b>To-Dos'+(open?' ('+open+' open)':'')+'</b></div>'+rows+
     '<div class="nccutodoadd"><input type="text" id="nccutodoin_'+r.id+'" placeholder="Add a to-do…" '+
     'onkeydown="if(event.key===\'Enter\'){event.preventDefault();nccuTodoAdd(\''+r.id+'\')}">'+
-    '<button type="button" onclick="nccuTodoAdd(\''+r.id+'\')">＋ Add</button></div></div>';
+    '<button type="button" onclick="nccuTodoAdd(\''+r.id+'\')">＋ Add</button></div>'+
+    ccLineHtml(r,list)+'</div>';
 }
 function nccuNoteSave(id,el){
   const r=findAny(id);if(!r)return;
@@ -15366,6 +15674,11 @@ function mergeWorkArray(primary,secondary,pOwner,sOwner){
     // so is its timer — set on one device, cleared on the other, newest wins
     if((y.dAt||0)>(x.dAt||0)){x.dueISO=y.dueISO||null;x.dAt=y.dAt}
     else if(!x.dAt&&!y.dAt&&!x.dueISO&&y.dueISO)x.dueISO=y.dueISO;
+    // whether it is a standing chart check, and today's tick, each travel alone
+    if((y.ccFlagAt||0)>(x.ccFlagAt||0)){x.cc=!!y.cc;x.ccFlagAt=y.ccFlagAt}
+    else if(!x.ccFlagAt&&!y.ccFlagAt&&y.cc)x.cc=true;
+    if((y.ccAt||0)>(x.ccAt||0)){x.ccDay=y.ccDay||"";x.ccAt=y.ccAt}
+    if(x.cc)return x;
     const xDone=!!(x.done||wasDone(pOwner,x.t)),yDone=!!(y.done||wasDone(sOwner,y.t));
     if(xDone===yDone)return x;
     const xd=x.doneAt||0,xu=x.undoneAt||0,yd=y.doneAt||0,yu=y.undoneAt||0;
@@ -15401,7 +15714,7 @@ function mergeSxArray(primary,secondary,pOwner,sOwner){
 // Fields edited independently on two devices must both survive. Each carries
 // its own stamp in `fAt`; without one we fall back to the record stamp.
 const MERGE_FIELDS=["listMode","listHidden","noExamNow","exam","prevExam","note","plan","planDraft","label","raw","loc","prob","state",
-  "morningNotes","daytimeNotes","previousDayNotes","mbPrev","mbSeen","diWatchLegacy","followupNotes","roundAutoTimersOff","action","trig","owner","team","attg","qs","fname","phone","soT","sxCond","sxHide","sxOrder","soSnap","soSnapDay",
+  "morningNotes","daytimeNotes","previousDayNotes","freeNotes","mbPrev","mbSeen","diWatchLegacy","followupNotes","roundAutoTimersOff","action","trig","owner","team","attg","qs","fname","phone","soT","sxCond","sxHide","sxOrder","soSnap","soSnapDay",
   "slotsOn","slotsOff","slotOrder","slotPrev","exGrid","slotFields",
   "soBoardOn","soExtra","soSuggestOff","soBoxOrder","soDayKey","slotRows","scratch","scratchDone","soProfileOff",
   // Flags and lists that are set by a tap rather than typed. They used to sit
