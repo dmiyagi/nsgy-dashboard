@@ -546,7 +546,10 @@ const paceResult=(function(){
   // the five milestones, in order, with the wording that was asked for
   const marks=source.match(/const DAY_MARKS=\[[\s\S]*?\n\];/)[0];
   const ids=[...marks.matchAll(/id:"([a-z0-9]+)"/g)].map(m=>m[1]);
-  if(ids.join()!=="am,rest,chart10,charts,pm")throw new Error('the milestones are wrong or out of order: '+ids.join());
+  if(ids.join()!=="report,am,rest,chart10,charts,pm,signout")throw new Error('the milestones are wrong or out of order: '+ids.join());
+  // the day runs from morning report to evening sign-out
+  if(source.indexOf("const DAY_START_MIN=6*60, DAY_END_MIN=18*60")<0)
+    throw new Error('the day does not run from the 6 AM report to the 6 PM sign-out');
   [["8 AM","Plans sent out \u00b7 NCCU seen in person"],
    ["9:30 AM","Everyone else seen"],
    ["10 AM","Chart check \u2014 if no consult has come in"],
@@ -562,6 +565,11 @@ const paceResult=(function(){
   // the protected hour is the noon chart check, and says what interrupts it
   if(marks.indexOf("Critical care or Hasbro ER only")<0)throw new Error('the protected hour does not say what may interrupt it');
   if(source.indexOf("PACE_SIT_AT=12*60")<0)throw new Error('the protected block no longer sits at noon');
+  // the Sit-down block is offered, and the thing that offers it still exists
+  if(source.indexOf("function protectLineHtml")<0)throw new Error('the protected-hour block lost its row');
+  ["protectStart","protectEnd","PACE_SIT_MINS"].forEach(k=>{
+    if(source.indexOf(k)<0)throw new Error('the protected block lost '+k);
+  });
   // the 8 AM mark knows about the NCCU half of the morning
   const nc=source.match(/function nccuSeenCounts\(\)\{[\s\S]*?\n\}/)[0];
   if(nc.indexOf("r.nccuSO")<0)throw new Error('the 8 AM mark does not count NCCU patients');
@@ -585,13 +593,20 @@ const paceResult=(function(){
    ["charts","Protected hour"],["pm","Updates"]].forEach(([id,short])=>{
     if(marks.indexOf(short)<0)throw new Error('no short label for the '+id+' mark');
   });
-  // and the same day, smaller, across the top of every view
+  // and the same day across the top of every view, as a line that fills
   if(source.indexOf('id="daystrip"')<0)throw new Error('there is no strip across the top of the app');
   const ds=source.match(/function dayStripHtml\(\)\{[\s\S]*?\n\}/)[0];
-  ["dsdot","togDayMark","dayMarkState"].forEach(k=>{
+  ["dsdot","togDayMark","dayMarkState","dsfill","dshere"].forEach(k=>{
     if(ds.indexOf(k)<0)throw new Error('the top strip has no '+k);
   });
-  if(ds.indexOf("m.l")>=0||ds.indexOf("m.s")>=0)throw new Error('the top strip is not just dots and hours');
+  // each dot sits where its hour falls, and the rail fills to now
+  if(ds.indexOf("DAY_START_MIN")<0||ds.indexOf("DAY_END_MIN")<0)
+    throw new Error('the strip is not laid out across the real day');
+  if(!/left:'\+at\(m\.at\)/.test(ds))throw new Error('the dots are not placed by the clock');
+  // calm: an hour that has gone is quiet, never red
+  if(ds.indexOf('"missed"')>=0||ds.indexOf("missed")>=0)throw new Error('the top strip still calls an hour missed');
+  if(/\.dsmark\.(?:gone|ahead)[^}]*--e3/.test(source))throw new Error('a passed hour is drawn in red');
+  if(/\.daymark\.missed[^}]*var\(--e3\)/.test(source))throw new Error('the Day page still turns a passed hour red');
   const rd=source.match(/function renderDayMarks\(\)\{[\s\S]*?\n\}/)[0];
   if(rd.indexOf("daystrip")<0)throw new Error('the top strip is never drawn');
   if(source.match(/function renderAll\(\)[^\n]*/)[0].indexOf("renderDayMarks()")<0)
@@ -1229,4 +1244,64 @@ const slotShutResult=(function(){
   assert(out.nothing==="",'a chart check about nothing on the board opened a box anyway: '+out.nothing);
   assert(out.catalogueAllMap,'a catalogue item points at a box that does not exist');
   report("PASS the chart-check list opens the sign-out box that answers it");
+})();
+
+// ===== Chart checks take a timer and a priority; red is reserved =====
+(function(){
+  const assert=(x,m)=>{if(!x)throw new Error(m)};
+  const row=source.match(/function ccBoardRowHtml\([\s\S]*?\n\}/)[0];
+  assert(row.indexOf("todoAcuityBtn(row)")>=0,'a chart check cannot be ranked');
+  assert(row.indexOf("todoTimerBtn(row)")>=0,'a chart check cannot carry a timer');
+  assert(row.indexOf("todoAcuRow(row)")>=0&&row.indexOf("todoTimerRow(row)")>=0,
+    'the pickers never open');
+  const rows=source.match(/function ccBoardRows\([\s\S]*?\n\}/)[0];
+  ["bucket:todoBucket(r,t)","over:todoPastDue(t)","due:t.dueISO"].forEach(k=>{
+    assert(rows.indexOf(k)>=0,'the chart-check row is missing '+k);
+  });
+  assert(/if\(a\.on!==b\.on\)return a\.on\?1:-1;\s*\n\s*if\(rank\(a\)!==rank\(b\)\)/.test(rows),
+    'chart checks are not sorted by importance then the clock');
+  // an overdue chart check alerts like any other timer
+  const nd=source.match(/function todoNotifyDue\([\s\S]*?\n\}/)[0];
+  assert(nd.indexOf("ccBoardRows()")>=0,'an overdue chart check never says so');
+  // ticking a timed daily check rolls its timer instead of leaving it overdue
+  const tog=source.match(/function ccToggleToday\([\s\S]*?\n\}/)[0];
+  assert(tog.indexOf("next.setDate(next.getDate()+1)")>=0,
+    "a daily check ticked today would read overdue forever");
+  // the chip on the card shows the timer
+  const chip=source.match(/function ccChipHtml\([\s\S]*?\n\}/)[0];
+  assert(chip.indexOf("cctime")>=0,'the timer is invisible on the card');
+  // free text, not just the catalogue
+  assert(source.indexOf("function ccAddOwn")>=0,'there is no way to type your own chart check');
+  const pick=source.match(/function ccPickerHtml\([\s\S]*?\n\}/)[0];
+  assert(pick.indexOf("@own")>=0,'the list does not offer to type your own');
+  assert(pick.indexOf('id="ccown_')>=0,'typing your own has nowhere to type');
+  // the red dot on a rounds row is for to-dos and urgent checks only
+  const ind=source.match(/function roundTodoIndicator\([\s\S]*?\n\}/)[0];
+  assert(ind.indexOf("!isChartCheck(s)")>=0,'a quiet standing chart check still reddens the row');
+  assert(ind.indexOf('s.p==="now"')>=0&&ind.indexOf("todoPastDue(s)")>=0,
+    'an urgent or overdue chart check does not raise the dot');
+  const fn2=n=>{const a=source.indexOf('function '+n+'('),line=source.slice(a,source.indexOf('\n',a));
+    return line.endsWith('}')?line:source.slice(a,source.indexOf('\n}',a)+2)};
+  const out=new Function(`
+    const todayStr=()=>new Date().toDateString();
+    const effectivelyDone=(o,t)=>!!t.done;
+    const todoPastDue=t=>!!(t&&t.dueISO&&Date.parse(t.dueISO)<=Date.now());
+    ${fn2("isChartCheck")}
+    ${fn2("ccCheckedToday")}
+    ${fn2("roundTodoIndicator")}
+    const quiet={steps:[{t:"Head CT",cc:true},{t:"Cultures",cc:true}]};
+    const urgent={steps:[{t:"Head CT",cc:true,p:"now"}]};
+    const overdue={steps:[{t:"Na",cc:true,dueISO:new Date(Date.now()-3600e3).toISOString()}]};
+    const ticked={steps:[{t:"Na",cc:true,p:"now",ccDay:new Date().toDateString()}]};
+    const todo={steps:[{t:"call family"}]};
+    return {quiet:roundTodoIndicator(quiet),urgent:roundTodoIndicator(urgent),
+            overdue:roundTodoIndicator(overdue),ticked:roundTodoIndicator(ticked),
+            todo:roundTodoIndicator(todo)};
+  `)();
+  assert(out.quiet==="",'two quiet chart checks still put a red dot on the patient');
+  assert(out.urgent.indexOf("todoind")>=0,'an urgent chart check does not show');
+  assert(out.overdue.indexOf("todoind")>=0,'an overdue chart check does not show');
+  assert(out.ticked==="",'a chart check already done today still shows');
+  assert(out.todo.indexOf("todoind")>=0,'an ordinary to-do lost its dot');
+  report("PASS chart checks rank and time like to-dos; the red dot stays meaningful");
 })();

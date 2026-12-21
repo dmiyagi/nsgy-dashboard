@@ -1,3 +1,14 @@
+- **Chart checks: your own wording, a timer, and a rank (v0.0.323)**
+  - The picker's last entry is **✎ Type my own…** — it turns into a text box on the line. Enter adds it and keeps the box open for the next one; Escape goes back to the list. What you type routes to a sign-out box the same way the catalogue does (*recheck INR before OR* → Heme).
+  - Chart checks now take the **same priority button and timer** as to-dos, on the board and on the card. The chip shows its countdown.
+  - The **Chart check** section sorts the way the to-do board does: not-yet-looked-at first, then importance, then the clock. An overdue one raises the same alert.
+  - Ticking a chart check that has a time on it **rolls the timer to tomorrow** instead of leaving it reading overdue forever.
+- **A calm line for the day, 6 AM report to 6 PM sign-out (v0.0.323)**
+  - The strip across the top is now **one rail that fills as the day goes by**, with each hour's dot sitting where it actually falls and a marker at where you are. Beside it: what you are on now, or the next thing, and the clock.
+  - **Two new marks**: 6 AM report at the start, 6 PM sign-out at the end.
+  - **Nothing in either strip turns red any more.** An hour that has gone simply stops being lit — done is green, now is blue, ahead and gone are grey.
+- **The red dot on a rounds row means something wants you (v0.0.323)** — an open to-do, or a chart check you marked urgent or whose timer has run out. Standing chart checks sitting there quietly no longer put a red dot beside every patient.
+
 - **A box holds every drug on it, and the day is the unit of update (v0.0.322)**
   - A line that names two drugs now records **both**: *Cefepime 2 g IV q8h · Vancomycin 1 g IV q12h*. One entry per drug, carrying its dose, route, frequency and whether it is held — the rationale stays in the notes.
   - Same for seizure meds, anticoagulation and steroids, not just antibiotics.
