@@ -554,7 +554,7 @@ const paceResult=(function(){
    ["9:30 AM","Everyone else seen"],
    ["10 AM","Chart check \u2014 if no consult has come in"],
    ["12\u20131 PM","Chart check \u2014 protected hour"],
-   ["4 PM","Updates round \u00b7 NCCU in person"]].forEach(([t,l])=>{
+   ["4 PM","NCCU and critical care \u00b7 updates in person"]].forEach(([t,l])=>{
     if(marks.indexOf('"'+t+'"')<0)throw new Error('missing the time '+t);
     if(marks.indexOf(l)<0)throw new Error('missing the milestone: '+l);
   });
@@ -589,20 +589,37 @@ const paceResult=(function(){
   if(dm.indexOf("dayMarkTitle")<0)throw new Error('the full wording is not kept in the tooltip');
   if(!/\.daymarks\{[^}]*overflow-x:auto/.test(source))throw new Error('the strip would wrap onto a second row');
   if(!/button\.daymark\{[^}]*white-space:nowrap/.test(source))throw new Error('a milestone can still break across lines');
-  [["am","Plans out"],["rest","Everyone seen"],["chart10","Chart check (if free)"],
-   ["charts","Protected hour"],["pm","Updates"]].forEach(([id,short])=>{
+  [["am","Plans out"],["rest","Everyone seen"],["chart10","Chart if able"],
+   ["charts","Protected hour"],["pm","NCCU"]].forEach(([id,short])=>{
     if(marks.indexOf(short)<0)throw new Error('no short label for the '+id+' mark');
   });
   // and the same day across the top of every view, as a line that fills
   if(source.indexOf('id="daystrip"')<0)throw new Error('there is no strip across the top of the app');
   const ds=source.match(/function dayStripHtml\(\)\{[\s\S]*?\n\}/)[0];
-  ["dsdot","togDayMark","dayMarkState","dsfill","dshere"].forEach(k=>{
+  ["dsblock","togDayMark","dshere","DAY_PHASES"].forEach(k=>{
     if(ds.indexOf(k)<0)throw new Error('the top strip has no '+k);
   });
-  // each dot sits where its hour falls, and the rail fills to now
+  // the day is blocks of time, each sized by how long it lasts
   if(ds.indexOf("DAY_START_MIN")<0||ds.indexOf("DAY_END_MIN")<0)
     throw new Error('the strip is not laid out across the real day');
-  if(!/left:'\+at\(m\.at\)/.test(ds))throw new Error('the dots are not placed by the clock');
+  if(!/flex:'\+\(p\.e-p\.s\)/.test(ds))throw new Error('a block is not as wide as it is long');
+  const ph=source.match(/const DAY_PHASES=\[[\s\S]*?\n\];/)[0];
+  if(ph.indexOf('{id:"charts", s:12*60,     e:13*60')<0)throw new Error('12\u20131 is not a block of its own');
+  // the day as it is actually worked
+  [[6*60,8*60,"Report"],[8*60,9*60+30,"See everyone"],[9*60+30,10*60,"Chart if able"],
+   [10*60,12*60,"Consults"],[12*60,13*60,"Protected"],[13*60,16*60,"Consults"],
+   [16*60,17*60,"NCCU"],[17*60,18*60,"Consults"]].forEach(([st,en,word],i)=>{
+    const p=(new Function(ph+"; return DAY_PHASES")())[i];
+    if(!p||p.s!==st||p.e!==en)throw new Error('block '+(i+1)+' is not '+st+'\u2013'+en);
+    if(p.l.indexOf(word)<0)throw new Error('block '+(i+1)+' is not about '+word+': '+p.l);
+  });
+  if((new Function(ph+"; return DAY_PHASES")()).length!==8)throw new Error('the day is not eight blocks');
+  // every block has its own colour, and the dot travels the bar
+  [1,2,3,4,5,6,7].forEach(c=>{
+    if(!new RegExp("\\.dsblock\\.c"+c+"\\{background:#").test(source))throw new Error('block '+c+' has no colour');
+  });
+  if(!/\.dshere\{[^}]*left/.test(source)&&ds.indexOf('style="left:')<0)
+    throw new Error('nothing shows where you are on the bar');
   // calm: an hour that has gone is quiet, never red
   if(ds.indexOf('"missed"')>=0||ds.indexOf("missed")>=0)throw new Error('the top strip still calls an hour missed');
   if(/\.dsmark\.(?:gone|ahead)[^}]*--e3/.test(source))throw new Error('a passed hour is drawn in red');
@@ -1304,4 +1321,19 @@ const slotShutResult=(function(){
   assert(out.ticked==="",'a chart check already done today still shows');
   assert(out.todo.indexOf("todoind")>=0,'an ordinary to-do lost its dot');
   report("PASS chart checks rank and time like to-dos; the red dot stays meaningful");
+})();
+
+// ===== A chart-check card opens on the work, not on the reading =====
+(function(){
+  const assert=(x,m)=>{if(!x)throw new Error(m)};
+  const card=source.match(/\(open\?'<div class="wounddetail">'\+[\s\S]*?chartCheckNoteHtml\(c\)/)[0];
+  const iTasks=card.indexOf("chartCheckTasksHtml(c)");
+  const iAdd=card.indexOf("chartCheckTodoAddHtml(c)");
+  const iInfo=card.indexOf("patientSavedInfo(");
+  const iNote=card.indexOf("chartCheckNoteHtml(c)");
+  assert(iTasks>=0&&iInfo>=0,'the chart-check card lost a section');
+  assert(iTasks<iInfo,"the to-dos still sit below the sign-out notes on a chart-check card");
+  assert(iAdd>iTasks&&iAdd<iInfo,'the add box was left behind at the bottom');
+  assert(iNote>iInfo,'the chart-check note jumped above the notes it belongs with');
+  report("PASS a chart-check card leads with its to-dos");
 })();

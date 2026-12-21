@@ -665,30 +665,45 @@ button.daymark.first:before{display:none}
 .dmhint{font-size:10px;font-weight:900;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:0 5px}
 .daymark.missed .dmhint{color:var(--mut)}
 .daymark.missed .dmlabel{color:var(--mut)}
-/* The day across the top of every view: one rail from 6 AM report to 6 PM
-   sign-out, filling as the day goes by. No red anywhere — red is for a to-do
-   that needs you now, not for an hour that has gone. */
-.daystrip{display:flex;align-items:center;gap:10px;padding:7px 14px 8px;overflow:hidden;
+/* The day across the top of every view: one bar of coloured blocks from the
+   6 AM report to the 6 PM sign-out, with a dot travelling it. Calm colours,
+   no red — red belongs to a to-do that needs you now. */
+.daystrip{display:flex;align-items:center;gap:8px;padding:6px 12px 7px;overflow:hidden;
   border-bottom:1px solid var(--line);background:var(--card)}
 .daystrip:empty{display:none}
-.dsrail{position:relative;flex:1 1 auto;height:14px;min-width:120px}
-.dsrail:before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;border-radius:2px;background:var(--line)}
-.dsfill{position:absolute;left:0;top:6px;height:2px;border-radius:2px;background:var(--acc);opacity:.45;
-  transition:width 30s linear}
-button.dsmark{position:absolute;top:0;transform:translateX(-50%);border:0;background:transparent;padding:3px;
-  cursor:pointer;line-height:0}
-.dsdot{display:block;width:8px;height:8px;border-radius:50%;box-sizing:border-box;
-  border:1.5px solid var(--line);background:var(--card)}
-.dsmark.ahead .dsdot{border-color:var(--line)}
-.dsmark.gone .dsdot{border-color:var(--mut);background:var(--card2)}
-.dsmark.done .dsdot{border-color:var(--ok);background:var(--ok)}
-.dsmark.now .dsdot{border-color:var(--acc);background:var(--card);box-shadow:0 0 0 3px rgba(90,167,255,.16)}
-.dshere{position:absolute;top:2px;width:2px;height:10px;border-radius:2px;background:var(--acc);
-  transform:translateX(-50%);transition:left 30s linear}
+.dsbar{position:relative;flex:1 1 auto;display:flex;gap:2px;min-width:140px;height:16px}
+button.dsblock{flex:1 1 0;min-width:0;border:0;border-radius:4px;cursor:pointer;padding:0 5px;overflow:hidden;
+  font-family:var(--font);font-size:9px;font-weight:900;letter-spacing:.02em;white-space:nowrap;
+  text-overflow:ellipsis;text-align:left;color:rgba(255,255,255,.62);opacity:.5;transition:opacity .2s}
+button.dsblock:disabled{cursor:default}
+button.dsblock.gone{opacity:.28}
+button.dsblock.here{opacity:1;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+button.dsblock.done{opacity:.8;color:rgba(255,255,255,.82)}
+button.dsblock:hover{opacity:.95}
+/* the blocks of the day, in order; muted on purpose */
+.dsblock.c1{background:#2b3a52} .dsblock.c2{background:#2f4a63} .dsblock.c3{background:#355a63}
+.dsblock.c4{background:#365e52} .dsblock.c5{background:#5a4a2e} .dsblock.c6{background:#43405e}
+.dsblock.c7{background:#4a3550}
+.dsblock.done{box-shadow:inset 0 0 0 1px rgba(90,200,140,.45)}
+.dshere{position:absolute;top:-2px;width:9px;height:20px;border-radius:5px;background:var(--text);
+  border:2px solid var(--card);box-sizing:border-box;transform:translateX(-50%);pointer-events:none;
+  transition:left 30s linear}
+button.dsend{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:999px;
+  font-family:var(--font);font-size:9.5px;font-weight:900;padding:2px 7px;cursor:pointer;white-space:nowrap}
+button.dsend.done{color:var(--ok);border-color:var(--ok)}
 .dssay{font-size:10px;font-weight:900;letter-spacing:.03em;color:var(--mut);white-space:nowrap;
-  max-width:46%;overflow:hidden;text-overflow:ellipsis}
+  max-width:30%;overflow:hidden;text-overflow:ellipsis}
 .dssay.prot{color:var(--acc)}
 .dsclock{font-size:10px;font-weight:900;color:var(--mut);white-space:nowrap}
+/* on a phone there is no room for seven labels: the bar goes to pure colour
+   and the words move to the one place they fit — what you are on right now */
+@media(max-width:560px){
+  .dsblock .dsbl{display:none}
+  .dssay{max-width:none;flex:1 1 auto;text-align:right}
+  .dsbar{flex:0 0 46%;min-width:110px}
+  /* the sign-out cap is the end of the bar anyway */
+  button.dsend{display:none}
+}
 button.slotedit{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card2);
   color:var(--mut);font-family:var(--font);font-size:11px;font-weight:800;letter-spacing:.03em;
   padding:5px 11px;border-radius:8px;cursor:pointer;margin:2px 0 4px}
@@ -1212,7 +1227,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.323 · 2026-12-20</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.326 · 2026-12-20</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -5986,13 +6001,13 @@ const DAY_MARKS=[
    hint:()=>{const c=paceCounts();return c.unseen?c.unseen+" still to see":""}},
   // optional: only if the morning left room for it, so it never reads as a
   // miss — it goes quiet once the hour has passed instead of turning red
-  {id:"chart10",at:10*60,t:"10 AM",s:"Chart check (if free)",l:"Chart check — if no consult has come in",opt:true,
+  {id:"chart10",at:10*60,t:"10 AM",s:"Chart if able",l:"Chart check — if no consult has come in",opt:true,
    hint:()=>{const n=(S.consults||[]).filter(c=>c&&c.type==="CONSULT"&&!c.closed&&!isHiddenSnoozed(c)).length;
      return n?n+" consult"+(n===1?"":"s")+" open — probably not":"clear so far"}},
   {id:"charts",at:12*60,to:13*60,t:"12–1 PM",s:"Protected hour",l:"Chart check — protected hour",
    sub:"In the chair until it is done. Critical care or Hasbro ER only.",
    hint:()=>{const n=todoRows().length;return n?n+" to-do"+(n===1?"":"s"):""}},
-  {id:"pm",at:16*60,t:"4 PM",s:"Updates · NCCU",l:"Updates round · NCCU in person",
+  {id:"pm",at:16*60,t:"4 PM",s:"NCCU · CC",l:"NCCU and critical care · updates in person",
    hint:()=>{const n=todoRows().filter(x=>x&&x.over).length;return n?n+" overdue":""}},
   {id:"signout",at:18*60,t:"6 PM",s:"Sign-out",l:"Evening sign-out — the end of the day",
    hint:()=>{const n=todoRows().length;return n?n+" still open":""}}
@@ -6062,6 +6077,21 @@ function protectLineHtml(){
     PACE_SIT_MINS.map(m=>'<button type="button" title="No pages except critical care for '+m+' minutes" '+
       'onclick="protectStart('+m+')">'+m+' min</button>').join("")+'</div>';
 }
+// The day as blocks of time rather than a row of hours: each phase is its own
+// colour, 12–1 is its own block, and one dot travels the bar so a glance says
+// where you are. Tapping a block ticks the milestone that belongs to it.
+const DAY_PHASES=[
+  {id:"am",     s:6*60,      e:8*60,     l:"Report \u00b7 NCCU \u00b7 plans out", c:1},
+  {id:"rest",   s:8*60,      e:9*60+30,  l:"See everyone",             c:2},
+  {id:"chart10",s:9*60+30,   e:10*60,    l:"Chart if able",            c:3},
+  {id:"",       s:10*60,     e:12*60,    l:"Consults \u00b7 procedures",  c:4},
+  {id:"charts", s:12*60,     e:13*60,    l:"Protected hour",           c:5},
+  {id:"",       s:13*60,     e:16*60,    l:"Consults \u00b7 procedures",  c:4},
+  {id:"pm",     s:16*60,     e:17*60,    l:"NCCU \u00b7 CC",              c:7},
+  {id:"",       s:17*60,     e:18*60,    l:"Consults",                 c:4}
+];
+function dayPhaseNow(n){return DAY_PHASES.find(p=>n>=p.s&&n<p.e)||null}
+function dayMarkById(id){return DAY_MARKS.find(m=>m.id===id)||null}
 function dayStripHtml(){
   ensureDay();
   const n=nowMin();
@@ -6069,27 +6099,33 @@ function dayStripHtml(){
   const at=m=>Math.max(0,Math.min(100,((m-DAY_START_MIN)/span)*100));
   const pct=at(n);
   const live=n>=DAY_START_MIN&&n<=DAY_END_MIN;
-  // where you are, said quietly: the rail fills as the day goes by. Nothing
-  // here turns red — an hour that has gone simply stops being lit.
-  const dots=DAY_MARKS.map(m=>{
-    const st=dayMarkState(m);
-    const calm=st==="done"?"done":(st==="now"?"now":(n>=(m.to||m.at)?"gone":"ahead"));
-    return '<button type="button" class="dsmark '+calm+'" style="left:'+at(m.at).toFixed(2)+'%" '+
-      'title="'+esc(dayMarkTitle(m))+'" onclick="togDayMark(\''+m.id+'\')">'+
-      '<span class="dsdot"></span></button>';
+  const blocks=DAY_PHASES.map(p=>{
+    const m=dayMarkById(p.id);
+    const done=m?dayMarkDone(m):false;
+    const here=n>=p.s&&n<p.e;
+    const gone=n>=p.e;
+    const title=(m?dayMarkTitle(m):p.l+" \u00b7 "+hhmm(p.s)+"\u2013"+hhmm(p.e));
+    return '<button type="button" class="dsblock c'+p.c+(done?" done":"")+(here?" here":"")+(gone&&!done?" gone":"")+'" '+
+      'style="flex:'+(p.e-p.s)+' 1 0" title="'+esc(title)+'"'+
+      (m?' onclick="togDayMark(\''+m.id+'\')"':' disabled')+'>'+
+      '<span class="dsbl">'+(done?"\u2713 ":"")+esc(p.l)+'</span></button>';
   }).join("");
-  const next=DAY_MARKS.find(m=>!dayMarkDone(m)&&n<(m.to||m.at));
-  const here=DAY_MARKS.filter(m=>n>=m.at-30&&n<=(m.to||m.at)+30).slice(-1)[0];
+  const sign=dayMarkById("signout");
+  const phase=dayPhaseNow(n);
+  const mark=phase?dayMarkById(phase.id):null;
   const say=protectLeftMs()?("Protected \u00b7 "+fmtLeft(protectLeftMs())+" left")
-    :(here&&!dayMarkDone(here)?(here.s||here.l)
-    :(next?"next "+next.t+" \u00b7 "+(next.s||next.l):"day done"));
-  return '<div class="dsrail" title="The day from report to sign-out">'+
-      '<div class="dsfill" style="width:'+pct.toFixed(2)+'%"></div>'+dots+
+    :(phase?((mark&&dayMarkDone(mark)?"\u2713 ":"")+phase.l)
+    :(n<DAY_START_MIN?"before report":"day done"));
+  return '<div class="dsbar" title="The day from the 6 AM report to the 6 PM sign-out">'+blocks+
       (live?'<span class="dshere" style="left:'+pct.toFixed(2)+'%"></span>':"")+
     '</div>'+
+    (sign?'<button type="button" class="dsend'+(dayMarkDone(sign)?" done":"")+'" '+
+      'title="'+esc(dayMarkTitle(sign))+'" onclick="togDayMark(\'signout\')">'+
+      (dayMarkDone(sign)?"\u2713":"\u25cb")+' 6 PM</button>':"")+
     '<span class="dssay'+(protectLeftMs()?" prot":"")+'">'+esc(say)+'</span>'+
-    '<span class="dsclock">'+esc(String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0"))+'</span>';
+    '<span class="dsclock">'+esc(hhmm(n))+'</span>';
 }
+function hhmm(n){return String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.round(n)%60).padStart(2,"0")}
 function renderDayMarks(){
   const el=document.getElementById("daymarks");
   if(el)el.innerHTML=dayMarksHtml();
@@ -9123,10 +9159,13 @@ function chartCheckListRow(c){
       chartCheckMiniButtons(c)+
       '<span class="car">'+(open?"▾":"▸")+'</span></div>'+
     (open?'<div class="wounddetail">'+
-      ctx+patientSavedInfo(chartCheckRound(c))+
+      // what there is to do on this patient comes first: the card is opened
+      // to work from, not to read
+      ctx+chartCheckTasksHtml(c)+chartCheckTodoAddHtml(c)+
+      patientSavedInfo(chartCheckRound(c))+
       '<div class="rowflex" style="margin:4px 0 0">'+(dl?'<span class="dl '+dl.cls+'">'+clockIcon()+dl.txt+'</span>':"")+dlBtnsHtml(c)+'</div>'+
       chartCheckButtonsHtml(c)+
-      chartCheckNoteHtml(c)+chartCheckTasksHtml(c)+chartCheckTodoAddHtml(c)+(chartCheckRound(c)?patientMoveButtons(chartCheckRound(c)):"")+
+      chartCheckNoteHtml(c)+(chartCheckRound(c)?patientMoveButtons(chartCheckRound(c)):"")+
       '<div class="cardbtns">'+linkedSourceButton(c)+'<button onclick="chartCheckToRounds(\''+c.id+'\')">→ Rounds</button><button onclick="openForm(\''+c.id+'\')">Edit</button><button onclick="copyLine(\''+c.id+'\')">Copy line</button><button onclick="boardMarkSO(\''+c.id+'\')"'+soButtonAttrs(c)+'>SO</button>'+closeDoneButton(c,false)+'</div>'+
     '</div>':"")+
     '</div>';

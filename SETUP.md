@@ -1,3 +1,13 @@
+- **The day, as it is actually worked (v0.0.326)** — the bar is now eight blocks: Report · NCCU · plans out (6–8), See everyone (8–9:30), Chart if able (9:30–10), Consults · procedures (10–12), **Protected hour (12–1)**, Consults · procedures (1–4), NCCU · CC (4–5), Consults (5–6). The three consult-and-procedure stretches share one colour, so the shape of the day reads at a glance; the protected hour is the only block that stands out.
+  - The 4 PM milestone is now **NCCU · CC** and the 10 AM one **Chart if able**, matching the blocks they close.
+
+- **A chart-check card opens on the work (v0.0.325)** — the to-dos, the standing chart-check line and the add box now sit at the very top of an opened chart-check card, above *Patient details / notes* and the sign-out notes. The chart-check note, AM/PM buttons and the rest follow underneath, unchanged.
+
+- **The day as coloured blocks of time (v0.0.324)** — the strip across the top is now one bar of seven blocks, each as wide as it is long: Report (6–8), Plans out · NCCU (8–9:30), See everyone (9:30–10), Consults · chart if free (10–12), **Protected hour (12–1, its own block)**, Afternoon (1–4), Updates · sign-out (4–6).
+  - **A dot travels the bar** through the day. The block you are in is lit; the ones behind fade; nothing turns red.
+  - Tap a block to tick its milestone — a ticked block carries a ✓ and a green edge. The 6 PM sign-out sits at the end as its own cap.
+  - Beside the bar: the block you are in now and the clock. On a phone the labels drop away and the bar is pure colour, with the current block named to its right.
+
 - **Chart checks: your own wording, a timer, and a rank (v0.0.323)**
   - The picker's last entry is **✎ Type my own…** — it turns into a text box on the line. Enter adds it and keeps the box open for the next one; Escape goes back to the list. What you type routes to a sign-out box the same way the catalogue does (*recheck INR before OR* → Heme).
   - Chart checks now take the **same priority button and timer** as to-dos, on the board and on the card. The chip shows its countdown.
