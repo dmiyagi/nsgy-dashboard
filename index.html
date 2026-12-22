@@ -387,6 +387,10 @@ button.rdone.finaldone{background:#123527}
 .chartdot.on{border-color:var(--ok);background:var(--ok);box-shadow:0 0 0 1px rgba(63,214,143,.18)}
 .chartdot.amseen.on{border-color:#1f8f5a;background:#1f8f5a;box-shadow:0 0 0 1px rgba(31,143,90,.18)}
 .chartdotbtn{border:0;background:transparent;padding:2px;cursor:pointer;line-height:0}
+/* on a list row the lights are tapped with a thumb, so they get a real target */
+.chartdotbtn.big{padding:12px 11px;border-radius:50%;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.chartdotbtn.big:active{background:rgba(255,255,255,.07)}
+.chartdots.tap{gap:0;margin:-10px -6px}
 .chartdotbtn .chartdot{pointer-events:none}
 .chartmini{display:inline-flex;gap:5px;align-items:center;flex:0 0 auto}
 .chartmini button{font-size:10.5px;font-weight:900;border:1px solid var(--line);background:var(--card2);color:var(--mut);border-radius:999px;padding:2px 7px;cursor:pointer;font-family:var(--font);white-space:nowrap}
@@ -984,6 +988,14 @@ select.sxrole{min-width:92px;max-width:132px;padding-right:4px}
   font-family:var(--font);font-size:12px;padding:4px 6px;max-width:190px}
 .tcexam button{border:1px solid var(--teal);background:transparent;color:var(--teal);border-radius:7px;
   font-size:11.5px;font-weight:700;padding:4px 10px;cursor:pointer;font-family:var(--font)}
+/* a value nobody has touched in a day: still there, plainly older */
+.slotin.stale{color:var(--mut);border-style:dashed;opacity:.85}
+.slotin.stale:focus{color:var(--text);border-style:solid;opacity:1}
+.slotsum.stale{color:var(--mut);font-style:italic}
+button.slotstale{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:8px;
+  font-family:var(--font);font-size:10.5px;font-weight:800;padding:3px 9px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;margin-left:6px}
+button.slotstale:hover{border-color:var(--e2);color:var(--e2)}
 .slotgrip{cursor:grab;color:var(--mut);font-size:12px;line-height:1;text-align:center;user-select:none;touch-action:none}
 .slotgrip:active{cursor:grabbing}
 .slotrow.held{outline:2px dashed var(--acc);outline-offset:1px}
@@ -1000,6 +1012,20 @@ select.sxrole{min-width:92px;max-width:132px;padding-right:4px}
 .slotctl button:hover:not(:disabled){color:var(--acc)}
 .slotctl button:disabled{opacity:.25;cursor:default}
 .slotcell{display:flex;flex-direction:column;min-width:0;position:relative}
+/* On a phone a parameter box is typed into with a thumb: a real target, and
+   16px text, which is the size below which iOS Safari zooms the whole page
+   the moment you tap a field. */
+@media(max-width:620px){
+  .slotin{font-size:16px;padding:9px 10px;min-height:38px}
+  .slotin::placeholder{font-size:13px}
+  .slotcell .slotin{padding-right:36px}
+  .slotcell .slotx{width:30px;height:30px;font-size:14px}
+  .slotmore{min-height:38px;min-width:44px;font-size:16px}
+  .slothead{padding:6px 0}
+  .slotctl button{min-width:34px;min-height:34px}
+  .slotsum{padding:5px 0}
+  button.slotstale{padding:7px 11px;font-size:12px}
+}
 @media(max-width:620px){.slotfields .slotcell,.slotfields.three .slotcell{flex:1 1 100%}
   .slotmore{flex:1 1 100%;min-height:24px}}
 .slotcell .slotin{padding-right:30px}
@@ -1231,7 +1257,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.327 · 2026-12-20</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.328 · 2026-12-21</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -8075,7 +8101,7 @@ function examQuickSeed(r){
 }
 function toggleExamQuick(id){
   const r=examRecord(id);if(!r)return;
-  examQuickOpen[id]=!examQuickOpen[id];
+  examQuickOpen[id]=!examQuickIsOpen(r);
   if(examQuickOpen[id]){
     const seed=examQuickSeed(r);
     examQuickVals[id]=seed.vals;examQuickFields[id]=seed.fields;examQuickTyped[id]={};
@@ -8133,8 +8159,21 @@ function examQuickFieldHtml(r,k){
     '<button type="button" class="eqdrop" title="Leave this field out of today\'s exam" '+
       'onclick="examQuickDrop(\''+id+'\',\''+k+'\')">×</button></div>';
 }
+// The quick picker is what you use on a round, so it is what a card opens on.
+// Closing it is remembered for that card; it never re-opens behind you.
+function examQuickIsOpen(r){
+  if(!r)return false;
+  if(examQuickOpen[r.id]!==undefined)return !!examQuickOpen[r.id];
+  return !!String(roundPrevExamText(r)||"").trim();
+}
+function examQuickEnsure(r){
+  if(!r||examQuickFields[r.id])return;
+  const seed=examQuickSeed(r);
+  examQuickVals[r.id]=seed.vals;examQuickFields[r.id]=seed.fields;examQuickTyped[r.id]={};
+}
 function examQuickHtml(r){
-  if(!examQuickOpen[r.id])return "";
+  if(!examQuickIsOpen(r))return "";
+  examQuickEnsure(r);
   const id=r.id;
   const prev=String(roundPrevExamText(r)||"").trim();
   const fields=(examQuickFields[id]||[]).filter((k,i,a)=>a.indexOf(k)===i);
@@ -8184,9 +8223,9 @@ function roundExamHtml(r){
   const hasAny=!!String(cur||"").trim()||nHist>0;
   const hasPrev=!!String(prev||"").trim();
   return '<div class="fld"><label>Current exam</label>'+
-    (hasPrev?'<div class="qbtns eqopen"><button type="button" class="'+(examQuickOpen[r.id]?"primary":"")+'" '+
+    (hasPrev?'<div class="qbtns eqopen"><button type="button" class="'+(examQuickIsOpen(r)?"primary":"")+'" '+
       'onclick="toggleExamQuick(\''+r.id+'\')" title="Start from the last exam and change only what is different">'+
-      (examQuickOpen[r.id]?"⌃ Close quick exam":"⊙ Quick exam — from last")+'</button></div>':"")+
+      (examQuickIsOpen(r)?"⌃ Close quick exam":"⊙ Quick exam — from last")+'</button></div>':"")+
     examQuickHtml(r)+
     '<textarea class="evta examta" id="rexam_'+r.id+'" placeholder="Current exam..." style="min-height:60px;margin-top:6px" oninput="examGrow(this);roundExamInput(\''+r.id+'\',this)" onpaste="roundExamPaste(\''+r.id+'\',this)" onblur="roundExamSave(\''+r.id+'\',this,false)">'+esc(cur)+'</textarea></div>'+
     // Save sits with the box it saves, so it is still there when the trend
@@ -8710,10 +8749,19 @@ function toggleRoundFloor(id){
   r.updatedAt=Date.now();
   renderRounds();save();
 }
-function chartDotsHtml(r){
+function chartDotsHtml(r,tap){
   const cc=r.chartChecks||{};
   const checks=roundChecksFor(r);
-  return '<span class="chartdots" title="'+checks.map(c=>c[1]).join(" / ")+'">'+checks.map(([k])=>'<span class="chartdot '+(k==="am"||k==="pmseen"?"amseen ":"")+(cc[k]?"on":"")+'"></span>').join("")+'</span>';
+  const dot=k=>'<span class="chartdot '+(k==="am"||k==="pmseen"?"amseen ":"")+(cc[k]?"on":"")+'"></span>';
+  // on the list the lights are the switches: seen, chart AM, chart PM, each a
+  // finger-sized target so it works on a phone without opening the card
+  const cell=([k,l])=>tap
+    ?'<button type="button" class="chartdotbtn big" title="'+esc(l)+(cc[k]?" \u2014 done, tap to undo":" \u2014 tap when done")+'" '+
+      'aria-label="'+esc(l)+'" aria-pressed="'+(cc[k]?"true":"false")+'" '+
+      'onclick="event.stopPropagation();toggleRoundChart(\''+r.id+'\',\''+k+'\')">'+dot(k)+'</button>'
+    :dot(k);
+  return '<span class="chartdots'+(tap?" tap":"")+'" title="'+checks.map(c=>c[1]).join(" / ")+'">'+
+    checks.map(cell).join("")+'</span>';
 }
 function chartCheckDotsHtml(c){
   const set=chartOnlyChecks();
@@ -8946,7 +8994,7 @@ function roundRowCard(r){
   return '<div class="card crowwrap hastrash'+(roundIsFloor(r)?' floorcard':'')+'" data-id="'+r.id+'" style="border-left-color:'+(r.worry?'var(--e3)':(roundIsFloor(r)?'#5aa7ff':'var(--acc)'))+'">'+trashBtn(r.id,"round")+
    '<div class="crow" onclick="togRoundCollapse(\''+r.id+'\')">'+
     roundStageBox(r)+
-    chartDotsHtml(r)+
+    chartDotsHtml(r,true)+
     noExamBadge(r)+
     roundTodoIndicator(r)+
     (dl?'<span class="rdl dl '+dl.cls+'">'+clockIcon()+dl.txt.replace("due in ","").replace("OVERDUE ","−")+'</span>':"")+
@@ -12853,6 +12901,54 @@ function slotIsLive(r,k,f){
   return !!latest&&slotVal(r,k,f)===latest;
 }
 // what this field held before today's update
+const SO_STALE_MS=24*3600*1000;
+// A number you wrote yesterday is not today's number. It stays — only its
+// colour changes — until you retype it or sweep the card.
+function slotStale(r,k,f){
+  if(k==="drainOutput")k="drain";
+  if(!String(slotVal(r,k,f)||"").trim())return false;
+  const at=((r&&r.slotAt)||{})[k+"."+f]||0;
+  return !!at&&(Date.now()-at)>SO_STALE_MS;
+}
+function slotStaleFields(r){
+  const out=[];
+  (slotActiveKeys(r)||[]).forEach(k=>{
+    (slotVisibleFields(r,k)||[]).forEach(x=>{if(slotStale(r,k,x[0]))out.push([k,x[0]])});
+  });
+  return out;
+}
+function slotStaleAgeHtml(r,k,f){
+  if(k==="drainOutput")k="drain";
+  const at=((r&&r.slotAt)||{})[k+"."+f]||0;
+  if(!at)return "";
+  const d=Math.floor((Date.now()-at)/SO_STALE_MS);
+  return d>=1?(d===1?"a day old":d+" days old"):"";
+}
+function soClearStale(id){
+  const r=findAny(id);if(!r)return;
+  const stale=slotStaleFields(r);
+  if(!stale.length){showToast("Nothing here is older than a day");return}
+  const was=stale.map(([k,f])=>[k,f,slotVal(r,k,f),((r.slotAt||{})[k+"."+f]||0)]);
+  const now=sxNow();
+  r.slots=r.slots||{};r.slotAt=r.slotAt||{};
+  stale.forEach(([k,f])=>{
+    slotCaptureChange(r,k,f);
+    if(r.slots[k])delete r.slots[k][f];
+    r.slotAt[k+"."+f]=now;
+  });
+  stampF(r,"slots");
+  r.updatedAt=Date.now();renderNccu();renderRounds();flushAutosave();refreshNccuReady(id);
+  showToast("Cleared "+was.length+" value"+(was.length===1?"":"s")+" older than a day",()=>{
+    const back=sxNow();
+    was.forEach(([k,f,v,at])=>{
+      r.slots[k]=r.slots[k]||{};
+      if(String(v||"").trim())r.slots[k][f]=v;else delete r.slots[k][f];
+      r.slotAt[k+"."+f]=Math.max(at,0)||back;
+    });
+    stampF(r,"slots");
+    r.updatedAt=Date.now();renderNccu();renderRounds();flushAutosave();refreshNccuReady(id);
+  },"Undo");
+}
 function slotPrev(r,k,f){if(k==="drainOutput")k="drain";return (((r&&r.slotPrev)||{})[k+"."+f])||""}
 function slotCaptureChange(r,k,f){
   if(r.soSnapDay!==todayStr()){r.soSnap={};r.soSnapDay=todayStr()}
@@ -13081,15 +13177,18 @@ function slotRowHtml(r,k,first,last,tier){
   const summary=slotSummary(r,k);
   const inp=(fk,ph)=>{
     const live=slotIsLive(r,k,fk),was=slotPrev(r,k,fk);
+    const old=slotStale(r,k,fk),age=old?slotStaleAgeHtml(r,k,fk):"";
     return '<div class="slotcell">'+
-      '<input class="slotin'+(live?" live":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" value="'+esc(slotVal(r,k,fk))+'" '+
-      'placeholder="'+esc(ph)+'"'+(live?' title="from the Rounds exam — type to take over"':"")+' onclick="event.stopPropagation()" '+
+      '<input class="slotin'+(live?" live":"")+(old?" stale":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" value="'+esc(slotVal(r,k,fk))+'" '+
+      'placeholder="'+esc(ph)+'"'+(live?' title="from the Rounds exam — type to take over"':(old?' title="'+esc(age)+' — type over it or sweep the card"':""))+' onclick="event.stopPropagation()" '+
       'oninput="slotSet(\''+r.id+'\',\''+k+'\',\''+fk+'\',this.value)">'+
       '<button type="button" class="slotx" title="Hide this box" aria-label="Hide '+esc(ph)+'" onclick="event.stopPropagation();slotFieldToggle(\''+r.id+'\',\''+k+'\',\''+fk+'\',true)">×</button>'+
       (was?'<span class="slotwas" title="earlier today">was '+esc(was.slice(0,40))+'</span>':"")+
     '</div>';
   };
   const empty=!f.some(x=>String(slotVal(r,k,x[0])||"").trim());
+  const filled=f.filter(x=>String(slotVal(r,k,x[0])||"").trim());
+  const rowStale=!!filled.length&&filled.every(x=>slotStale(r,k,x[0]));
   const q=s=>esc(s);
   return '<div class="slotrow'+(empty?" empty":"")+(open?" open":"")+(held?" held":"")+(tier?" "+tier:"")+'" data-slot="'+k+'"'+
     ' ondragover="slotDragOver(event,\''+r.id+'\',\''+k+'\')" ondragleave="slotDragLeave(event)" ondrop="slotDrop(event,\''+r.id+'\',\''+k+'\')">'+
@@ -13098,7 +13197,7 @@ function slotRowHtml(r,k,first,last,tier){
       ' onclick="event.stopPropagation();slotGrabTap(\''+r.id+'\',\''+k+'\')">⠿</span>'+
     '<em title="'+q(d.l)+'" class="slothead" onclick="event.stopPropagation();slotRowToggle(\''+r.id+'\',\''+k+'\')">'+
       '<span class="slotcar">'+(open?"▾":"▸")+'</span>'+q(d.l)+'</em>'+
-    (open?"":'<span class="slotsum'+(summary?"":" blank")+'" onclick="event.stopPropagation();slotRowToggle(\''+r.id+'\',\''+k+'\')">'+
+    (open?"":'<span class="slotsum'+(summary?"":" blank")+(rowStale?" stale":"")+'"'+(rowStale?' title="nothing here has changed in a day"':"")+' onclick="event.stopPropagation();slotRowToggle(\''+r.id+'\',\''+k+'\')">'+
       (summary?nccuTextHtml(summary):"—")+'</span>')+
     (open?'<div class="slotfields'+(f.length>2?" three":"")+'">'+f.map(x=>inp(x[0],x[1])).join("")+
       '<button type="button" class="slotmore" title="Add another box to '+q(d.l)+'" '+
@@ -13120,6 +13219,12 @@ function toggleSlotBoard(id){
   if(!slotBoardOpen[id])slotOpen={};     // closing the block closes its fields
   renderNccu();
 }
+function slotStaleBtn(r){
+  const n=slotStaleFields(r).length;
+  if(!n)return "";
+  return '<button type="button" class="slotstale" title="Clear every value that has not changed in a day" '+
+    'onclick="event.stopPropagation();soClearStale(\''+r.id+'\')">\u27f3 Clear old<span class="slotcount">'+n+'</span></button>';
+}
 function slotBoardHtml(r){
   const keys=slotActiveKeys(r);
   const rest=SO_SLOTS.filter(s=>keys.indexOf(s.k)<0);
@@ -13127,11 +13232,12 @@ function slotBoardHtml(r){
     const filled=keys.filter(k=>String(slotSummary(r,k)||"").trim()).length;
     return '<div class="slotboard shut">'+
       '<button type="button" class="slotedit" onclick="event.stopPropagation();toggleSlotBoard(\''+r.id+'\')">'+
-      '⊞ Edit parameters<span class="slotcount">'+filled+'/'+keys.length+'</span></button></div>';
+      '⊞ Edit parameters<span class="slotcount">'+filled+'/'+keys.length+'</span></button>'+
+      slotStaleBtn(r)+'</div>';
   }
   let html='<div class="slotboard">'+
     '<button type="button" class="slotedit on" onclick="event.stopPropagation();toggleSlotBoard(\''+r.id+'\')">'+
-    '⊟ Done editing</button>',group=null;
+    '⊟ Done editing</button>'+slotStaleBtn(r),group=null;
   // a template with its own walk supplies the order; the Neuro/Systems
   // headings would only cut across it
   const walking=!!soProfileKeys(r);

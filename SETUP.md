@@ -1,3 +1,8 @@
+- **A rounds card opens on the exam (v0.0.328)** — the quick picker is now open by default whenever there is a last exam to carry forward, seeded and ready to change a field. Close it on a card and it stays closed for that card; it never re-opens behind you.
+- **The lights on the rounds list are the switches (v0.0.328)** — the three dots on a collapsed row (AM seen · Chart AM · Chart PM) are now tappable, 31×33 px targets that do not make the row any taller. Each tap stamps its own key, so two phones ticking different checks on the same patient both keep their tick.
+- **Values older than a day say so (v0.0.328)** — on an SO card any parameter whose stamp is over 24 hours old is drawn muted with a dashed edge and reads *"2 days old — type over it or sweep the card"*; a whole box with nothing fresh in it greys its summary line. A **⟳ Clear old** button on the parameter bar (with the count) wipes every one of them in a tap, stamped for sync, with Undo.
+- **Tuning parameters on iOS (v0.0.328)** — under 620 px a parameter box is 38 px tall and **16 px text, the size below which Safari zooms the whole page the moment you tap a field**; its ×, the ＋, the move arrows and the row heading all grew to real targets.
+
 - **Less chrome, fewer words (v0.0.327)**
   - The six standing explainer banners at the top of the views are gone — HIPAA, SO board, Calendar, Booking, To-dos and Day. The sync-status line, the downgrade checkpoint and the robot-rep reminder stay, because they say something that changes.
   - **The day blocks now read Report · Rounds · Chart · Consults · Protected · Consults · NCCU · Consults.** The full wording moved to the tooltip and to the line beside the bar.

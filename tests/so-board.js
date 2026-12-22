@@ -1399,3 +1399,72 @@ const slotShutResult=(function(){
     'the remove x on a to-do row is still a filled button');
   report("PASS a row says the priority only when there is one to say");
 })();
+
+// ===== A card opens on the exam; the list lights are switches; old values show
+(function(){
+  const assert=(x,m)=>{if(!x)throw new Error(m)};
+  const fn=n=>{const a=source.indexOf('function '+n+'(');return source.slice(a,source.indexOf('\n}',a)+2)};
+
+  // the quick picker is what a rounds card opens on
+  const isOpen=fn("examQuickIsOpen");
+  assert(isOpen.indexOf("roundPrevExamText")>=0,'the exam no longer opens from the last one');
+  const q=new Function(`
+    const examQuickOpen={a:false,b:true};
+    const roundPrevExamText=r=>r.prev||"";
+    ${isOpen}
+    return {closed:examQuickIsOpen({id:"a",prev:"AOx3"}),
+            forced:examQuickIsOpen({id:"b",prev:""}),
+            fresh:examQuickIsOpen({id:"c",prev:"AOx3"}),
+            nothing:examQuickIsOpen({id:"d",prev:""})};
+  `)();
+  assert(q.fresh===true,'a card with a last exam does not open on the picker');
+  assert(q.closed===false,'closing the picker on a card is not remembered');
+  assert(q.nothing===false,'a card with nothing to carry forward still opens the picker');
+  assert(fn("examQuickHtml").indexOf("examQuickEnsure")>=0,
+    'a defaulted-open picker would render with no fields');
+
+  // the lights on a rounds row are the switches
+  const dots=fn("chartDotsHtml");
+  assert(dots.indexOf("toggleRoundChart")>=0,'the lights on the list cannot be tapped');
+  assert(dots.indexOf("aria-pressed")>=0,'the lights do not say whether they are on');
+  assert(/chartDotsHtml\(r,true\)/.test(source),'the rounds list still draws dead lights');
+  assert(/\.chartdotbtn\.big\{[^}]*padding:12px/.test(source),'the lights are too small for a thumb');
+  // and a parameter box on a phone is typed into without the page zooming
+  assert(/@media\(max-width:620px\)\{\s*\.slotin\{font-size:16px/.test(source),
+    'tapping a parameter on iOS would zoom the whole page');
+  // and that tap merges per check, so two phones cannot clobber each other
+  assert(fn("toggleRoundChart").indexOf("chartChecksAt[k]")>=0,
+    'a tapped light carries no stamp, so a sync would pick a whole-object winner');
+
+  // a value older than a day shows it, and can be swept
+  const st=new Function(`
+    const slotVal=(r,k,f)=>((r.slots||{})[k]||{})[f]||"";
+    const slotActiveKeys=()=>["na"];
+    const slotVisibleFields=()=>[["v","Na"],["w","Osm"]];
+    const SO_STALE_MS=24*3600*1000;
+    ${fn("slotStale")}
+    ${fn("slotStaleFields")}
+    ${fn("slotStaleAgeHtml")}
+    const day=24*3600*1000, now=Date.now();
+    const r={slots:{na:{v:"148",w:"310"}},slotAt:{"na.v":now-2*day,"na.w":now-60000}};
+    return {old:slotStale(r,"na","v"), fresh:slotStale(r,"na","w"),
+            blank:slotStale({slots:{},slotAt:{"na.v":now-2*day}},"na","v"),
+            unstamped:slotStale({slots:{na:{v:"148"}},slotAt:{}},"na","v"),
+            list:slotStaleFields(r).map(x=>x.join(".")).join(),
+            age:slotStaleAgeHtml(r,"na","v")};
+  `)();
+  assert(st.old===true,'a two-day-old value does not read as old');
+  assert(st.fresh===false,'a value typed a minute ago reads as old');
+  assert(st.blank===false,'an empty box counts as an old value');
+  assert(st.unstamped===false,'a value with no stamp is guessed to be old');
+  assert(st.list==="na.v",'the sweep would take the wrong fields: '+st.list);
+  assert(st.age==="2 days old",'the age reads wrong: '+st.age);
+  const clear=fn("soClearStale");
+  assert(clear.indexOf("slotCaptureChange")>=0,'a sweep loses what the value was earlier today');
+  assert(clear.indexOf('stampF(r,"slots")')>=0,'a swept card would not survive a sync');
+  assert(clear.indexOf("showToast")>=0&&clear.indexOf('"Undo"')>=0,'a sweep cannot be undone');
+  assert(/\.slotin\.stale\{/.test(source)&&/\.slotsum\.stale\{/.test(source),
+    'an old value looks the same as a fresh one');
+  assert(source.indexOf("const SO_STALE_MS=24*3600*1000")>=0,'old is no longer a day old');
+  report("PASS the card opens on the exam, the list lights switch, old values show and sweep");
+})();
