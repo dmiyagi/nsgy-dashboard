@@ -301,7 +301,9 @@ button.tbtn.set{border-color:var(--e2);color:var(--e2)}
 .rsteps{margin:6px 0 2px;border-left:2px solid var(--teal);padding-left:9px}
 .phone span[data-ph]{cursor:pointer}
 .phone a{color:var(--acc);font-weight:700;text-decoration:none}
-.crow{display:flex;align-items:center;gap:8px;padding:8px 10px;flex-wrap:nowrap;overflow:hidden;cursor:pointer}
+.crow{display:flex;align-items:center;gap:6px;padding:8px 10px;flex-wrap:nowrap;overflow:hidden;cursor:pointer}
+.crow button.rcheck{width:23px;height:23px;min-width:23px;border-radius:7px;font-size:13px}
+.crow .chartdots{margin-right:1px}
 .crow .rwho{font-weight:700;white-space:nowrap;font-size:13.5px}
 .crow .rprob{color:var(--acc);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:36px;font-size:13px}
 .keyterm{background:rgba(242,211,75,.22);color:#ffe987;border-radius:3px;padding:0 2px;font-weight:900}
@@ -388,9 +390,9 @@ button.rdone.finaldone{background:#123527}
 .chartdot.amseen.on{border-color:#1f8f5a;background:#1f8f5a;box-shadow:0 0 0 1px rgba(31,143,90,.18)}
 .chartdotbtn{border:0;background:transparent;padding:2px;cursor:pointer;line-height:0}
 /* on a list row the lights are tapped with a thumb, so they get a real target */
-.chartdotbtn.big{padding:12px 11px;border-radius:50%;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.chartdotbtn.big{padding:11px 4px;border-radius:7px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .chartdotbtn.big:active{background:rgba(255,255,255,.07)}
-.chartdots.tap{gap:0;margin:-10px -6px}
+.chartdots.tap{gap:0;margin:-9px -4px}
 .chartdotbtn .chartdot{pointer-events:none}
 .chartmini{display:inline-flex;gap:5px;align-items:center;flex:0 0 auto}
 .chartmini button{font-size:10.5px;font-weight:900;border:1px solid var(--line);background:var(--card2);color:var(--mut);border-radius:999px;padding:2px 7px;cursor:pointer;font-family:var(--font);white-space:nowrap}
@@ -1257,7 +1259,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.328 · 2026-12-21</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.329 · 2026-12-22</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>

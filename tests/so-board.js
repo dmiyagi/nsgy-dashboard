@@ -1428,7 +1428,10 @@ const slotShutResult=(function(){
   assert(dots.indexOf("toggleRoundChart")>=0,'the lights on the list cannot be tapped');
   assert(dots.indexOf("aria-pressed")>=0,'the lights do not say whether they are on');
   assert(/chartDotsHtml\(r,true\)/.test(source),'the rounds list still draws dead lights');
-  assert(/\.chartdotbtn\.big\{[^}]*padding:12px/.test(source),'the lights are too small for a thumb');
+  // tall enough for a thumb, narrow enough to leave room for the patient
+  const pad=(source.match(/\.chartdotbtn\.big\{[^}]*padding:(\d+)px (\d+)px/)||[]).slice(1).map(Number);
+  assert(pad[0]>=10,'the lights are too short for a thumb');
+  assert(pad[1]<=5,'the lights eat the room the bed and one-liner need');
   // and a parameter box on a phone is typed into without the page zooming
   assert(/@media\(max-width:620px\)\{\s*\.slotin\{font-size:16px/.test(source),
     'tapping a parameter on iOS would zoom the whole page');
