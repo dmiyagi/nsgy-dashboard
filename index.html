@@ -375,6 +375,13 @@ button.rdone.finaldone{background:#123527}
 .toast button{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:12px;border:1px solid var(--ok);background:transparent;color:var(--ok);cursor:pointer;font-family:var(--font)}
 .swiping-hint{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--e3);font-size:11px;font-weight:800;opacity:0;pointer-events:none}
 .card{position:relative;touch-action:pan-y}
+/* A double tap that lands on a button, a label or the gap between two rows
+   used to zoom the page instead of doing nothing. Scrolling and pinch-to-zoom
+   are untouched; only the double-tap zoom gesture goes. */
+html{-webkit-text-size-adjust:100%}
+body{touch-action:manipulation}
+button,.tab,label,summary,.chip,.dsblock,.chartdotbtn,.rcheck,.xbtn,.eqmode,.eqdrop,
+.todoacu,.slotmore,.slotx,.daymark,.nav button,.navbtn{touch-action:manipulation}
 .lastdone{cursor:pointer}
 .sendto{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
 .sendto select{flex:1 1 132px;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:var(--font);font-size:12.5px;padding:5px 6px}
@@ -390,6 +397,10 @@ button.rdone.finaldone{background:#123527}
 .chartdot.amseen.on{border-color:#1f8f5a;background:#1f8f5a;box-shadow:0 0 0 1px rgba(31,143,90,.18)}
 .chartdotbtn{border:0;background:transparent;padding:2px;cursor:pointer;line-height:0}
 /* on a list row the lights are tapped with a thumb, so they get a real target */
+.eqfree{display:flex;flex-direction:column;gap:3px;margin:8px 0 2px}
+.eqfree label{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.02em}
+.eqfree textarea{min-height:42px}
+.eqfreehint{font-size:10px;color:var(--mut);opacity:.8}
 .chartdotbtn.big{padding:11px 4px;border-radius:7px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .chartdotbtn.big:active{background:rgba(255,255,255,.07)}
 .chartdots.tap{gap:0;margin:-9px -4px}
@@ -1018,6 +1029,11 @@ button.slotstale:hover{border-color:var(--e2);color:var(--e2)}
    16px text, which is the size below which iOS Safari zooms the whole page
    the moment you tap a field. */
 @media(max-width:620px){
+  /* iOS zooms the whole page in when you tap a field under 16px, and leaves it
+     zoomed. Every box you can type in is 16px on a phone for that reason. */
+  input:not([type]),input[type=text],input[type=search],input[type=number],input[type=tel],
+  input[type=date],input[type=time],input[type=datetime-local],input[type=email],input[type=url],
+  input[type=password],select,textarea{font-size:16px}
   .slotin{font-size:16px;padding:9px 10px;min-height:38px}
   .slotin::placeholder{font-size:13px}
   .slotcell .slotin{padding-right:36px}
@@ -1198,6 +1214,9 @@ details.axisinfo .ai .wb{display:block;background:#2a1e10;border:1px solid #6b4b
 .examquick{grid-column:1/-1;display:flex;gap:5px;flex-wrap:wrap}
 .examquick button{font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:var(--card2);color:var(--acc);cursor:pointer;font-family:var(--font)}
 @media(max-width:700px){.exambuilder{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.exambuilder select,.exambuilder input{font-size:13px;padding:7px 8px}.exambuilder .wide{grid-column:span 2}.spinelimbgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* the exam builder's own boxes are in the no-zoom rule too (it is set later,
+   so it has to say so again here) */
+@media(max-width:620px){.exambuilder select,.exambuilder input,.exambuilder textarea{font-size:16px}}
 .dom{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:7px;background:var(--card2)}
 .dom .dn{font-size:12.5px;font-weight:700;margin-bottom:5px}
 .dom .db{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
@@ -1259,7 +1278,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.330 · 2026-12-22</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.332 · 2026-12-23</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -8106,6 +8125,7 @@ function examQuickSeed(r){
 // Pupils and sensation are written as one line out of several fields, so they
 // move as a unit.
 function examQuickGroupOf(k){
+  if(k===EQ_FREE)return EQ_FREE;
   if(k==="pup"||k==="pupilR"||k==="pupilL")return "pup";
   if(k==="SENS"||k==="dermSens"||k==="rueSens"||k==="lueSens"||k==="rleSens"||k==="lleSens")return "SENS";
   return k;
@@ -8135,6 +8155,33 @@ function examQuickLineGroups(line){
   });
   return out;
 }
+// Whatever the fields cannot account for is still exam — "incision c/d/i",
+// "MAE 5/5 throughout", "withdraws x4". It is kept on save either way, but it
+// is also yours to edit, so it gets a box of its own in the panel.
+const EQ_FREE="@free";
+function examQuickFreeLines(r){
+  return String(roundPrevExamText(r)||"").split("\n").map(l=>l.trim())
+    .filter(l=>l&&!examQuickLineGroups(l).length);
+}
+function examQuickFreeText(r,id){
+  const d=examQuickVals[id]||{};
+  if(d[EQ_FREE]!==undefined)return String(d[EQ_FREE]);
+  return examQuickFreeLines(r).join("\n");
+}
+function examQuickSetFree(id,v){
+  examQuickVals[id]=examQuickVals[id]||{};
+  examQuickVals[id][EQ_FREE]=String(v==null?"":v);
+  examQuickDirty[id]=examQuickDirty[id]||{};examQuickDirty[id][EQ_FREE]=true;
+  examQuickPreview(id);
+}
+function examQuickFreeHtml(r){
+  const id=r.id,txt=examQuickFreeText(r,id);
+  return '<div class="eqfree"><label for="eqfree_'+id+'">Other findings — free text</label>'+
+    '<textarea class="evta examta" id="eqfree_'+id+'" rows="2" '+
+      'placeholder="anything the fields above do not cover — incision c/d/i, drains, lines, how they looked" '+
+      'oninput="examGrow(this);examQuickSetFree(\''+id+'\',this.value)">'+esc(txt)+'</textarea>'+
+    '<span class="eqfreehint">kept word for word unless you change it here</span></div>';
+}
 // Saving rewrites only the lines whose field actually moved. Every other line
 // is carried across exactly as it was written — so the panel can no longer
 // reword a finding, drop one it could not parse ("incision c/d/i", "MAE 5/5
@@ -8144,10 +8191,19 @@ function examQuickComposeOver(r,id){
   const vals=examQuickVals[id]||{},fields=examQuickFields[id]||[];
   const moved={};Object.keys(examQuickDirty[id]||{}).forEach(k=>{moved[examQuickGroupOf(k)]=true});
   if(!Object.keys(moved).length)return prev.trim();
+  const freeMoved=!!moved[EQ_FREE];
+  const freeTxt=freeMoved?String(vals[EQ_FREE]||"").split("\n").map(l=>l.trim()).filter(Boolean):[];
   const out=[],wrote={};
   prev.split("\n").map(l=>l.trim()).forEach(l=>{
     if(!l)return;
-    const g=examQuickLineGroups(l).find(x=>moved[x]);
+    const groups=examQuickLineGroups(l);
+    if(!groups.length){                        // a free-text line
+      if(!freeMoved){out.push(l);return}       // untouched: kept byte for byte
+      if(wrote[EQ_FREE])return;                // the edited block stands for all of them
+      wrote[EQ_FREE]=true;freeTxt.forEach(x=>out.push(x));
+      return;
+    }
+    const g=groups.find(x=>moved[x]);
     if(!g){out.push(l);return}                 // untouched: kept byte for byte
     if(wrote[g])return;                        // this group already wrote its line
     wrote[g]=true;
@@ -8155,10 +8211,12 @@ function examQuickComposeOver(r,id){
     const line=kept?examQuickLineOut(vals,g):"";
     if(line)out.push(line);
   });
+  // free text added where the exam had none yet
+  if(freeMoved&&!wrote[EQ_FREE]){wrote[EQ_FREE]=true;freeTxt.forEach(x=>out.push(x))}
   // a field that moved but had no line of its own yet joins at the end
   EX_QUICK_ORDER.forEach(k=>{
     const g=examQuickGroupOf(k);
-    if(!moved[g]||wrote[g])return;
+    if(g===EQ_FREE||!moved[g]||wrote[g])return;
     wrote[g]=true;
     const line=examQuickLineOut(vals,g);
     if(line)out.push(line);
@@ -8234,7 +8292,7 @@ function examQuickFieldHtml(r,k){
 function examQuickIsOpen(r){
   if(!r)return false;
   if(examQuickOpen[r.id]!==undefined)return !!examQuickOpen[r.id];
-  return !!String(roundPrevExamText(r)||"").trim();
+  return true;   // the card opens on the exam, with or without one to carry forward
 }
 function examQuickEnsure(r){
   if(!r)return;
@@ -8247,7 +8305,7 @@ function examQuickEnsure(r){
   if(examQuickFields[r.id]&&examQuickFrom[r.id]===src)return;
   const seed=examQuickSeed(r);
   examQuickVals[r.id]=seed.vals;examQuickFields[r.id]=seed.fields;examQuickTyped[r.id]={};
-  examQuickDirty[r.id]={};examQuickFrom[r.id]=src;
+  examQuickDirty[r.id]={};examQuickFrom[r.id]=src;   // a reseed drops the old free-text edit too
 }
 function examQuickHtml(r){
   if(!examQuickIsOpen(r))return "";
@@ -8265,6 +8323,7 @@ function examQuickHtml(r){
     (prev?'<div class="qbtns eqsame"><button type="button" class="primary" onclick="examQuickSave(\''+id+'\',true)">'+
       '✓ All unchanged — save</button></div>':"")+
     '<div class="eqfields">'+body+'</div>'+
+    examQuickFreeHtml(r)+
     '<div class="eqadd"><select id="eqadd_'+id+'"><option value="">+ add a field…</option>'+
       rest.map(k=>'<option value="'+k+'">'+esc(EX_LABELS[k]||k)+'</option>').join("")+'</select>'+
       '<button type="button" onclick="examQuickAddField(\''+id+'\')">Add</button></div>'+
@@ -8302,9 +8361,9 @@ function roundExamHtml(r){
   const hasAny=!!String(cur||"").trim()||nHist>0;
   const hasPrev=!!String(prev||"").trim();
   return '<div class="fld"><label>Current exam</label>'+
-    (hasPrev?'<div class="qbtns eqopen"><button type="button" class="'+(examQuickIsOpen(r)?"primary":"")+'" '+
-      'onclick="toggleExamQuick(\''+r.id+'\')" title="Start from the last exam and change only what is different">'+
-      (examQuickIsOpen(r)?"⌃ Close quick exam":"⊙ Quick exam — from last")+'</button></div>':"")+
+    '<div class="qbtns eqopen"><button type="button" class="'+(examQuickIsOpen(r)?"primary":"")+'" '+
+      'onclick="toggleExamQuick(\''+r.id+'\')" title="'+(hasPrev?"Start from the last exam and change only what is different":"Fill the exam in field by field")+'">'+
+      (examQuickIsOpen(r)?"⌃ Close quick exam":(hasPrev?"⊙ Quick exam — from last":"⊙ Quick exam"))+'</button></div>'+
     examQuickHtml(r)+
     '<textarea class="evta examta" id="rexam_'+r.id+'" placeholder="Current exam..." style="min-height:60px;margin-top:6px" oninput="examGrow(this);roundExamInput(\''+r.id+'\',this)" onpaste="roundExamPaste(\''+r.id+'\',this)" onblur="roundExamSave(\''+r.id+'\',this,false)">'+esc(cur)+'</textarea></div>'+
     // Save sits with the box it saves, so it is still there when the trend
@@ -9163,27 +9222,18 @@ function renderRounds(){
     return '<div class="card hastrash'+(roundIsFloor(r)?' floorcard':'')+(r.seen?' closedc':'')+'" data-id="'+r.id+'" style="border-left-color:'+(r.seen?'var(--ok)':(r.worry?'var(--e3)':(roundIsFloor(r)?'#5aa7ff':'var(--acc)')))+'">'+trashBtn(r.id,"round")+
      '<div class="badges">'+roundIdentityBadges(r)+roundTodoIndicator(r)+soTmplBadge(r)+worry+tags+rColBtn(r)+'</div>'+
      '<div class="state" style="color:#c8d3e4">'+oneLinerKeyHtml(roundProblemText(r))+'</div>'+
+     roundCardActionsHtml(r)+
      roundCtxHtml(r)+
      rStepsHtml(r)+
      '<textarea class="evta rplan" id="rplan_'+r.id+'" placeholder="Plan / to-dos from rounds… (saves as you type)" style="min-height:34px;margin-top:5px" oninput="roundPlanPreview(\''+r.id+'\',this)" onchange="planSave(\''+r.id+'\',this)" onblur="if(this.value.trim())planSave(\''+r.id+'\',this)">'+esc(r.planDraft||"")+'</textarea>'+
      '<div class="roundsugg" id="rsugg_'+r.id+'">'+roundSuggestHtml(r)+'</div>'+
+     roundExamHtml(r)+
      patientHandoffNotesHtml(r)+
      roundFreeNotesHtml(r)+
-     roundExamHtml(r)+
      roundChartHtml(r)+
-     '<div class="cardbtns">'+
-      '<button onclick="togWorry(\''+r.id+'\')" '+(r.worry?'style="border-color:var(--e2);color:var(--e2)"':"")+'>!</button>'+
-      '<button onclick="toggleRoundFloor(\''+r.id+'\')" '+(roundIsFloor(r)?'style="border-color:#5aa7ff;color:#8fc1ff"':"")+'>Floor</button>'+
-      '<button onclick="roundEdit(\''+r.id+'\')">✎ Edit</button>'+
-      '<button onclick="roundMarkSO(\''+r.id+'\')" '+(r.soCcResp?'style="border-color:var(--e3);color:var(--e3)"':"")+'>SO</button>'+
-      '<button onclick="roundAddWoundAndRemove(\''+r.id+'\')">＋ Wound list</button>'+
-      '<button onclick="roundAddChartAndRemove(\''+r.id+'\')">▤ Chart check</button>'+
-     '</div>'+
-     '<div class="sendto"><select id="st_'+r.id+'" onchange="roundSendPick(\''+r.id+'\',this.value)">'+roundSendOpts(r)+'</select>'+
-       '<input type="date" id="sd_'+r.id+'" value="'+esc((roundSendSel[r.id]||{}).date||"")+'" onchange="roundSendDate(\''+r.id+'\',this.value)" style="background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:var(--font);font-size:12px;padding:4px 6px">'+
-       '<button onclick="roundSend(\''+r.id+'\')">→ Send</button></div>'+
      '</div>';
   }).join("");
+
   let mainHtml="";
   // "Only matches" narrows what is drawn, never what is stored or copied
   const ctxMatch=r=>!roundCtxTerms.length||roundCtxHits(r).length>0;
@@ -9821,7 +9871,24 @@ function patientSavedInfo(r){
   if(!r)return "";
   const details=[r.raw,r.plan,r.note].filter(Boolean);
   const text=details.length?'<details style="margin-top:8px"><summary>Patient details / notes</summary><div class="state" style="white-space:pre-wrap">'+esc(details.join("\n\n"))+'</div></details>':"";
-  return text+patientHandoffNotesHtml(r)+roundFreeNotesHtml(r)+((r.listMode==="chart"||r.listMode==="wound")?roundExamHtml(r):"");
+  const ex=(r.listMode==="chart"||r.listMode==="wound")?roundExamHtml(r):"";
+  return text+ex+patientHandoffNotesHtml(r)+roundFreeNotesHtml(r);
+}
+// The actions you reach for on a round — worry, floor, edit, SO, and the two
+// moves — now sit at the top of the card with the send row under them, instead
+// of at the bottom behind the exam and the notes.
+function roundCardActionsHtml(r){
+  return '<div class="cardbtns cardbtns-top">'+
+      '<button onclick="togWorry(\''+r.id+'\')" '+(r.worry?'style="border-color:var(--e2);color:var(--e2)"':"")+'>!</button>'+
+      '<button onclick="toggleRoundFloor(\''+r.id+'\')" '+(roundIsFloor(r)?'style="border-color:#5aa7ff;color:#8fc1ff"':"")+'>Floor</button>'+
+      '<button onclick="roundEdit(\''+r.id+'\')">✎ Edit</button>'+
+      '<button onclick="roundMarkSO(\''+r.id+'\')" '+(r.soCcResp?'style="border-color:var(--e3);color:var(--e3)"':"")+'>SO</button>'+
+      '<button onclick="roundAddWoundAndRemove(\''+r.id+'\')">＋ Wound list</button>'+
+      '<button onclick="roundAddChartAndRemove(\''+r.id+'\')">▤ Chart check</button>'+
+     '</div>'+
+     '<div class="sendto"><select id="st_'+r.id+'" onchange="roundSendPick(\''+r.id+'\',this.value)">'+roundSendOpts(r)+'</select>'+
+       '<input type="date" id="sd_'+r.id+'" value="'+esc((roundSendSel[r.id]||{}).date||"")+'" onchange="roundSendDate(\''+r.id+'\',this.value)" style="background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:var(--font);font-size:12px;padding:4px 6px">'+
+       '<button onclick="roundSend(\''+r.id+'\')">→ Send</button></div>';
 }
 function patientMoveButtons(r){
   return '<div class="cardbtns"><button onclick="movePatientList(\''+r.id+'\',\'rounds\')">→ Rounds</button><button onclick="movePatientList(\''+r.id+'\',\'chart\')">→ Chart check</button><button onclick="movePatientList(\''+r.id+'\',\'wound\')">＋ Wound check</button></div>';
@@ -10320,9 +10387,19 @@ function roundMarkSO(id){
   renderRounds();renderNccu();flushAutosave();
   showToast(r.soCcResp?("Added to SO board — "+soLabel(r)):("Removed from SO board — "+soLabel(r)));
 }
+// every standing chart check anywhere, so a tick cleared here cannot linger on
+// the board copy of the same item
+function eachChartCheck(fn){
+  ["rounds","consults"].forEach(k=>(S[k]||[]).forEach(o=>{
+    [].concat(o.steps||[],o.tasks||[]).forEach(t=>{if(isChartCheck(t))fn(t,o)});
+  }));
+}
 function clearSeen(){
   const before=S.rounds.map(r=>({id:r.id,seen:!!r.seen,checks:Object.assign({},r.chartChecks||{}),until:r.archiveUntil}));
   const beforeCycle=S.roundCycleAt;
+  // a new day means nothing has been looked at yet, chart checks included
+  const beforeCC=[];
+  eachChartCheck((t,o)=>{if(t.ccDay)beforeCC.push({o:o,t:t,day:t.ccDay,at:t.ccAt})});
   S.roundCycleAt=Date.now();
   let n=0;
   S.rounds.forEach(r=>{
@@ -10335,12 +10412,18 @@ function clearSeen(){
       r.chartChecks={};r.archiveUntil=0;r.updatedAt=now;n++;
     }
   });
-  renderRounds();flushAutosave();
-  if(!n){showToast("Nothing to reset");return}
-  showToast("Reset seen + checks on "+n+" patient"+(n>1?"s":""),()=>{
+  if(beforeCC.length){
+    const now=Date.now();
+    eachChartCheck((t,o)=>{if(t.ccDay){t.ccDay="";t.ccAt=now;o.updatedAt=now}});
+  }
+  renderRounds();renderNccu();render();renderTodos();flushAutosave();
+  if(!n&&!beforeCC.length){showToast("Nothing to reset");return}
+  const what=[n?n+" patient"+(n>1?"s":""):"",beforeCC.length?beforeCC.length+" chart check"+(beforeCC.length>1?"s":""):""].filter(Boolean).join(" · ");
+  showToast("Reset — "+what,()=>{
     S.roundCycleAt=beforeCycle;
     before.forEach(b=>{const r=S.rounds.find(x=>x.id===b.id);if(r){r.seen=b.seen;r.chartChecks=b.checks;r.archiveUntil=b.until;r.updatedAt=Date.now()}});
-    renderRounds();flushAutosave();
+    beforeCC.forEach(b=>{b.t.ccDay=b.day;b.t.ccAt=b.at;b.o.updatedAt=Date.now()});
+    renderRounds();renderNccu();render();renderTodos();flushAutosave();
   },"Undo");
 }
 function delRound(id){
@@ -14507,7 +14590,10 @@ function soComparator(){
 // it, and comes back with them — the SO flag itself is left alone.
 function soOnActiveList(r){
   if(!r)return false;
-  if((S.rounds||[]).indexOf(r)>=0)return !r.listMode||r.listMode==="rounds";
+  // The wound list is the one that takes a patient off the SO board. The
+  // chart-check list is still a row you carry — moving a patient there used to
+  // drop them out of sign-out in silence, flag still set.
+  if((S.rounds||[]).indexOf(r)>=0)return r.listMode!=="wound";
   return !r.closed&&!r.listHidden;
 }
 // The SO board is the rounds list: a patient on rounds, or a chart check,
@@ -14525,7 +14611,9 @@ function nccuCompactTodoHtml(r){
   // meant the other two were invisible unless you opened the card
   const list=nccuTodoArr(r);
   const open=[];
-  list.forEach((t,i)=>{if(t&&!effectivelyDone(r,t)&&String(t.t||"").trim())open.push({i:i,t:t})});
+  // a standing chart check is not work to finish — it keeps its own tick on the
+  // chart-check line and must never appear here with a "done" button
+  list.forEach((t,i)=>{if(t&&!isChartCheck(t)&&!effectivelyDone(r,t)&&String(t.t||"").trim())open.push({i:i,t:t})});
   if(!open.length)return "";
   return open.map(x=>
     '<div class="nccunext">'+

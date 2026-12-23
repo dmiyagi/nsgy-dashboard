@@ -1135,6 +1135,46 @@ const slotShutResult=(function(){
   // a deleted exam must not come back from the other device
   const mh=source.match(/function mergeExamHist\([\s\S]*?\n\}/)[0];
   if(mh.indexOf("dead.indexOf")<0)throw new Error('the trend merges as a union, so a deleted exam returns');
+  // free text is exam too: it is editable in the panel, not just carried along
+  if(source.indexOf("function examQuickFreeLines(")<0)throw new Error('the free-text part of the exam cannot be found');
+  const fhtml=source.match(/function examQuickFreeHtml\([\s\S]*?\n\}/)[0];
+  if(fhtml.indexOf("examQuickSetFree")<0)throw new Error('the free-text box does not save what you type');
+  if(fhtml.indexOf("textarea")<0)throw new Error('free text is not editable as free text');
+  const sf=source.match(/function examQuickSetFree\([\s\S]*?\n\}/)[0];
+  if(sf.indexOf("renderExamCards")>=0)throw new Error('typing free text would re-render and lose the cursor');
+  const co=source.match(/function examQuickComposeOver\([\s\S]*?\n\}/)[0];
+  if(co.indexOf("freeMoved")<0)throw new Error('an edited free-text block is not written back into the exam');
+  // the SO board keeps the chart-check list — only the wound list drops out
+  const oal=source.match(/function soOnActiveList\([\s\S]*?\n\}/)[0];
+  if(/r\.listMode==="rounds"/.test(oal))throw new Error('a patient moved to the chart-check list vanishes from the SO board');
+  if(oal.indexOf('r.listMode!=="wound"')<0)throw new Error('the wound list no longer takes a patient off the SO board');
+  // a mis-aimed double tap must not zoom the page, and no field may be under 16px on a phone
+  if(!/body\{touch-action:manipulation\}/.test(source))throw new Error('a double tap still zooms the page');
+  const mq=source.match(/@media\(max-width:620px\)\{[\s\S]{0,700}?input\[type=text\][\s\S]*?font-size:16px/);
+  if(!mq)throw new Error('a phone field under 16px will zoom iOS in on focus');
+  if(source.indexOf(".exambuilder select,.exambuilder input,.exambuilder textarea{font-size:16px}")<0)throw new Error('the exam builder boxes still zoom iOS in');
+  // the card reads exam first, and the actions sit at the top of it
+  const body=source.match(/roundCardActionsHtml\(r\)\+[\s\S]*?\}\)\.join\(""\);/);
+  if(!body)throw new Error('the action row is not at the top of the rounds card');
+  const b=body[0];
+  if(b.indexOf("roundExamHtml(r)")<0||b.indexOf("patientHandoffNotesHtml(r)")<0)throw new Error('the card lost its exam or its notes');
+  if(b.indexOf("roundExamHtml(r)")>b.indexOf("patientHandoffNotesHtml(r)"))throw new Error('the exam still reads below the sign-out notes');
+  if(b.indexOf("roundCardActionsHtml(r)")>b.indexOf("roundExamHtml(r)"))throw new Error('the actions are not above the exam');
+  const acts=source.match(/function roundCardActionsHtml\([\s\S]*?\n\}/)[0];
+  ["Wound list","Chart check","roundSendOpts","roundSend("].forEach(x=>{
+    if(acts.indexOf(x)<0)throw new Error('the action row lost '+x);
+  });
+  // the exam opens on its click-boxes whether or not there is one to carry forward
+  const io2=source.match(/function examQuickIsOpen\([\s\S]*?\n\}/)[0];
+  if(/roundPrevExamText/.test(io2))throw new Error('a card with no previous exam does not open on the exam fields');
+  // a standing chart check is an acknowledgement, not work to finish
+  const comp=source.match(/function nccuCompactTodoHtml\([\s\S]*?\n\}/)[0];
+  if(comp.indexOf("isChartCheck(t)")<0)throw new Error('a chart check still shows as a to-do on the SO board card');
+  // and the morning reset clears the day's acknowledgements too
+  const cs=source.match(/function clearSeen\([\s\S]*?\n\}/)[0];
+  if(cs.indexOf("eachChartCheck")<0)throw new Error('Reset leaves yesterday\'s chart-check ticks standing');
+  if(cs.indexOf("beforeCC")<0)throw new Error('the reset of chart-check ticks cannot be undone');
+  report("PASS the card leads with its actions and exam, and chart checks are ticks, not to-dos");
   // the builder and the quick view read from one list, not two
   ["EX_OX_OPTS","EX_EYE_OPTS","EX_CMD_OPTS","EX_MOD_OPTS","EX_DRE_OPTS","EX_PUP_OPTS","EX_LABELS"].forEach(c=>{
     if(source.indexOf("const "+c+"=")<0)throw new Error(c+' is not shared with the exam builder');
@@ -1378,7 +1418,9 @@ const slotShutResult=(function(){
     ${fn("boardTodoPatientChoices")}
     return boardTodoPatientChoices().map(x=>x.label);
   `)();
-  assert(out.join()==="B704 Dum,C465 All,EDB27 Gar",
+  // the chart-check list is part of the rounds list, so those patients are
+  // offered too; only the wound list and hidden/closed board cards drop out
+  assert(out.join()==="51SC09,B704 Dum,C465 All,EDB27 Gar",
     'the patient list is wrong: '+out.join(", "));
   // but a to-do already hung on someone off the list keeps them
   const opts=fn("boardTodoPatientOptions");
@@ -1424,7 +1466,9 @@ const slotShutResult=(function(){
 
   // the quick picker is what a rounds card opens on
   const isOpen=fn("examQuickIsOpen");
-  assert(isOpen.indexOf("roundPrevExamText")>=0,'the exam no longer opens from the last one');
+  // it opens whether or not there is a last exam to carry forward
+  assert(/return true/.test(isOpen),'a card does not open on the exam fields');
+  assert(isOpen.indexOf("examQuickOpen[r.id]")>=0,'closing the exam on a card is not remembered');
   const q=new Function(`
     const examQuickOpen={a:false,b:true};
     const roundPrevExamText=r=>r.prev||"";
@@ -1436,7 +1480,8 @@ const slotShutResult=(function(){
   `)();
   assert(q.fresh===true,'a card with a last exam does not open on the picker');
   assert(q.closed===false,'closing the picker on a card is not remembered');
-  assert(q.nothing===false,'a card with nothing to carry forward still opens the picker');
+  // a card with no exam yet opens on the fields too, so there is something to fill in
+  assert(q.nothing===true,'a card with no exam yet does not open on the exam fields');
   assert(fn("examQuickHtml").indexOf("examQuickEnsure")>=0,
     'a defaulted-open picker would render with no fields');
 
@@ -1450,7 +1495,7 @@ const slotShutResult=(function(){
   assert(pad[0]>=10,'the lights are too short for a thumb');
   assert(pad[1]<=5,'the lights eat the room the bed and one-liner need');
   // and a parameter box on a phone is typed into without the page zooming
-  assert(/@media\(max-width:620px\)\{\s*\.slotin\{font-size:16px/.test(source),
+  assert(/@media\(max-width:620px\)\{[\s\S]*?\.slotin\{font-size:16px/.test(source),
     'tapping a parameter on iOS would zoom the whole page');
   // and that tap merges per check, so two phones cannot clobber each other
   assert(fn("toggleRoundChart").indexOf("chartChecksAt[k]")>=0,
