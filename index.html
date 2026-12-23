@@ -1259,7 +1259,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.329 · 2026-12-22</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.330 · 2026-12-22</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -8030,6 +8030,8 @@ let examQuickOpen={};            // id -> true while the picker is showing
 let examQuickVals={};            // id -> {fieldKey:value} being edited
 let examQuickFields={};          // id -> which field rows are showing
 let examQuickTyped={};           // id -> {fieldKey:true} for rows typed by hand
+let examQuickFrom={};            // id -> the exam text the rows were seeded from
+let examQuickDirty={};           // id -> {fieldKey:true} for what actually moved today
 const EX_FIELD_PICKS={ox:EX_OX_OPTS,mental:EX_MENTAL_OPTS,eye:EX_EYE_OPTS,pup:EX_PUP_OPTS,eomi:EX_EOMI_OPTS,
   gaze:EX_GAZE_OPTS,corneal:EX_CORNEAL_OPTS,cough:EX_COUGH_OPTS,face:EX_FACE_OPTS,skin:EX_SKIN_OPTS,
   moves:EX_MOVES_OPTS,cmd:EX_CMD_OPTS,mod:EX_MOD_OPTS,reflex:EX_REFLEX_OPTS,dre:EX_DRE_OPTS,
@@ -8101,21 +8103,86 @@ function examQuickSeed(r){
   const fields=given.length?given:examDefaultFields(r.examMode||v.mode||"basic",r.examLimbs);
   return {vals:vals,fields:fields.filter((k,i,a)=>a.indexOf(k)===i)};
 }
+// Pupils and sensation are written as one line out of several fields, so they
+// move as a unit.
+function examQuickGroupOf(k){
+  if(k==="pup"||k==="pupilR"||k==="pupilL")return "pup";
+  if(k==="SENS"||k==="dermSens"||k==="rueSens"||k==="lueSens"||k==="rleSens"||k==="lleSens")return "SENS";
+  return k;
+}
+function examQuickLineOut(vals,g){
+  const v=vals||{};
+  if(g==="pup"){
+    const sizes=[v.pupilR?"R pupil "+v.pupilR+" mm":"",v.pupilL?"L pupil "+v.pupilL+" mm":""].filter(Boolean).join(", ");
+    return [String(v.pup||"").trim(),sizes].filter(Boolean).join(" · ");
+  }
+  if(g==="SENS"){
+    const sl=[["RUE","rueSens"],["LUE","lueSens"],["RLE","rleSens"],["LLE","lleSens"]]
+      .filter(x=>String(v[x[1]]||"").trim()).map(x=>x[0]+" "+String(v[x[1]]).trim());
+    const derm=String(v.dermSens||"").trim();
+    return (sl.length||derm)?"Sensation: "+sl.concat(derm?[derm]:[]).join("; "):"";
+  }
+  return examQuickLineFor(g,v[g]);
+}
+// what a line of the last exam was about, if anything
+function examQuickLineGroups(line){
+  const v=examStructFromText(String(line||"").trim())||{};
+  const out=[];
+  Object.keys(v).forEach(k=>{
+    if(k==="mode"||!String(v[k]||"").trim())return;
+    const g=examQuickGroupOf(k);
+    if(out.indexOf(g)<0)out.push(g);
+  });
+  return out;
+}
+// Saving rewrites only the lines whose field actually moved. Every other line
+// is carried across exactly as it was written — so the panel can no longer
+// reword a finding, drop one it could not parse ("incision c/d/i", "MAE 5/5
+// throughout"), or lose the words around one it could ("L pupil 5 mm sluggish").
+function examQuickComposeOver(r,id){
+  const prev=String(roundPrevExamText(r)||"");
+  const vals=examQuickVals[id]||{},fields=examQuickFields[id]||[];
+  const moved={};Object.keys(examQuickDirty[id]||{}).forEach(k=>{moved[examQuickGroupOf(k)]=true});
+  if(!Object.keys(moved).length)return prev.trim();
+  const out=[],wrote={};
+  prev.split("\n").map(l=>l.trim()).forEach(l=>{
+    if(!l)return;
+    const g=examQuickLineGroups(l).find(x=>moved[x]);
+    if(!g){out.push(l);return}                 // untouched: kept byte for byte
+    if(wrote[g])return;                        // this group already wrote its line
+    wrote[g]=true;
+    const kept=fields.some(f=>examQuickGroupOf(f)===g);
+    const line=kept?examQuickLineOut(vals,g):"";
+    if(line)out.push(line);
+  });
+  // a field that moved but had no line of its own yet joins at the end
+  EX_QUICK_ORDER.forEach(k=>{
+    const g=examQuickGroupOf(k);
+    if(!moved[g]||wrote[g])return;
+    wrote[g]=true;
+    const line=examQuickLineOut(vals,g);
+    if(line)out.push(line);
+  });
+  return out.join("\n").trim();
+}
+function examQuickPreview(id){
+  const r=examRecord(id);
+  const t=r?examQuickComposeOver(r,id):"";
+  const el=document.getElementById("eqprev_"+id);
+  if(el)el.textContent=t||"— nothing picked yet —";
+}
 function toggleExamQuick(id){
   const r=examRecord(id);if(!r)return;
   examQuickOpen[id]=!examQuickIsOpen(r);
-  if(examQuickOpen[id]){
-    const seed=examQuickSeed(r);
-    examQuickVals[id]=seed.vals;examQuickFields[id]=seed.fields;examQuickTyped[id]={};
-  }
+  if(examQuickOpen[id]){delete examQuickFields[id];examQuickEnsure(r)}
   renderExamCards(id);
 }
 // typing must not redraw the card underneath the cursor, so only the preview moves
 function examQuickSet(id,k,v){
   examQuickVals[id]=examQuickVals[id]||{};
   examQuickVals[id][k]=String(v||"").trim();
-  const el=document.getElementById("eqprev_"+id);
-  if(el)el.textContent=examQuickCompose(examQuickVals[id])||"— nothing picked yet —";
+  examQuickDirty[id]=examQuickDirty[id]||{};examQuickDirty[id][k]=true;
+  examQuickPreview(id);
 }
 function examQuickType(id,k){
   examQuickTyped[id]=examQuickTyped[id]||{};
@@ -8126,6 +8193,7 @@ function examQuickType(id,k){
 }
 function examQuickDrop(id,k){
   examQuickFields[id]=(examQuickFields[id]||[]).filter(x=>x!==k);
+  examQuickDirty[id]=examQuickDirty[id]||{};examQuickDirty[id][k]=true;
   if(examQuickVals[id]){
     delete examQuickVals[id][k];
     if(k==="pup"){delete examQuickVals[id].pupilR;delete examQuickVals[id].pupilL}
@@ -8169,9 +8237,17 @@ function examQuickIsOpen(r){
   return !!String(roundPrevExamText(r)||"").trim();
 }
 function examQuickEnsure(r){
-  if(!r||examQuickFields[r.id])return;
+  if(!r)return;
+  // The rows are a copy of the last exam, taken once. When that exam moves —
+  // saved from the box below, or merged in from the other device — the copy on
+  // screen is yesterday's, and saving it would put the old exam back over the
+  // new one. So the copy is tied to the exam it was taken from, and is retaken
+  // the moment that exam is no longer the current one.
+  const src=String(roundPrevExamText(r)||"").trim();
+  if(examQuickFields[r.id]&&examQuickFrom[r.id]===src)return;
   const seed=examQuickSeed(r);
   examQuickVals[r.id]=seed.vals;examQuickFields[r.id]=seed.fields;examQuickTyped[r.id]={};
+  examQuickDirty[r.id]={};examQuickFrom[r.id]=src;
 }
 function examQuickHtml(r){
   if(!examQuickIsOpen(r))return "";
@@ -8182,22 +8258,23 @@ function examQuickHtml(r){
   const rest=examAllFieldKeys().filter(k=>!fields.includes(k));
   const body=fields.length?fields.map(k=>examQuickFieldHtml(r,k)).join(""):
     '<div class="eqempty">No fields yet — add the ones you examined below.</div>';
+  const noneMoved=!Object.keys(examQuickDirty[id]||{}).length;
   return '<div class="exquick">'+
     '<div class="eqhead"><b>Exam fields</b><span>'+
-      (prev?"each one starts where it was — change only what moved":"nothing to carry forward yet")+'</span></div>'+
+      (prev?"change only what moved — the rest is kept word for word":"nothing to carry forward yet")+'</span></div>'+
     (prev?'<div class="qbtns eqsame"><button type="button" class="primary" onclick="examQuickSave(\''+id+'\',true)">'+
       '✓ All unchanged — save</button></div>':"")+
     '<div class="eqfields">'+body+'</div>'+
     '<div class="eqadd"><select id="eqadd_'+id+'"><option value="">+ add a field…</option>'+
       rest.map(k=>'<option value="'+k+'">'+esc(EX_LABELS[k]||k)+'</option>').join("")+'</select>'+
       '<button type="button" onclick="examQuickAddField(\''+id+'\')">Add</button></div>'+
-    '<div class="eqprev" id="eqprev_'+id+'">'+esc(examQuickCompose(examQuickVals[id]||{})||"— nothing picked yet —")+'</div>'+
-    '<div class="qbtns"><button type="button" class="primary" onclick="examQuickSave(\''+id+'\',false)">Save exam</button>'+
+    '<div class="eqprev" id="eqprev_'+id+'">'+esc(examQuickComposeOver(r,id)||"— nothing picked yet —")+'</div>'+
+    '<div class="qbtns"><button type="button" class="primary" onclick="examQuickSave(\''+id+'\','+(noneMoved?"true":"false")+')">Save exam</button>'+
     '<button type="button" onclick="toggleExamQuick(\''+id+'\')">Close</button></div></div>';
 }
 function examQuickSave(id,sameAsBefore){
   const r=examRecord(id);if(!r)return;
-  const txt=sameAsBefore?String(roundPrevExamText(r)||"").trim():examQuickCompose(examQuickVals[id]||{});
+  const txt=sameAsBefore?String(roundPrevExamText(r)||"").trim():examQuickComposeOver(r,id);
   if(!String(txt).trim()){showToast("Nothing to save — every field is empty");return}
   examQuickOpen[id]=false;
   // an identical exam is not an edit: no stamp, no save, nothing for the
@@ -8271,10 +8348,12 @@ function clearRoundExam(id){
   const r=examRecord(id);if(!r)return;
   const before=r.exam;
   if(!String(before===undefined?roundPrevExamText(r):before||"").trim()){showToast("Current exam is already empty");return}
-  r.exam="";r.updatedAt=Date.now();renderExamCards(id);flushAutosave();
+  r.exam="";r.examAt=sxNow();stampF(r,"exam");
+  r.updatedAt=Date.now();renderExamCards(id);flushAutosave();
   showToast("Current exam cleared — "+r.label,()=>{
     const rr=examRecord(id);if(!rr)return;
     if(before===undefined)delete rr.exam;else rr.exam=before;
+    rr.examAt=sxNow();stampF(rr,"exam");
     rr.updatedAt=Date.now();renderExamCards(id);flushAutosave();
   },"Undo");
 }
@@ -8283,13 +8362,17 @@ function clearRoundExamAll(id){
   const r=examRecord(id);if(!r)return;
   const before={exam:r.exam,hist:(r.examHist||[]).slice(),prev:r.prevExam,had:"exam" in r};
   if(!String(r.exam||"").trim()&&!before.hist.length&&!String(r.prevExam||"").trim()){showToast("No exams to clear");return}
+  before.gone=(r.examHistGone||[]).slice();
+  examHistForget(r,before.hist.map(h=>h&&h.text).concat([before.exam,before.prev]));
   r.exam="";r.examHist=[];r.prevExam="";
+  r.examAt=sxNow();stampF(r,"exam");stampF(r,"prevExam");
   if(editingExamHist&&editingExamHist.indexOf(id+":")===0)editingExamHist="";
   r.updatedAt=Date.now();renderExamCards(id);flushAutosave();
   showToast("Cleared all exams — "+r.label,()=>{
     const rr=examRecord(id);if(!rr)return;
     if(before.had)rr.exam=before.exam;else delete rr.exam;
-    rr.examHist=before.hist;rr.prevExam=before.prev;
+    rr.examHist=before.hist;rr.prevExam=before.prev;rr.examHistGone=before.gone;
+    rr.examAt=sxNow();stampF(rr,"exam");stampF(rr,"prevExam");
     rr.updatedAt=Date.now();renderExamCards(id);flushAutosave();
   },"Undo");
 }
@@ -8297,14 +8380,18 @@ function delRoundExamHist(id,i){
   const r=examRecord(id);if(!r||!r.examHist||!r.examHist[i])return;
   const removed=r.examHist[i];
   r.examOpen=true;examHistOpen[id]=true;   // keep the trend panel where it was
+  const goneWas=(r.examHistGone||[]).slice();
   r.examHist.splice(i,1);
-  r.prevExam=roundPrevExamText(r);
+  examHistForget(r,[removed&&removed.text]);
+  r.prevExam=roundPrevExamText(r);stampF(r,"prevExam");
   if(editingExamHist===id+":"+i)editingExamHist="";
   r.updatedAt=Date.now();renderExamCards(id);flushAutosave();
   showToast("Exam deleted — "+String(removed.text||"").slice(0,34),()=>{
     const rr=examRecord(id);if(!rr)return;
     rr.examHist=rr.examHist||[];rr.examHist.splice(i,0,removed);
-    rr.prevExam=roundPrevExamText(rr);rr.updatedAt=Date.now();renderExamCards(id);flushAutosave();
+    rr.examHistGone=goneWas;
+    rr.prevExam=roundPrevExamText(rr);stampF(rr,"prevExam");
+    rr.updatedAt=Date.now();renderExamCards(id);flushAutosave();
   },"Undo");
 }
 function toggleExamFields(id){
@@ -8319,12 +8406,27 @@ function roundPrevExamText(r){
   return h?h.text:(r.prevExam||"");
 }
 function examTextKey(t){return String(t||"").replace(/\s+/g," ").trim().toLowerCase()}
+// The trend merges as a union, so without this a deleted exam simply came back
+// from the other device. A deletion is remembered by text, and forgotten again
+// the moment that exam is genuinely re-read and recorded.
+function examHistForget(r,texts){
+  if(!r)return;
+  const gone=(r.examHistGone||[]).slice();
+  (texts||[]).forEach(t=>{const k=examTextKey(t);if(k&&gone.indexOf(k)<0)gone.push(k)});
+  r.examHistGone=gone.slice(-40);
+}
+function examHistRemember(r,text){
+  const k=examTextKey(text);
+  if(!r||!k||!Array.isArray(r.examHistGone))return;
+  r.examHistGone=r.examHistGone.filter(x=>x!==k);
+}
 // One exam per change: an identical re-read only re-times the entry it matches.
 function examHistRecord(r,text,ts){
   if(!r)return false;
   const v=String(text||"").trim();
   r.examHist=Array.isArray(r.examHist)?r.examHist:[];
   if(!v)return false;
+  examHistRemember(r,v);   // re-reading an exam you once deleted brings it back
   const now=ts||Date.now(),last=r.examHist[r.examHist.length-1];
   if(last&&examTextKey(last.text)===examTextKey(v)){
     if(now>(last.ts||0))last.ts=now;
@@ -8588,7 +8690,9 @@ function roundExamSave(id,el,explicit){
     r.exam=v;r.examAt=sxNow();stampF(r,"exam");
     r.prevExam=v;stampF(r,"prevExam");
   }else{
-    r.exam="";
+    // clearing is an edit like any other: without a stamp the other device's
+    // copy was simply newer, and the exam came straight back on the next sync
+    r.exam="";r.examAt=sxNow();stampF(r,"exam");
   }
   // saving is not a request to open the field builder — the Fields button is
   r.updatedAt=Date.now();renderExamCards(id);save();
@@ -16137,7 +16241,7 @@ const MERGE_FIELDS=["listMode","listHidden","noExamNow","exam","prevExam","note"
 // A tap does not go through a typed-field save, so nothing stamped these.
 // Rather than trust two dozen call sites to remember, the save itself notices
 // what actually changed on this device and stamps it.
-const AUTO_STAMP=["tags","worry","isFloor","floorManual","nccuSO","soCcResp","archiveUntil","soPull","examHist",
+const AUTO_STAMP=["tags","worry","isFloor","floorManual","nccuSO","soCcResp","archiveUntil","soPull","examHist","examHistGone",
   "E","O","W","cQuick","domains","mods","lastDone","deadlineISO","snoozeISO","timersOff",
   "evq","wf","needsInterpreter","language","roundId","sourceId","todoPatient"];
 function autoStampChanges(prevState){
@@ -16285,7 +16389,11 @@ function mergeWorkRecord(primary,secondary){
   primary.tasks=mergeWorkArray(primary.tasks,secondary.tasks,primary,secondary);
   ["workDeleted","workRestored"].forEach(field=>{const a=primary[field]||{},b=secondary[field]||{};primary[field]={};Object.keys(Object.assign({},a,b)).forEach(k=>primary[field][k]=Math.max(a[k]||0,b[k]||0))});
   primary.doneKeys=mergeDoneList(primary,secondary).filter(k=>!workRemoved(primary,k));
-  primary.examHist=mergeExamHist(primary.examHist,secondary.examHist);
+  if(Array.isArray(primary.examHistGone)||Array.isArray(secondary.examHistGone)){
+    const g=(primary.examHistGone||[]).concat(secondary.examHistGone||[]);
+    primary.examHistGone=g.filter((x,i,a)=>a.indexOf(x)===i).slice(-40);
+  }
+  primary.examHist=mergeExamHist(primary.examHist,secondary.examHist,primary.examHistGone);
   primary.sx=mergeSxArray(primary.sx,secondary.sx,primary,secondary);
   mergeRoundCheckState(primary,secondary);
   (primary.steps||[]).concat(primary.tasks||[]).forEach(t=>{if(t&&wasDone(primary,t.t)){t.done=true;t.dueISO=null}});
@@ -16294,12 +16402,14 @@ function mergeWorkRecord(primary,secondary){
 // The last three exams are a log, not a value: an exam written on the phone
 // and one written on the computer are both true, so take the union and keep
 // the three most recent rather than letting one device's list win outright.
-function mergeExamHist(a,b){
+function mergeExamHist(a,b,gone){
   if(!Array.isArray(a)&&!Array.isArray(b))return a||b;
+  const dead=Array.isArray(gone)?gone:[];
   const out=[],seen={};
   (Array.isArray(a)?a:[]).concat(Array.isArray(b)?b:[]).forEach(h=>{
     const t=String(h&&h.text||"").trim();if(!t)return;
     const k=examTextKey(t),ts=h.ts||0;
+    if(dead.indexOf(k)>=0)return;
     if(seen[k]!==undefined){const at=out[seen[k]];if(ts>(at.ts||0)){at.ts=ts;at.text=t}return}
     seen[k]=out.length;out.push({ts:ts,text:t});
   });

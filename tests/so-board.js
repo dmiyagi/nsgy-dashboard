@@ -1117,7 +1117,24 @@ const slotShutResult=(function(){
   // typing must not redraw the card out from under the cursor
   const set=source.match(/function examQuickSet\([\s\S]*?\n\}/)[0];
   if(set.indexOf("renderExamCards")>=0)throw new Error('typing in a field would re-render and lose focus');
-  if(set.indexOf("eqprev_")<0)throw new Error('the preview does not follow what you pick');
+  if(set.indexOf("examQuickPreview")<0&&set.indexOf("eqprev_")<0)throw new Error('the preview does not follow what you pick');
+  if(set.indexOf("examQuickDirty")<0)throw new Error('a changed field is not marked as changed, so the save cannot tell what moved');
+  // The rows are a copy of the last exam. Once that exam moves, the copy is
+  // stale and saving it would put the old exam back — v0.0.329 did exactly that.
+  const ens=source.match(/function examQuickEnsure\([\s\S]*?\n\}/)[0];
+  if(ens.indexOf("examQuickFrom")<0)throw new Error('the quick panel is not tied to the exam it was seeded from');
+  if(/if\(!r\|\|examQuickFields\[r\.id\]\)return/.test(ens))throw new Error('the quick panel caches its rows forever and will clobber a newer exam');
+  // Saving must rewrite only the lines that moved, never recompose the exam
+  const sv=source.match(/function examQuickSave\([\s\S]*?\n\}/)[0];
+  if(sv.indexOf("examQuickComposeOver")<0)throw new Error('saving recomposes the whole exam and drops what it cannot parse');
+  // and clearing an exam has to claim a time of its own, or the other device wins
+  const cl=source.match(/function clearRoundExam\(id\)[\s\S]*?\n\}/)[0];
+  if(cl.indexOf('stampF(r,"exam")')<0)throw new Error('a cleared exam is not stamped and comes back on the next sync');
+  const rs=source.match(/function roundExamSave\([\s\S]*?\n\}/)[0];
+  if(!/r\.exam="";r\.examAt=sxNow\(\);stampF\(r,"exam"\)/.test(rs))throw new Error('saving an emptied exam box is not stamped');
+  // a deleted exam must not come back from the other device
+  const mh=source.match(/function mergeExamHist\([\s\S]*?\n\}/)[0];
+  if(mh.indexOf("dead.indexOf")<0)throw new Error('the trend merges as a union, so a deleted exam returns');
   // the builder and the quick view read from one list, not two
   ["EX_OX_OPTS","EX_EYE_OPTS","EX_CMD_OPTS","EX_MOD_OPTS","EX_DRE_OPTS","EX_PUP_OPTS","EX_LABELS"].forEach(c=>{
     if(source.indexOf("const "+c+"=")<0)throw new Error(c+' is not shared with the exam builder');
