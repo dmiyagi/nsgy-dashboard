@@ -1261,6 +1261,27 @@ const slotShutResult=(function(){
   if(sp.named!=="IP")throw new Error('the muscle boxes are not named');
   // the field's own label must not restyle the little label inside each box
   if(/\.eqfield label\{flex:0 0 108px/.test(source))throw new Error('the muscle labels are dragged out of place by the field label');
+  // a recognised line typed into free text becomes that field's own row
+  if(source.indexOf("function examQuickFreeAbsorb(")<0)
+    throw new Error('a finding typed into free text never becomes a field');
+  const abs=source.match(/function examQuickFreeAbsorb\([\s\S]*?\n\}/)[0];
+  if(abs.indexOf("examStructFromText")<0)throw new Error('free text is never read for findings');
+  if(abs.indexOf("examQuickDirty")<0)throw new Error('a field lifted out of free text is not saved');
+  if(abs.indexOf("examQuickSetFree")<0)throw new Error('the line stays in free text as well as in its field');
+  if(abs.indexOf("keep.push(line)")<0)throw new Error('free text the parser cannot place is thrown away');
+  const freeHtml=source.match(/function examQuickFreeHtml\([\s\S]*?\n\}/)[0];
+  if(freeHtml.indexOf("examQuickFreeAbsorb")<0)throw new Error('nothing lifts the findings out when you tap away');
+  // and the eye findings are read the way they are actually written
+  const eyes=new Function(`
+    const out={};const s=arguments[0];
+    ${source.match(/if\(\/\\beyes\?\\s\+\(\?:open\\s\+\)\?spontaneously[\s\S]*?out\.eye="closed";/)[0]}
+    return out.eye||"";
+  `);
+  [["Eyes to stimulation","open to stimulation"],["eyes to stim","open to stimulation"],
+   ["Eyes to voice","open to voice"],["eyes to pain","opens to pain"],
+   ["eyes open to voice","open to voice"],["eyes closed","closed"]].forEach(([t,want])=>{
+    if(eyes(t)!==want)throw new Error('"'+t+'" reads as "'+eyes(t)+'", not "'+want+'"');
+  });
   const composeFn=source.match(/function examQuickComposeOver\([\s\S]*?\n\}/)[0];
   if(composeFn.indexOf("fields.concat(EX_QUICK_ORDER")<0)throw new Error('the order the rows are in does not decide where a new finding lands');
   // ticking a to-do anywhere ticks every copy of it — the to-do board and the

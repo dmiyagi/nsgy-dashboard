@@ -1360,7 +1360,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.341 · 2026-12-23</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.342 · 2026-12-23</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -7856,9 +7856,10 @@ function examStructFromText(t){
   const ox=s.match(/\b(?:A\+O|A&O|AO|Ox)\s*x?\s*([0-4])\b/i);if(ox)out.ox=/A\+O/i.test(ox[0])?"A+Ox"+ox[1]:"Ox"+ox[1];
   if(ox){const rest=s.slice(ox.index+ox[0].length).split(/[\n,;]/)[0];if(/^\s+(?:in|with|via|using)\b/i.test(rest))out.ox+=rest}
   EX_MENTAL_OPTS.slice(1).forEach(o=>{if(!out.mental&&s.toLowerCase().includes(o.toLowerCase()))out.mental=o});
-  if(/\beyes?\s+open\s+spontaneously\b|\bopen spontaneously\b/i.test(s))out.eye="open spontaneously";
-  else if(/\beyes?\s+open\s+to\s+voice\b|\bopen to voice\b|\bEO\s*voice\b/i.test(s))out.eye="open to voice";
-  else if(/\beyes?\s+open\s+to\s+stim(?:ulation)?\b|\bopen to stim(?:ulation)?\b|\bEO\s*stim\b/i.test(s))out.eye="open to stimulation";
+  if(/\beyes?\s+(?:open\s+)?spontaneously\b|\bopen spontaneously\b/i.test(s))out.eye="open spontaneously";
+  else if(/\beyes?\s+(?:open\s+)?to\s+voice\b|\bopen to voice\b|\bEO\s*voice\b/i.test(s))out.eye="open to voice";
+  else if(/\beyes?\s+(?:open\s+)?to\s+stim(?:ulation)?\b|\bopen to stim(?:ulation)?\b|\bEO\s*stim\b/i.test(s))out.eye="open to stimulation";
+  else if(/\beyes?\s+(?:open\s+)?to\s+pain(?:ful)?\b|\bopens? to pain\b/i.test(s))out.eye="opens to pain";
   else if(/\beyes?\s+open\b|\bEO\b/i.test(s))out.eye="eyes open";
   else if(/\beyes?\s+closed\b|\bclosed\b|\bEC\b/i.test(s))out.eye="closed";
   if(/\bFC\b.*\bwiggle toes\b|\bfollows? commands?\b.*\bwiggle toes\b/i.test(s))out.cmd="FC wiggle toes";
@@ -8337,12 +8338,52 @@ function examQuickSetFree(id,v){
   examQuickDirty[id]=examQuickDirty[id]||{};examQuickDirty[id][EQ_FREE]=true;
   examQuickPreview(id);
 }
+// Free text is the overflow, not a dumping ground. A line typed there that the
+// parser recognises — "Eyes to stimulation", "BLE withdraw" — belongs in that
+// field's own row, where it can be changed from the list like everything else.
+// So when you tap away, those lines are lifted out and become fields.
+function examQuickFreeAbsorb(id){
+  const r=examRecord(id);if(!r)return;
+  examQuickEnsure(r);
+  const txt=examQuickFreeText(r,id);
+  const keep=[],took=[];
+  txt.split("\n").forEach(line=>{
+    const l=String(line||"").trim();
+    if(!l){keep.push(line);return}
+    const v=examStructFromText(l)||{};
+    const keys=Object.keys(v).filter(k=>k!=="mode"&&String(v[k]||"").trim());
+    if(!keys.length){keep.push(line);return}
+    examQuickVals[id]=examQuickVals[id]||{};
+    examQuickDirty[id]=examQuickDirty[id]||{};
+    keys.forEach(k=>{
+      examQuickVals[id][k]=String(v[k]).trim();
+      examQuickDirty[id][k]=true;
+      if(took.indexOf(k)<0)took.push(k);
+    });
+  });
+  if(!took.length)return;
+  // the new rows join where the exam reads them, after the ones already there
+  const list=(examQuickFields[id]||[]).slice();
+  const ord=k=>{const i=EX_QUICK_ORDER.indexOf(examQuickGroupOf(k));return i<0?EX_QUICK_ORDER.length:i};
+  const shown=took.filter(k=>examQuickOptsFor(k)!==undefined||EX_LABELS[k]).filter(k=>list.indexOf(k)<0);
+  shown.forEach(k=>{
+    let at=list.findIndex(x=>ord(x)>ord(k));
+    if(at<0)at=list.length;
+    list.splice(at,0,k);
+  });
+  examQuickFields[id]=list;
+  examQuickSetFree(id,keep.join("\n").replace(/\n{3,}/g,"\n\n").trim());
+  renderExamCards(id);
+  const names=took.map(k=>EX_LABELS[k]||k).filter((x,i,a)=>a.indexOf(x)===i);
+  showToast("Moved into "+names.slice(0,3).join(", ")+(names.length>3?" and "+(names.length-3)+" more":"")+
+    " — change it from the list now");
+}
 function examQuickFreeHtml(r){
   const id=r.id,txt=examQuickFreeText(r,id);
   return '<div class="eqfree"><label for="eqfree_'+id+'">Other findings — free text</label>'+
     '<textarea class="evta examta" id="eqfree_'+id+'" rows="2" '+
       'placeholder="anything the fields above do not cover — incision c/d/i, drains, lines, how they looked" '+
-      'oninput="examGrow(this);examQuickSetFree(\''+id+'\',this.value)">'+esc(txt)+'</textarea>'+
+      'onblur="examQuickFreeAbsorb(\''+r.id+'\')" oninput="examGrow(this);examQuickSetFree(\''+id+'\',this.value)">'+esc(txt)+'</textarea>'+
     '<span class="eqfreehint">kept word for word unless you change it here</span></div>';
 }
 // Saving rewrites only the lines whose field actually moved. Every other line
