@@ -1217,6 +1217,24 @@ const slotShutResult=(function(){
   });
   const fieldRow=source.match(/function examQuickFieldHtml\([\s\S]*?\n\}/)[0];
   if(fieldRow.indexOf("eqgrip")<0)throw new Error('a field row has no handle to drag');
+  // a limb's motor exam is one box per muscle, not one box of slashes
+  if(source.indexOf("const EQ_SPINE=")<0)throw new Error('a limb\'s muscles have no boxes of their own');
+  if(source.indexOf("function eqSpineGridHtml(")<0)throw new Error('the muscle boxes are never drawn');
+  if(source.indexOf("function eqSpineApply(")<0)throw new Error('typing in a muscle box changes nothing');
+  const grid=source.match(/function eqSpineGridHtml\([\s\S]*?\n\}/)[0];
+  if(grid.indexOf("spineMotorParts")<0)throw new Error('an exam already written as 4-/4/4/4/4 does not fill the boxes');
+  const apply=source.match(/function eqSpineApply\([\s\S]*?\n\}/)[0];
+  if(apply.indexOf("examQuickSet")<0)throw new Error('a changed muscle never reaches the exam');
+  if(apply.indexOf('"NT"')<0)throw new Error('a muscle left blank among graded ones loses its place');
+  const sp=new Function(`
+    const EQ_SPINE_UE=["Delt","Bi","Tri","WE","FF","FA"], EQ_SPINE_LE=["IP","Quad","AT","EHL","Gastroc"];
+    ${source.match(/const EQ_SPINE=[\s\S]*?\};/)[0]}
+    return {le:EQ_SPINE.rleSp.length,ue:EQ_SPINE.bueSp.length,named:EQ_SPINE.rleSp[0]};
+  `)();
+  if(sp.le!==5||sp.ue!==6)throw new Error('a limb has the wrong number of muscles');
+  if(sp.named!=="IP")throw new Error('the muscle boxes are not named');
+  // the field's own label must not restyle the little label inside each box
+  if(/\.eqfield label\{flex:0 0 108px/.test(source))throw new Error('the muscle labels are dragged out of place by the field label');
   const composeFn=source.match(/function examQuickComposeOver\([\s\S]*?\n\}/)[0];
   if(composeFn.indexOf("fields.concat(EX_QUICK_ORDER")<0)throw new Error('the order the rows are in does not decide where a new finding lands');
   // ticking a to-do anywhere ticks every copy of it — the to-do board and the

@@ -664,7 +664,19 @@ textarea.examta{overflow-y:hidden;line-height:1.45}
 .eqtpl button{font-family:var(--font);font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;
   border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
 .eqtpl button:hover{border-color:var(--acc);color:var(--acc)}
-.eqfield label{flex:0 0 108px;font-size:10px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.eqspine{display:flex;flex-wrap:wrap;gap:5px;flex:1;min-width:0}
+.eqspcell{display:flex;flex-direction:column;gap:2px;flex:1 1 58px;min-width:46px}
+.eqspcell label{flex:none;font-size:9px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--mut);padding-left:2px}
+.eqspcell input{width:100%;min-width:0;box-sizing:border-box;font-family:var(--font);font-size:13px;
+  font-weight:800;text-align:center;padding:6px 4px;border-radius:8px;border:1px solid var(--line);
+  background:var(--card);color:var(--text)}
+.eqspcell input::placeholder{font-weight:600;color:var(--mut)}
+.eqspcell input:focus{border-color:var(--acc);outline:none}
+.eqrow-spine{align-items:flex-start}
+.eqrow-spine>label{padding-top:14px}
+.eqrow-spine>.eqgrip{padding-top:16px}
+.eqfield>label{flex:0 0 108px;font-size:10px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
 .eqfield select.eqsel,.eqfield input.eqin{flex:1;min-width:0;font-family:var(--font);font-size:12px;font-weight:700;
   padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
 .eqfield input.eqin::placeholder{font-weight:600;color:var(--mut)}
@@ -679,9 +691,16 @@ textarea.examta{overflow-y:hidden;line-height:1.45}
   .eqgrip{flex:0 0 22px;padding:9px 0;font-size:14px;opacity:1;order:1}
   .eqtpl button{padding:7px 12px;font-size:12px}
   .eqfield{flex-wrap:wrap;gap:4px 6px;padding:3px 0}
-  .eqfield label{flex:1 1 calc(100% - 30px);order:2;font-size:10px}
+  .eqfield>label{flex:1 1 calc(100% - 30px);order:2;font-size:10px}
   .eqfield select.eqsel,.eqfield input.eqin{order:3;flex:1 1 auto;width:auto;min-width:0;font-size:16px}
   .eqfield .eqmode,.eqfield .eqdrop{order:4}
+  .eqspine{order:3;flex:1 1 100%;gap:4px}
+  .eqspcell input{font-size:16px;padding:9px 2px}
+  .eqspcell{flex:1 1 0;min-width:0}
+  .eqspcell label{font-size:8.5px;padding-left:0;text-align:center}
+  .eqrow-spine>label{flex:1 1 auto}
+  .eqrow-spine>label,.eqrow-spine>.eqgrip{padding-top:0}
+  .eqrow-spine>.eqdrop{order:2;margin-left:auto}
 }
 .eqadd{display:flex;gap:6px;align-items:center;margin-top:8px}
 .eqadd select{flex:1;min-width:0;font-family:var(--font);font-size:11.5px;font-weight:700;padding:5px 7px;
@@ -1320,7 +1339,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.338 · 2026-12-23</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.339 · 2026-12-23</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -8462,8 +8481,49 @@ function eqGrabTap(id,k){
   eqGrab={id:id,k:k};renderExamCards(id);
   showToast("Picked up — tap the ⠿ on the row you want it above",()=>{eqGrab=null;renderExamCards(id)},"Cancel");
 }
+// A limb's motor exam is five or six muscles, and it was one box holding
+// "4-/4/4/4/4" — to change the IP you retyped the lot and counted slashes.
+// One box per muscle, named, is what the exam actually is.
+const EQ_SPINE_UE=["Delt","Bi","Tri","WE","FF","FA"], EQ_SPINE_LE=["IP","Quad","AT","EHL","Gastroc"];
+const EQ_SPINE={bueSp:EQ_SPINE_UE,rueSp:EQ_SPINE_UE,lueSp:EQ_SPINE_UE,
+                bleSp:EQ_SPINE_LE,rleSp:EQ_SPINE_LE,lleSp:EQ_SPINE_LE};
+function eqSpineApply(id,k){
+  const labs=EQ_SPINE[k];if(!labs)return;
+  const vals=[];
+  for(let i=0;i<labs.length;i++){
+    const el=document.getElementById("eqsp_"+k+"_"+i+"_"+id);
+    vals.push(el?el.value.trim():"");
+  }
+  // a muscle left blank among graded ones is "not tested", not a missing slash
+  examQuickSet(id,k,vals.some(Boolean)?vals.map(v=>v||"NT").join("/"):"");
+}
+function eqSpineGridHtml(id,k,val){
+  const labs=EQ_SPINE[k];
+  const parts=spineMotorParts(val,labs.length);
+  const listId="eqsp_opts_"+k+"_"+id;
+  return '<span class="eqspine">'+
+    '<datalist id="'+listId+'">'+EX_GRADES.map(g=>'<option value="'+esc(g)+'"></option>').join("")+'</datalist>'+
+    labs.map((lab,i)=>
+      '<span class="eqspcell"><label for="eqsp_'+k+'_'+i+'_'+id+'">'+esc(lab)+'</label>'+
+      '<input type="text" inputmode="text" list="'+listId+'" id="eqsp_'+k+'_'+i+'_'+id+'" '+
+        'value="'+esc(parts[i]||"")+'" placeholder="5" aria-label="'+esc((EX_LABELS[k]||k)+" "+lab)+'" '+
+        'oninput="eqSpineApply(\''+id+'\',\''+k+'\')"></span>').join("")+
+    '</span>';
+}
 function examQuickFieldHtml(r,k){
   const id=r.id,vals=examQuickVals[id]||{},val=String(vals[k]||"");
+  if(EQ_SPINE[k]){
+    const held0=!!(eqGrab&&eqGrab.id===id&&eqGrab.k===k);
+    return '<div class="eqfield eqrow-spine'+(held0?" held":"")+'"'+
+      ' ondragover="eqDragOver(event,\''+id+'\',\''+k+'\')" ondragleave="eqDragLeave(event)" ondrop="eqDrop(event,\''+id+'\',\''+k+'\')">'+
+      '<span class="eqgrip" draggable="true" title="Drag to move this field — or tap to pick it up" aria-label="Move '+esc(EX_LABELS[k]||k)+'"'+
+        ' ondragstart="eqDragStart(event,\''+id+'\',\''+k+'\')" ondragend="eqDragEnd()"'+
+        ' onclick="event.stopPropagation();eqGrabTap(\''+id+'\',\''+k+'\')">⠿</span>'+
+      '<label>'+esc(EX_LABELS[k]||k)+'</label>'+
+      eqSpineGridHtml(id,k,val)+
+      '<button type="button" class="eqdrop" title="Leave this field out of today\'s exam" '+
+        'onclick="examQuickDrop(\''+id+'\',\''+k+'\')">×</button></div>';
+  }
   const opts=examQuickOptsFor(k);
   const typed=!opts||!!(examQuickTyped[id]||{})[k];
   let ctrl;
