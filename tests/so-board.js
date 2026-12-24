@@ -1406,8 +1406,19 @@ const slotShutResult=(function(){
   // free text, not just the catalogue
   assert(source.indexOf("function ccAddOwn")>=0,'there is no way to type your own chart check');
   const pick=source.match(/function ccPickerHtml\([\s\S]*?\n\}/)[0];
-  assert(pick.indexOf("@own")>=0,'the list does not offer to type your own');
+  assert(pick.indexOf("ccOwnOpen")>=0,'the list does not offer to type your own');
   assert(pick.indexOf('id="ccown_')>=0,'typing your own has nowhere to type');
+  // The choice is a tap on a button, never a <select>: the phone kept losing the
+  // change event and the pick just sat there in the closed dropdown.
+  assert(!/<select[^>]*ccpick/.test(source),'the chart check is still picked from a dropdown');
+  assert(pick.indexOf("ccPickFromList")>=0,'a chart check cannot be tapped from the list');
+  assert(/function ccPickFromList\(/.test(source),'tapping a chart check does nothing');
+  assert(/function ccListToggle\(/.test(source),'the chart-check list cannot be opened');
+  assert(pick.indexOf('id="ccfind_')>=0,'there is no way to find a check in a long list');
+  // and the SO board writes its cards even when the work before them fails
+  const rn=source.match(/function renderNccu\([\s\S]*?\n\}/)[0];
+  assert(/catch\(e\)\{console\.error\("SO board setup failed/.test(rn),
+    'one throw before the cards leaves the SO board blank');
   // the red dot on a rounds row is for to-dos and urgent checks only
   const ind=source.match(/function roundTodoIndicator\([\s\S]*?\n\}/)[0];
   assert(ind.indexOf("!isChartCheck(s)")>=0,'a quiet standing chart check still reddens the row');

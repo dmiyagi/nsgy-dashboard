@@ -494,9 +494,30 @@ button,.tab,label,summary,.chip,.dsblock,.chartdotbtn,.rcheck,.xbtn,.eqmode,.eqd
 .ccown button{border:0;background:transparent;color:var(--acc);font-family:var(--font);font-size:11px;
   font-weight:900;padding:2px 5px;cursor:pointer}
 .ccown button.ccx{color:var(--mut)}
-select.ccpick{border:1px dashed var(--line);background:transparent;color:var(--mut);border-radius:999px;
-  font-family:var(--font);font-size:10.5px;font-weight:800;padding:2px 6px;cursor:pointer;max-width:200px}
-select.ccpick:hover{color:var(--acc);border-color:var(--acc)}
+button.ccpick{border:1px dashed var(--line);background:transparent;color:var(--mut);border-radius:999px;
+  font-family:var(--font);font-size:10.5px;font-weight:800;padding:3px 9px;cursor:pointer;max-width:200px}
+button.ccpick:hover{color:var(--acc);border-color:var(--acc)}
+.ccpicker{display:inline-flex;flex-direction:column;gap:5px;border:1px dashed var(--acc);border-radius:12px;
+  padding:6px;max-width:360px;vertical-align:top;background:var(--card)}
+.ccpickhead{display:flex;align-items:center;gap:4px}
+.ccfind{flex:1;min-width:0;border:1px solid var(--line);background:transparent;color:var(--text);
+  font-family:var(--font);font-size:12px;font-weight:700;border-radius:8px;padding:5px 8px}
+.ccfind::placeholder{color:var(--mut);font-weight:600}
+.ccopts{display:flex;flex-direction:column;gap:3px;max-height:210px;overflow:auto;-webkit-overflow-scrolling:touch}
+button.ccopt{display:flex;align-items:baseline;gap:6px;text-align:left;width:100%;
+  border:1px solid transparent;background:transparent;color:var(--text);font-family:var(--font);
+  font-size:12.5px;font-weight:700;border-radius:8px;padding:7px 9px;cursor:pointer}
+button.ccopt:hover{background:rgba(255,255,255,.06);border-color:var(--acc);color:var(--acc)}
+button.ccopt.own{color:var(--mut);border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:2px}
+.ccoptslot{font-size:10.5px;font-weight:800;color:var(--mut);margin-left:auto;white-space:nowrap}
+.ccoptnone{font-size:11.5px;font-weight:700;color:var(--mut);padding:6px 9px}
+@media(max-width:620px){
+  .ccpicker{max-width:100%;width:100%}
+  .ccfind{font-size:16px}
+  button.ccpick{font-size:12px;padding:7px 12px}
+  button.ccopt{font-size:14px;padding:11px 10px}
+  .ccopts{max-height:52vh}
+}
 .ccchip .cctime{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:900;color:var(--acc);padding-right:4px}
 .ccchip.over .cctime{color:var(--e3)}
 .ccchip.p-now{border-color:var(--e3)} .ccchip.p-today{border-color:var(--e2)}
@@ -1299,7 +1320,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.337 · 2026-12-23</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.338 · 2026-12-23</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -7288,7 +7309,36 @@ function ccAddFromList(id,v){
 // the list is a shortcut, not the whole vocabulary: anything you type is a
 // chart check too, and it routes to a box the same way
 let ccTyping={};
+let ccListOpen={};
+// A native <select> hands its choice over through a change event, and on the
+// phone that event kept going missing — the pick sat in the closed dropdown and
+// nothing was added. A list of buttons has no such step: a tap IS the choice.
+function ccListToggle(id,on){
+  const v=(on===undefined)?!ccListOpen[id]:!!on;
+  ccListOpen[id]=v;
+  if(v)ccTyping[id]=false;
+  renderNccu();renderRounds();render();
+  if(v)setTimeout(()=>{const el=document.getElementById("ccfind_"+id);if(el&&el.focus)el.focus()},0);
+}
+let ccFind={};
+function ccListFilter(id,v){
+  ccFind[id]=String(v==null?"":v);
+  const box=document.getElementById("cclist_"+id);
+  if(!box)return;
+  const q=ccFind[id].trim().toLowerCase();
+  // "Type my own" carries no text of its own and is always reachable
+  Array.prototype.forEach.call(box.querySelectorAll(".ccopt"),b=>{
+    const t=b.getAttribute("data-t");
+    if(t===null)return;
+    b.style.display=(!q||t.toLowerCase().indexOf(q)>=0)?"":"none";
+  });
+}
+function ccPickFromList(id,text){
+  ccListOpen[id]=false;ccFind[id]="";
+  ccAddFromList(id,text);
+}
 function ccOwnOpen(id,on){
+  ccListOpen[id]=false;
   ccTyping[id]=!!on;
   renderNccu();renderRounds();render();
   if(on)setTimeout(()=>{const el=document.getElementById("ccown_"+id);if(el&&el.focus)el.focus()},0);
@@ -7310,13 +7360,28 @@ function ccPickerHtml(o){
       'else if(event.key===\'Escape\'){ccOwnOpen(\''+o.id+'\',false)}">'+
     '<button type="button" title="Add it" onclick="ccAddOwn(\''+o.id+'\')">\uff0b</button>'+
     '<button type="button" class="ccx" title="Back to the list" onclick="ccOwnOpen(\''+o.id+'\',false)">\u00d7</button></span>';
-  const opts=CC_CATALOG.filter(([l])=>!have[workKey(l)])
-    .map(([l,k])=>'<option value="'+esc(l)+'">'+esc(l)+(slotDef(k)?" \u2192 "+esc(ccSlotLabel(k)):"")+'</option>').join("");
-  return '<select class="ccpick" title="Add something to look at every chart check — it opens the box that answers it" '+
-    'onchange="if(this.value===\'@own\'){this.selectedIndex=0;ccOwnOpen(\''+o.id+'\',true)}'+
-    'else{ccAddFromList(\''+o.id+'\',this.value);this.selectedIndex=0}">'+
-    '<option value="">+ chart check\u2026</option>'+opts+
-    '<option value="@own">\u270e Type my own\u2026</option></select>';
+  if(!ccListOpen[o.id])
+    return '<button type="button" class="ccpick" title="Add something to look at every chart check \u2014 it opens the box that answers it" '+
+      'onclick="event.stopPropagation();ccListToggle(\''+o.id+'\')">+ chart check\u2026</button>';
+  const left=CC_CATALOG.filter(([l])=>!have[workKey(l)]);
+  const q=String(ccFind[o.id]||"").trim().toLowerCase();
+  const rows=left.map(([l,k])=>{
+    const sub=slotDef(k)?" \u2192 "+ccSlotLabel(k):"";
+    const hide=q&&(l+sub).toLowerCase().indexOf(q)<0;
+    return '<button type="button" class="ccopt" data-t="'+esc(l+sub)+'"'+(hide?' style="display:none"':'')+
+      ' onclick="event.stopPropagation();ccPickFromList(\''+o.id+'\',\''+esc(l).replace(/'/g,"\\'")+'\')">'+
+      esc(l)+(sub?'<span class="ccoptslot">'+esc(sub)+'</span>':'')+'</button>';
+  }).join("");
+  return '<span class="ccpicker" id="cclist_'+o.id+'">'+
+    '<span class="ccpickhead">'+
+      '<input type="text" id="ccfind_'+o.id+'" class="ccfind" placeholder="Find a chart check\u2026" '+
+        'value="'+esc(ccFind[o.id]||"")+'" oninput="ccListFilter(\''+o.id+'\',this.value)" '+
+        'onkeydown="if(event.key===\'Escape\')ccListToggle(\''+o.id+'\',false)">'+
+      '<button type="button" class="ccx" title="Close the list" onclick="event.stopPropagation();ccListToggle(\''+o.id+'\',false)">\u00d7</button>'+
+    '</span>'+
+    '<span class="ccopts">'+(rows||'<span class="ccoptnone">every one of these is already on this card</span>')+
+      '<button type="button" class="ccopt own" onclick="event.stopPropagation();ccOwnOpen(\''+o.id+'\',true)">\u270e Type my own\u2026</button>'+
+    '</span></span>';
 }
 function ccChipHtml(o,i,t){
   const on=ccCheckedToday(t);
@@ -14958,14 +15023,25 @@ function soPullUndoAll(){
 function renderNccu(){
   const el=document.getElementById("nccucards");if(!el)return;
   if(pickerHeldIn(el)){_pendingRender=true;deferPendingRender();return}
-  const pulled=soAutoPullAll();
-  renderSoPullNote(pulled);
-  renderNccuHighlightChips();
-  renderSoTmplAll();
-  const db=document.getElementById("nccuDiffBtn");if(db)db.classList.toggle("on",nccuDiff);
-  const sb=document.getElementById("soSortBtns");
-  if(sb)Array.from(sb.children).forEach(b=>b.classList.toggle("on",b.dataset.m===soSortMode()));
-  const pts=nccuPatients();
+  // All of this runs before a single card is written. One throw in here used to
+  // leave the board blank — not "no patients", but nothing at all, because the
+  // line that fills it never ran. The cards matter more than the trimmings.
+  let pulled=null;
+  try{
+    pulled=soAutoPullAll();
+    renderSoPullNote(pulled);
+    renderNccuHighlightChips();
+    renderSoTmplAll();
+    const db=document.getElementById("nccuDiffBtn");if(db)db.classList.toggle("on",nccuDiff);
+    const sb=document.getElementById("soSortBtns");
+    if(sb)Array.from(sb.children).forEach(b=>b.classList.toggle("on",b.dataset.m===soSortMode()));
+  }catch(e){console.error("SO board setup failed — showing the cards anyway",e)}
+  let pts=[];
+  try{pts=nccuPatients()}
+  catch(e){
+    console.error("SO board patient list failed — falling back to everyone flagged",e);
+    pts=[].concat(S.rounds||[],S.consults||[]).filter(r=>r&&r.nccuSO&&!r.closed);
+  }
   el.innerHTML=pts.length?pts.map(r=>{
     try{return nccuCardHtml(r)}
     catch(e){
