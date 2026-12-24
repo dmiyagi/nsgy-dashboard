@@ -1547,6 +1547,25 @@ const slotShutResult=(function(){
   // but an exam that already uses one still draws it
   const fieldHtml=source.match(/function examQuickFieldHtml\([\s\S]*?\n\}/)[0];
   if(fieldHtml.indexOf("EQ_NO_SIDE")>=0)throw new Error('an old exam using one of them would stop rendering');
+  // a limb is often written as a sentence: keep all of it
+  const va=source.match(/const valAfter=[\s\S]*?\n  \};/)[0];
+  if(/\[\^\\\\t,;\\\\n\]/.test(va))throw new Error('a limb value is still cut off at the first comma');
+  if(va.indexOf("EX_NEXT_FIELD")<0)throw new Error('a limb value is not cut where the next field begins');
+  // a value no list offers opens as a box you can type a line into
+  const fh2=source.match(/function examQuickFieldHtml\([\s\S]*?const typed=[^;]*;/)[0];
+  if(fh2.indexOf("written")<0||fh2.indexOf("chose")<0)
+    throw new Error('a written line cannot be edited as a line');
+  // one previous line can answer several fields — write it once
+  const co2=source.match(/function examQuickComposeOver\([\s\S]*?\n\}/)[0];
+  if(co2.indexOf("usedLine")<0)throw new Error('a line shared by several fields is repeated');
+  // the exam keeps its lines on the SO card, in the box and on the clipboard
+  if(source.indexOf("function sxExamLines(")<0)throw new Error('the exam is still flattened onto one line');
+  const asm=source.match(/function sxAssemble\([\s\S]*?\n\}/)[0];
+  if(asm.indexOf("sxExamLines")<0)throw new Error('the SO card does not use the long exam form');
+  const nf=source.match(/function nccuFieldHtml\([\s\S]*?\n\}/)[0];
+  if(nf.indexOf('"<br>"')<0)throw new Error('the card draws no line breaks in the exam');
+  const slotIn=source.match(/const ctl=multi[\s\S]*?: '<input class="slotin/)[0];
+  if(slotIn.indexOf("textarea")<0)throw new Error('the exam box on the SO card is still one line');
   // the sign-out notes are named for when they were written
   const hn=source.match(/function patientHandoffNotesHtml\([\s\S]*?\n\}/)[0];
   [["daytime","Afternoon rounds"],["morning","Morning rounds"],["previous","Previous day notes"]].forEach(([k,l])=>{

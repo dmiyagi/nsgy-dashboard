@@ -1038,6 +1038,9 @@ select.sxrole{min-width:92px;max-width:132px;padding-right:4px}
 .slotfields .slotcell{flex:1 1 calc(50% - 30px);min-width:110px}
 .slotfields.three .slotcell{flex:1 1 calc(33.3% - 24px)}
 .slotin{min-width:0;background:var(--card2);border:1px solid rgba(139,167,214,.20);border-radius:8px;color:var(--text);
+/* the exam box is the long form: it keeps the lines it was written with */
+.slotcell-exam{flex:1 1 100%}
+textarea.slotin.examta{resize:vertical;min-height:52px;line-height:1.45;white-space:pre-wrap;font-family:var(--font)}
   font-family:var(--font);font-size:12.5px;padding:5px 8px}
 .slotin::placeholder{color:#5d6a7e;font-weight:400;font-size:11.5px}
 .slotin:focus{outline:none;border-color:var(--acc)}
@@ -1362,7 +1365,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.344 · 2026-12-23</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.345 · 2026-12-23</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -7923,7 +7926,19 @@ function examStructFromText(t){
   else if(/\bMoves all extremities spontaneously and symmetrically\b/i.test(s))out.moves="Moves all extremities spontaneously and symmetrically";
   else if(/\bMoves all extremities spontaneously\b/i.test(s))out.moves="Moves all extremities spontaneously";
   else if(/\bMoves all extremities symmetrically\b/i.test(s))out.moves="Moves all extremities symmetrically";
-  const valAfter=k=>{const m=s.match(new RegExp("\\b"+k+"\\b\\s*:?\\s*([^\\t,;\\n]+)","i"));return m?m[1].trim():""};
+  // A limb is often written as a sentence — "RUE 2/5 proximally, 4+/5 distally".
+  // Stopping at the first comma threw the second half away, and the field could
+  // never show, let alone edit, what was actually written. So take the rest of
+  // the line and cut it only where another field plainly begins.
+  const EX_NEXT_FIELD=/(?:\b(?:no|absent|present|intact)\s+|[+\u2212-]\s*)?\b(?:BUE|BLE|RUE|LUE|RLE|LLE|PERRL|PERRV|EOMI|SILT|AOx[0-4]|Ox[0-4]|drift|hoffmans?|clonus|DRE|rectal tone|pupils?|corneals?|cough|face|sensation|intubated|sedated)\b/i;
+  const valAfter=k=>{
+    const m=s.match(new RegExp("\\b"+k+"\\b\\s*:?\\s*([^\\t;\\n]+)","i"));
+    if(!m)return "";
+    let v=m[1];
+    const cut=v.search(EX_NEXT_FIELD);
+    if(cut>0)v=v.slice(0,cut);
+    return v.replace(/[,;\s]+$/,"").trim();
+  };
   out.bue=valAfter("BUE");out.ble=valAfter("BLE");
   out.rue=valAfter("RUE");out.lue=valAfter("LUE");out.rle=valAfter("RLE");out.lle=valAfter("LLE");
   [["bueSp","BUE"],["bleSp","BLE"],["rueSp","RUE"],["lueSp","LUE"],["rleSp","RLE"],["lleSp","LLE"]].forEach(([k,l])=>{
@@ -8430,25 +8445,40 @@ function examQuickComposeOver(r,id){
   if(!Object.keys(moved).length)return prev.trim();
   // What the previous exam said for each field, so a field nobody touched keeps
   // its own words rather than being reworded by the parser.
-  const prevLine={},freeLines=[];
+  const prevLine={},lineOf={},freeLines=[];
   let firstField=-1,firstFree=-1;
   prev.split("\n").map(l=>l.trim()).filter(Boolean).forEach((l,i)=>{
     const groups=examQuickLineGroups(l);
     if(!groups.length){if(firstFree<0)firstFree=i;freeLines.push(l);return}
     if(firstField<0)firstField=i;
-    groups.forEach(g=>{if(prevLine[g]===undefined)prevLine[g]=l});
+    // "AOx3, PERRL, EOMI" answers three fields with one line
+    groups.forEach(g=>{if(prevLine[g]===undefined){prevLine[g]=l;lineOf[g]=l}});
   });
   const freeMoved=!!moved[EQ_FREE];
   const free=freeMoved?String(vals[EQ_FREE]||"").split("\n").map(l=>l.trim()).filter(Boolean):freeLines;
   // The rows on the card are the order of the exam. Drag a field and the
   // written exam follows; a field dropped with × is simply not written.
-  const out=[],wrote={};
+  const out=[],wrote={},usedLine={};
   fields.forEach(k=>{
     const g=examQuickGroupOf(k);
     if(g===EQ_FREE||wrote[g])return;
     wrote[g]=true;
-    // moved: rebuilt from what is picked. untouched: the previous line, word for word
-    const line=moved[g]?examQuickLineOut(vals,g):(prevLine[g]||examQuickLineOut(vals,g));
+    if(moved[g]){                               // rebuilt from what is picked
+      const line=examQuickLineOut(vals,g);
+      if(line)out.push(line);
+      return;
+    }
+    const kept=prevLine[g];                     // untouched: the previous line, word for word
+    if(kept){
+      // a line that answers several fields is written once, where the first
+      // of them sits — not once per field
+      if(usedLine[kept])return;
+      usedLine[kept]=true;
+      examQuickLineGroups(kept).forEach(x=>{wrote[x]=true});
+      out.push(kept);
+      return;
+    }
+    const line=examQuickLineOut(vals,g);
     if(line)out.push(line);
   });
   // free text sits where it sat — a preamble stays a preamble
@@ -8616,7 +8646,12 @@ function examQuickFieldHtml(r,k){
         'onclick="examQuickDrop(\''+id+'\',\''+k+'\')">×</button></div>';
   }
   const opts=examQuickOptsFor(k);
-  const typed=!opts||!!(examQuickTyped[id]||{})[k];
+  // "2/5 proximally, 4+/5 distally" is not on any list — it is a line someone
+  // wrote, so it opens in a box you can edit as a line. The ≡ button still
+  // swaps it back to the list.
+  const written=!!opts&&!!val&&!opts.some(o=>examOptionKey(o)===examOptionKey(val));
+  const chose=(examQuickTyped[id]||{})[k];
+  const typed=!opts||(chose===undefined?written:!!chose);
   let ctrl;
   if(typed){
     ctrl='<input type="text" class="eqin" id="eq_'+k+'_'+id+'" value="'+esc(val)+'" '+
@@ -11736,15 +11771,18 @@ function nccuBaseline(r){
 }
 function nccuFieldHtml(r,key,val){
   const cur=String(val||"");
-  if(!nccuDiff)return negHtml(cur);
+  // a line per finding stays a line per finding — the whole exam is still
+  // diffed in one piece, only the breaks it was written with are drawn
+  const brs=h=>h.replace(/\n/g,"<br>");
+  if(!nccuDiff)return brs(negHtml(cur));
   const base=nccuBaseline(r)[key];
-  if(base===undefined||String(base)===cur)return negHtml(cur);
-  return nccuDiffParts(base,cur).map(p=>{
+  if(base===undefined||String(base)===cur)return brs(negHtml(cur));
+  return brs(nccuDiffParts(base,cur).map(p=>{
     if(!p.t.trim())return esc(p.t);
     if(p.s==="same")return nccuTokenHtml(p.t,false);
     if(p.s==="add")return nccuTokenHtml(p.t,true);
     return "";
-  }).join("");
+  }).join(""));
 }
 function nccuFieldChanged(r,key){const base=nccuBaseline(r);return base[key]!==undefined&&String(base[key])!==String((r.so||{})[key]||"")}
 function nccuFieldHead(r,label,title){
@@ -12719,6 +12757,12 @@ function sxStripFieldLabel(t){
   if(/^(?:active problems?|events?|last 24 hrs?|overnight events?)$/i.test(label))return val;
   return label+" "+val;
 }
+// the long form: each written line kept as its own line
+function sxExamLines(t){
+  const ls=String(t||"").split("\n").map(sxClause).filter(Boolean);
+  if(!ls.length)return "";
+  return ls.length===1?sxPeriod(ls[0]):ls.map((l,i)=>i===ls.length-1?sxPeriod(l):l).join("\n");
+}
 function sxClause(t){
   return sxStripFieldLabel(t).replace(/\s+/g," ").replace(/[.;]\s*$/,"").trim();
 }
@@ -13654,6 +13698,10 @@ function slotLine(r,k){
   if(!d||!body)return "";
   return d.k==="exam"?body:(d.l+": "+body);
 }
+// the exam reads a line per finding wherever it is shown on the card
+function slotExamHtml(text){
+  return String(text||"").split("\n").map(l=>l.trim()).filter(Boolean).map(esc).join("<br>");
+}
 function slotLines(r){
   const keys=slotActiveKeys(r),body={};
   keys.forEach(k=>{body[k]=slotBody(r,k)});
@@ -13847,10 +13895,19 @@ function slotRowHtml(r,k,first,last,tier){
   const inp=(fk,ph)=>{
     const live=slotIsLive(r,k,fk),was=slotPrev(r,k,fk);
     const old=slotStale(r,k,fk),age=old?slotStaleAgeHtml(r,k,fk):"";
-    return '<div class="slotcell">'+
-      '<input class="slotin'+(live?" live":"")+(old?" stale":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" value="'+esc(slotVal(r,k,fk))+'" '+
-      'placeholder="'+esc(ph)+'"'+(live?' title="from the Rounds exam — type to take over"':(old?' title="'+esc(age)+' — type over it or sweep the card"':""))+' onclick="event.stopPropagation()" '+
-      'oninput="slotSet(\''+r.id+'\',\''+k+'\',\''+fk+'\',this.value)">'+
+    const tip=live?' title="from the Rounds exam — type to take over"':(old?' title="'+esc(age)+' — type over it or sweep the card"':"");
+    // The exam is written a line per finding. A one-line <input> cannot show a
+    // line break, so the lines ran into each other — "gastrocRLE 4-/4/4/4/4".
+    // The exam box is the long form: a box that keeps its lines.
+    const multi=(k==="exam");
+    const ctl=multi
+      ? '<textarea class="slotin examta'+(live?" live":"")+(old?" stale":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" rows="2" '+
+        'placeholder="'+esc(ph)+'"'+tip+' onclick="event.stopPropagation()" '+
+        'oninput="examGrow(this);slotSet(\''+r.id+'\',\''+k+'\',\''+fk+'\',this.value)">'+esc(slotVal(r,k,fk))+'</textarea>'
+      : '<input class="slotin'+(live?" live":"")+(old?" stale":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" value="'+esc(slotVal(r,k,fk))+'" '+
+        'placeholder="'+esc(ph)+'"'+tip+' onclick="event.stopPropagation()" '+
+        'oninput="slotSet(\''+r.id+'\',\''+k+'\',\''+fk+'\',this.value)">';
+    return '<div class="slotcell'+(multi?" slotcell-exam":"")+'">'+ctl+
       '<button type="button" class="slotx" title="Hide this box" aria-label="Hide '+esc(ph)+'" onclick="event.stopPropagation();slotFieldToggle(\''+r.id+'\',\''+k+'\',\''+fk+'\',true)">×</button>'+
       (was?'<span class="slotwas" title="earlier today">was '+esc(was.slice(0,40))+'</span>':"")+
     '</div>';
@@ -14125,7 +14182,9 @@ function sxAssemble(r){
   // puts it, so when the walk names the exam, the exam row speaks for it.
   const prof=soProfileKeys(r)||[];
   const examInWalk=prof.indexOf("exam")>=0;
-  if(!examInWalk)exams.forEach(x=>lines.push({cls:"state",text:sxPeriod(sxClause(x.t))}));
+  // The exam is written a line per finding and reads as one on the card too —
+  // squeezed onto one line it ran together ("gastroc RLE 4-/4/4/4/4 LLE ...").
+  if(!examInWalk)exams.forEach(x=>lines.push({cls:"state",text:sxExamLines(x.t)}));
   // slots carry the goal → current parameters, in spoken order
   slotLines(r).forEach(l=>{if(l.k!=="exam"||examInWalk||!exams.length)lines.push({cls:"state",slotKey:l.k,label:l.label,tier:l.tier,empty:l.empty,hint:l.hint,
     text:l.body?sxPeriod(l.text):l.text,body:l.body?sxPeriod(l.body):""})});
@@ -14435,7 +14494,10 @@ function sxQuickAddHtml(r,idPrefix){
 function sxReadableLineHtml(r,l){
   if(l.tier==="parent"&&!l.body)return '<b class="plab">'+esc(l.label||l.text)+'</b>';
   const text=l.body||l.text;
-  let html=negHtml(text);
+  // the exam is written a line per finding; HTML would run them together
+  let html=/\n/.test(String(text))
+    ? String(text).split("\n").map(x=>x.trim()).filter(Boolean).map(negHtml).join("<br>")
+    : negHtml(text);
   if(nccuDiff&&l.slotKey){
     const k=l.slotKey,d=slotDef(k),vals={};let changed=false;
     slotVisibleFields(r,k).forEach(([f])=>{
