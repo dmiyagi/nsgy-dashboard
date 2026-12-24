@@ -1264,6 +1264,8 @@ details.axisinfo .ai .wb{display:block;background:#2a1e10;border:1px solid #6b4b
 @media(max-width:620px){.axisref{grid-template-columns:1fr}}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{font-size:12px;font-weight:700;padding:5px 10px;border-radius:16px;border:1px solid var(--line);background:var(--card2);color:var(--mut);cursor:pointer;font-family:var(--font)}
+/* the format the patient reads as, while nothing is pinned */
+#sochips button.auto{border-style:dashed;border-color:var(--acc);color:var(--acc)}
 .chips button.on{background:#12283f;border-color:var(--acc);color:var(--acc)}
 .smartbox{background:#12283f;border:1px solid #274b73;border-radius:12px;margin-top:7px;font-size:12px;color:#b9d6ff;overflow:hidden}
 .smartbox>summary{display:flex;align-items:center;gap:8px;list-style:none;padding:8px 10px;cursor:pointer}
@@ -1360,7 +1362,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.342 · 2026-12-23</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.344 · 2026-12-23</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -4071,6 +4073,17 @@ function migrate(d){
   if(!d.slotVentDietSplit){
     d.slotVentDietSplit=true;
     (d.rounds||[]).concat(d.consults||[],d.formerWounds||[]).forEach(splitVentDiet);
+  }
+  // The format used to be written down once and kept. Now it is read off the
+  // patient unless pinned — so a stored format that the patient does NOT read
+  // as was a deliberate choice, and is kept as a pin. The rest go auto.
+  if(!d.soTmplAuto){
+    d.soTmplAuto=true;
+    (d.rounds||[]).concat(d.consults||[],d.formerWounds||[]).forEach(r=>{
+      if(!r||!r.soT)return;
+      const txt=[r.raw,r.prob,r.one,r.oneLiner,r.label,r.loc,r.note].filter(Boolean).join(" ");
+      if(r.soT!==(detectTmpl(txt)||"floor"))r.soTPin=true;else delete r.soT;
+    });
   }
   if(!d.examHistDedupe){
     d.examHistDedupe=true;
@@ -7642,7 +7655,7 @@ const EX_SENS_OPTS=["","SILT","decreased sensation","sensory level","baseline nu
 const EX_SPINESENS_OPTS=["","+ sensation","- sensation","SILT","decreased","numbness","paresthesias","baseline","UTA"];
 const EX_DRE_OPTS=["","+ DRE","- DRE","DRE intact","DRE decreased","DRE absent","DRE deferred","DRE not indicated"];
 const EX_PUP_OPTS=["","PERRL","PERRV","brisk bilaterally","reactive bilaterally","sluggish bilaterally","NR","R > L","L > R","R > L baseline","L > R baseline","anisocoria baseline","UTA"];
-const EX_LABELS={ox:"Orient",mental:"Mental status",eye:"Eyes",cmd:"Commands",mod:"Modifier",pup:"Pupils",eomi:"Eye movements",gaze:"Gaze/track",cough:"Cough",corneal:"Corneals",face:"Face",skin:"Skin",lines:"Lines / drains",bue:"BUE",ble:"BLE",bueSp:"BUE spine",bleSp:"BLE spine",rueSp:"RUE motor",lueSp:"LUE motor",rleSp:"RLE motor",lleSp:"LLE motor",rue:"RUE single",lue:"LUE single",rle:"RLE single",lle:"LLE single",delt:"Delt",bi:"Bi",tri:"Tri",we:"WE",ff:"FF",fa:"FA",spl:"Lower motor",ucmt:"Upper comment",lcmt:"Lower comment",reflex:"Reflexes",dre:"DRE",rueSens:"RUE sensation",lueSens:"LUE sensation",rleSens:"RLE sensation",lleSens:"LLE sensation",dermSens:"Dermatome / level",drift:"Drift",sens:"Sensation",fontanelle:"Fontanelle",sutures:"Sutures",hc:"Head circumference",moves:"Spontaneous movement",comment:"Comment",extra:"Extra"};
+const EX_LABELS={ox:"Orient",mental:"Mental status",eye:"Eyes",cmd:"Commands",mod:"Modifier",pup:"Pupils",eomi:"Eye movements",gaze:"Gaze/track",cough:"Cough",corneal:"Corneals",face:"Face",skin:"Skin",lines:"Lines / drains",bue:"BUE",ble:"BLE",bueSp:"BUE spine",bleSp:"BLE spine",rueSp:"RUE spine",lueSp:"LUE spine",rleSp:"RLE spine",lleSp:"LLE spine",rue:"RUE single",lue:"LUE single",rle:"RLE single",lle:"LLE single",delt:"Delt",bi:"Bi",tri:"Tri",we:"WE",ff:"FF",fa:"FA",spl:"Lower motor",ucmt:"Upper comment",lcmt:"Lower comment",reflex:"Reflexes",dre:"DRE",rueSens:"RUE sensation",lueSens:"LUE sensation",rleSens:"RLE sensation",lleSens:"LLE sensation",dermSens:"Dermatome / level",drift:"Drift",sens:"Sensation",fontanelle:"Fontanelle",sutures:"Sutures",hc:"Head circumference",moves:"Spontaneous movement",comment:"Comment",extra:"Extra"};
 function examFieldWrap(id,k,label,inner,wide,removable){
   return '<div class="examfield '+(wide?'wide ':'')+(removable?'xable':'')+'"><label>'+label+inner+'</label>'+(removable?'<button type="button" class="xf" title="Hide this field" onclick="roundExamDropField(\''+id+'\',\''+k+'\')">×</button>':"")+'</div>';
 }
@@ -7886,12 +7899,14 @@ function examStructFromText(t){
   else if(/\bgaze conjugate\b/i.test(s))out.gaze="gaze conjugate";
   else if(/\btracks appropriately\b/i.test(s))out.gaze="tracks appropriately";
   else if(/\bgaze dysconjugate\b/i.test(s))out.gaze="gaze dysconjugate";
-  if(/\b(?:no|absent|-)\s*cough\b|\bcough\s*(?:absent|-)\b|\bAbsent cough reflex\b/i.test(s))out.cough="Absent cough reflex";
-  else if(/\b(?:\+|present|intact)\s*cough\b|\bcough\s*(?:present|\+|intact)\b|\bPresent cough reflex\b|\bcough\b/i.test(s))out.cough="Present cough reflex";
-  if(/\bAbsent corneal reflex bilaterally\b|\b(?:no|absent|-)\s*(?:corneal|corneals)\b|\b(?:corneal|corneals)\s*(?:absent|-)\b/i.test(s))out.corneal="Absent corneal reflex bilaterally";
+  // "\b-" can never match: a word boundary before a dash needs a word character
+  // in front of it, so "- cough" fell through to the catch-all and read as PRESENT
+  if(/(?:\bno\b|\babsent\b|[-\u2212])\s*cough\b|\bcough\s*(?:absent|[-\u2212])\b|\bAbsent cough reflex\b/i.test(s))out.cough="Absent cough reflex";
+  else if(/(?:\+|\bpresent\b|\bintact\b)\s*cough\b|\bcough\s*(?:present|\+|intact)\b|\bPresent cough reflex\b|\bcough\b/i.test(s))out.cough="Present cough reflex";
+  if(/\bAbsent corneal reflex bilaterally\b|(?:\bno\b|\babsent\b|[-\u2212])\s*corneals?\b|\bcorneals?\s*(?:absent|[-\u2212])\b/i.test(s))out.corneal="Absent corneal reflex bilaterally";
   else if(/\bPresent left corneal reflex only\b|\bL\s+corneal\b|\bleft\s+corneal\b|\bcorneal\s+L\b/i.test(s))out.corneal="Present left corneal reflex only";
   else if(/\bPresent right corneal reflex only\b|\bR\s+corneal\b|\bright\s+corneal\b|\bcorneal\s+R\b/i.test(s))out.corneal="Present right corneal reflex only";
-  else if(/\bPresent corneal reflex bilaterally\b|\b(?:bilateral|both)\s+corneals?\b|\bcorneals?\s+(?:bilateral|both|present)\b/i.test(s))out.corneal="Present corneal reflex bilaterally";
+  else if(/\bPresent corneal reflex bilaterally\b|\b(?:bilateral|both)\s+corneals?\b|\bcorneals?\s+(?:bilateral|both|present)\b|(?:\+|\bpresent\b|\bintact\b)\s*corneals?\b|\bcorneals?\s*\+/i.test(s))out.corneal="Present corneal reflex bilaterally";
   if(/\bface symmetric\b/i.test(s))out.face="Face symmetric";
   else if(/\b(?:left|L)\s+(?:facial\s+)?droop\b|\b(?:facial\s+)?droop\s+(?:on\s+)?(?:left|L)\b/i.test(s))out.face="L facial droop";
   else if(/\b(?:right|R)\s+(?:facial\s+)?droop\b|\b(?:facial\s+)?droop\s+(?:on\s+)?(?:right|R)\b/i.test(s))out.face="R facial droop";
@@ -8283,7 +8298,21 @@ function examQuickSeed(r){
   const ao=prev.match(/\bAOx([0-4])\b/i);
   if(ao&&vals.ox==="Ox"+ao[1])vals.ox="AOx"+ao[1];
   const given=examGivenFields(v);
-  const fields=given.length?given:examDefaultFields(r.examMode||v.mode||"basic",r.examLimbs);
+  // The rows must come up in the order the exam is actually written, or
+  // reopening the panel would quietly re-sort it back on the next save.
+  const seen=[];
+  prev.split("\n").map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    examQuickLineGroups(l).forEach(g=>{if(seen.indexOf(g)<0)seen.push(g)});
+  });
+  const byLine=(a,b)=>{
+    const ia=seen.indexOf(examQuickGroupOf(a)),ib=seen.indexOf(examQuickGroupOf(b));
+    if(ia<0&&ib<0)return 0;
+    if(ia<0)return 1;
+    if(ib<0)return -1;
+    return ia-ib;
+  };
+  const fields=(given.length?given.slice().sort(byLine)
+                            :examDefaultFields(r.examMode||v.mode||"basic",r.examLimbs));
   return {vals:vals,fields:fields.filter((k,i,a)=>a.indexOf(k)===i)};
 }
 // Pupils and sensation are written as one line out of several fields, so they
@@ -8323,6 +8352,10 @@ function examQuickLineGroups(line){
 // "MAE 5/5 throughout", "withdraws x4". It is kept on save either way, but it
 // is also yours to edit, so it gets a box of its own in the panel.
 const EQ_FREE="@free";
+// not a field — the note that the rows have been reordered
+const EQ_ORDER="@order";
+// muscles and groups with no side on them: not offered on their own
+const EQ_NO_SIDE=["delt","bi","tri","we","ff","fa","spl","ucmt","lcmt"];
 function examQuickFreeLines(r){
   return String(roundPrevExamText(r)||"").split("\n").map(l=>l.trim())
     .filter(l=>l&&!examQuickLineGroups(l).length);
@@ -8395,38 +8428,32 @@ function examQuickComposeOver(r,id){
   const vals=examQuickVals[id]||{},fields=examQuickFields[id]||[];
   const moved={};Object.keys(examQuickDirty[id]||{}).forEach(k=>{moved[examQuickGroupOf(k)]=true});
   if(!Object.keys(moved).length)return prev.trim();
-  const freeMoved=!!moved[EQ_FREE];
-  const freeTxt=freeMoved?String(vals[EQ_FREE]||"").split("\n").map(l=>l.trim()).filter(Boolean):[];
-  const out=[],wrote={};
-  prev.split("\n").map(l=>l.trim()).forEach(l=>{
-    if(!l)return;
+  // What the previous exam said for each field, so a field nobody touched keeps
+  // its own words rather than being reworded by the parser.
+  const prevLine={},freeLines=[];
+  let firstField=-1,firstFree=-1;
+  prev.split("\n").map(l=>l.trim()).filter(Boolean).forEach((l,i)=>{
     const groups=examQuickLineGroups(l);
-    if(!groups.length){                        // a free-text line
-      if(!freeMoved){out.push(l);return}       // untouched: kept byte for byte
-      if(wrote[EQ_FREE])return;                // the edited block stands for all of them
-      wrote[EQ_FREE]=true;freeTxt.forEach(x=>out.push(x));
-      return;
-    }
-    const g=groups.find(x=>moved[x]);
-    if(!g){out.push(l);return}                 // untouched: kept byte for byte
-    if(wrote[g])return;                        // this group already wrote its line
-    wrote[g]=true;
-    const kept=fields.some(f=>examQuickGroupOf(f)===g);
-    const line=kept?examQuickLineOut(vals,g):"";
-    if(line)out.push(line);
+    if(!groups.length){if(firstFree<0)firstFree=i;freeLines.push(l);return}
+    if(firstField<0)firstField=i;
+    groups.forEach(g=>{if(prevLine[g]===undefined)prevLine[g]=l});
   });
-  // free text added where the exam had none yet
-  if(freeMoved&&!wrote[EQ_FREE]){wrote[EQ_FREE]=true;freeTxt.forEach(x=>out.push(x))}
-  // a field that moved but had no line of its own yet joins at the end, in
-  // the order the rows are actually sitting in on the card
-  fields.concat(EX_QUICK_ORDER.filter(k=>fields.indexOf(k)<0)).forEach(k=>{
+  const freeMoved=!!moved[EQ_FREE];
+  const free=freeMoved?String(vals[EQ_FREE]||"").split("\n").map(l=>l.trim()).filter(Boolean):freeLines;
+  // The rows on the card are the order of the exam. Drag a field and the
+  // written exam follows; a field dropped with × is simply not written.
+  const out=[],wrote={};
+  fields.forEach(k=>{
     const g=examQuickGroupOf(k);
-    if(g===EQ_FREE||!moved[g]||wrote[g])return;
+    if(g===EQ_FREE||wrote[g])return;
     wrote[g]=true;
-    const line=examQuickLineOut(vals,g);
+    // moved: rebuilt from what is picked. untouched: the previous line, word for word
+    const line=moved[g]?examQuickLineOut(vals,g):(prevLine[g]||examQuickLineOut(vals,g));
     if(line)out.push(line);
   });
-  return out.join("\n").trim();
+  // free text sits where it sat — a preamble stays a preamble
+  const freeFirst=free.length&&firstFree>=0&&(firstField<0||firstFree<firstField);
+  return (freeFirst?free.concat(out):out.concat(free)).join("\n").trim();
 }
 function examQuickPreview(id){
   const r=examRecord(id);
@@ -8534,6 +8561,8 @@ function eqReorder(id,from,to,after){
   if(at<0)return;
   list.splice(after?at+1:at,0,from);
   examQuickFields[id]=list;
+  // moving a row rewrites the exam, so it counts as a change like any other
+  examQuickDirty[id]=examQuickDirty[id]||{};examQuickDirty[id][EQ_ORDER]=true;
   renderExamCards(id);
 }
 // a finger cannot drag: tap the handle to pick a row up, tap another to drop it
@@ -8641,7 +8670,10 @@ function examQuickHtml(r){
   const id=r.id;
   const prev=String(roundPrevExamText(r)||"").trim();
   const fields=(examQuickFields[id]||[]).filter((k,i,a)=>a.indexOf(k)===i);
-  const rest=examAllFieldKeys().filter(k=>!fields.includes(k));
+  // A bare "Delt" does not say which arm, and the muscle now has a named box
+  // inside RUE/LUE spine anyway. Same for "Lower motor". They still render if
+  // an old exam uses one — they are just not offered as something to add.
+  const rest=examAllFieldKeys().filter(k=>!fields.includes(k)&&EQ_NO_SIDE.indexOf(k)<0);
   const body=fields.length?fields.map(k=>examQuickFieldHtml(r,k)).join(""):
     '<div class="eqempty">No fields yet — add the ones you examined below.</div>';
   const noneMoved=!Object.keys(examQuickDirty[id]||{}).length;
@@ -11043,13 +11075,65 @@ function soLabelShort(r,open){
   if(masked===ab)return full;
   return String(full).replace(new RegExp("\\b"+ab.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i"),masked);
 }
+// The format is read off the patient every time, so a one-liner that grows a
+// "SAH" or a "TLIF" picks up the right sign-out on its own. Choosing a format
+// by hand — on the card or with "Format for all" — pins it, and the pin is
+// what stops the reading; "Auto" lets go of it again.
+function soAutoTmpl(r){
+  if(!r)return "floor";
+  const txt=[r.raw,r.prob,r.one,r.oneLiner,r.label,r.loc,r.note].filter(Boolean).join(" ");
+  return detectTmpl(txt)||"floor";
+}
+function soTmplPinned(r){return !!(r&&r.soTPin&&SO_TMPLS[r.soT])}
+function soTmplKey(r){return soTmplPinned(r)?r.soT:soAutoTmpl(r)}
 function soTemplate(r){
-  const key=(r&&r.soT)||"floor";
-  return SO_TMPLS[key]||SO_TMPLS.floor;
+  return SO_TMPLS[soTmplKey(r)]||SO_TMPLS.floor;
 }
 function normalizeSoTemplate(r){
-  if(r&&(!r.soT||!SO_TMPLS[r.soT]))r.soT="floor";
+  if(r&&r.soTPin&&!SO_TMPLS[r.soT]){delete r.soTPin;delete r.soT}
   return soTemplate(r);
+}
+// put the format back to whatever the patient reads as
+function soAutoTemplate(id){
+  const r=findAny(id);if(!r)return;
+  if(!soTmplPinned(r)){showToast("Already reading the format off the patient");return}
+  const was={soT:r.soT,pin:!!r.soTPin,order:Array.isArray(r.slotOrder)?r.slotOrder.slice():undefined};
+  delete r.soTPin;stampF(r,"soTPin");
+  if(Array.isArray(r.slotOrder)&&r.slotOrder.length){delete r.slotOrder;stampF(r,"slotOrder")}
+  r.updatedAt=Date.now();syncLinkedSo(r);
+  if(soId)
+  {buildSOChips();buildSOFields()}
+  renderNccu();renderRounds();flushAutosave();
+  showToast("Auto — "+soTemplate(r).name+" from what this patient says",()=>{
+    const rr=findAny(id);if(!rr)return;
+    rr.soT=was.soT;rr.soTPin=was.pin;stampF(rr,"soTPin");stampF(rr,"soT");
+    if(was.order){rr.slotOrder=was.order;stampF(rr,"slotOrder")}
+    rr.updatedAt=Date.now();syncLinkedSo(rr);
+    if(soId){buildSOChips();buildSOFields()}
+    renderNccu();renderRounds();flushAutosave();
+  },"Undo");
+}
+function soAutoTemplateAll(){
+  const list=nccuPatients().filter(soTmplPinned);
+  if(!list.length){showToast("Every patient already reads its own format");return}
+  const before=list.map(r=>({id:r.id,soT:r.soT,pin:!!r.soTPin,order:Array.isArray(r.slotOrder)?r.slotOrder.slice():undefined}));
+  list.forEach(r=>{
+    delete r.soTPin;stampF(r,"soTPin");
+    if(Array.isArray(r.slotOrder)&&r.slotOrder.length){delete r.slotOrder;stampF(r,"slotOrder")}
+    r.updatedAt=Date.now();syncLinkedSo(r);
+  });
+  if(soId){buildSOChips();buildSOFields()}
+  renderSoBoardBtn();renderRounds();renderNccu();flushAutosave();
+  showToast(list.length+" patient"+(list.length===1?"":"s")+" back to the format they read as",()=>{
+    before.forEach(b=>{
+      const r=findAny(b.id);if(!r)return;
+      r.soT=b.soT;r.soTPin=b.pin;stampF(r,"soTPin");stampF(r,"soT");
+      if(b.order){r.slotOrder=b.order;stampF(r,"slotOrder")}
+      r.updatedAt=Date.now();syncLinkedSo(r);
+    });
+    if(soId){buildSOChips();buildSOFields()}
+    renderSoBoardBtn();renderRounds();renderNccu();flushAutosave();
+  },"Undo");
 }
 function soTmplBadge(r){
   const t=soTemplate(r);
@@ -11087,22 +11171,25 @@ function soToggleBoard(){
 function buildSOChips(){const r=findAny(soId);if(!r)return;
   normalizeSoTemplate(r);
   const el=document.getElementById("sochips");const keys=Object.keys(SO_TMPLS);
-  el.innerHTML=keys.map(k=>'<button class="'+(r.soT===k?"on":"")+'">'+SO_TMPLS[k].name+'</button>').join("");
-  Array.from(el.children).forEach((b,i)=>b.onclick=()=>soPickTemplate(r.id,keys[i]));}
+  const live=soTmplKey(r),pinned=soTmplPinned(r);
+  el.innerHTML='<button class="'+(pinned?"":"on")+'" title="Read the format off what this patient says">↻ Auto'+
+      (pinned?"":" · "+esc(SO_TMPLS[live].name))+'</button>'+
+    keys.map(k=>'<button class="'+(pinned&&r.soT===k?"on":(!pinned&&live===k?"auto":""))+'">'+SO_TMPLS[k].name+'</button>').join("");
+  Array.from(el.children).forEach((b,i)=>b.onclick=i===0?(()=>soAutoTemplate(r.id)):(()=>soPickTemplate(r.id,keys[i-1])));}
 // Changing the format changes the shape of the sign-out: the new template's
 // order takes over, so any hand-placed order from the old one is let go.
 function soPickTemplate(id,key){
   const r=findAny(id);if(!r||!SO_TMPLS[key])return;
-  const was={soT:r.soT,order:r.slotOrder?r.slotOrder.slice():undefined};
-  if(r.soT===key)return;
-  r.soT=key;stampF(r,"soT");
+  const was={soT:r.soT,pin:!!r.soTPin,order:r.slotOrder?r.slotOrder.slice():undefined};
+  if(r.soT===key&&soTmplPinned(r))return;
+  r.soT=key;r.soTPin=true;stampF(r,"soT");stampF(r,"soTPin");
   const hadOrder=Array.isArray(r.slotOrder)&&r.slotOrder.length;
   if(hadOrder){delete r.slotOrder;stampF(r,"slotOrder")}
   r.updatedAt=Date.now();syncLinkedSo(r);
   buildSOChips();buildSOFields();renderNccu();flushAutosave();
   showToast(SO_TMPLS[key].name+" — boxes in that order"+(hadOrder?" (your own order let go)":""),()=>{
     const rr=findAny(id);if(!rr)return;
-    rr.soT=was.soT;stampF(rr,"soT");
+    rr.soT=was.soT;rr.soTPin=was.pin;stampF(rr,"soT");stampF(rr,"soTPin");
     if(was.order){rr.slotOrder=was.order;stampF(rr,"slotOrder")}
     rr.updatedAt=Date.now();syncLinkedSo(rr);
     buildSOChips();buildSOFields();renderNccu();flushAutosave();
@@ -11112,19 +11199,22 @@ function soPickTemplate(id,key){
 function renderSoTmplAll(){
   const el=document.getElementById("soTmplAll");if(!el)return;
   const keys=Object.keys(SO_TMPLS);
-  const want='<option value="">Format for all…</option>'+keys.map(k=>'<option value="'+esc(k)+'">'+esc(SO_TMPLS[k].name)+' — all</option>').join("");
+  const want='<option value="">Format for all…</option>'+
+    '<option value="@auto">↻ Auto — read each patient</option>'+
+    keys.map(k=>'<option value="'+esc(k)+'">'+esc(SO_TMPLS[k].name)+' — all</option>').join("");
   if(el.innerHTML!==want)el.innerHTML=want;
   el.value="";
 }
 function soSetTemplateAll(key){
+  if(key==="@auto"){soAutoTemplateAll();return}
   if(!SO_TMPLS[key])return;
   const list=nccuPatients();
   if(!list.length){showToast("No patients on the SO board yet");return}
-  const before=list.map(r=>({id:r.id,soT:r.soT,order:Array.isArray(r.slotOrder)?r.slotOrder.slice():undefined}));
+  const before=list.map(r=>({id:r.id,soT:r.soT,pin:!!r.soTPin,order:Array.isArray(r.slotOrder)?r.slotOrder.slice():undefined}));
   let n=0,orders=0;
   list.forEach(r=>{
-    if(r.soT===key)return;
-    r.soT=key;stampF(r,"soT");
+    if(r.soT===key&&soTmplPinned(r))return;
+    r.soT=key;r.soTPin=true;stampF(r,"soT");stampF(r,"soTPin");
     if(Array.isArray(r.slotOrder)&&r.slotOrder.length){delete r.slotOrder;stampF(r,"slotOrder");orders++}
     r.updatedAt=Date.now();syncLinkedSo(r);n++;
   });
@@ -11135,7 +11225,8 @@ function soSetTemplateAll(key){
     before.forEach(b=>{
       const r=findAny(b.id);if(!r)return;
       if(b.soT===undefined)delete r.soT;else r.soT=b.soT;
-      stampF(r,"soT");
+      if(b.pin)r.soTPin=true;else delete r.soTPin;
+      stampF(r,"soT");stampF(r,"soTPin");
       if(b.order){r.slotOrder=b.order;stampF(r,"slotOrder")}
       r.updatedAt=Date.now();syncLinkedSo(r);
     });
@@ -16736,7 +16827,7 @@ function mergeSxArray(primary,secondary,pOwner,sOwner){
 // Fields edited independently on two devices must both survive. Each carries
 // its own stamp in `fAt`; without one we fall back to the record stamp.
 const MERGE_FIELDS=["listMode","listHidden","noExamNow","exam","prevExam","note","plan","planDraft","label","raw","loc","prob","state",
-  "morningNotes","daytimeNotes","previousDayNotes","freeNotes","mbPrev","mbSeen","diWatchLegacy","followupNotes","roundAutoTimersOff","action","trig","owner","team","attg","qs","fname","phone","soT","sxCond","sxHide","sxOrder","soSnap","soSnapDay",
+  "morningNotes","daytimeNotes","previousDayNotes","freeNotes","mbPrev","mbSeen","diWatchLegacy","followupNotes","roundAutoTimersOff","action","trig","owner","team","attg","qs","fname","phone","soT","soTPin","sxCond","sxHide","sxOrder","soSnap","soSnapDay",
   "slotsOn","slotsOff","slotOrder","slotPrev","exGrid","slotFields",
   "soBoardOn","soExtra","soSuggestOff","soBoxOrder","soDayKey","slotRows","scratch","scratchDone","soProfileOff",
   // Flags and lists that are set by a tap rather than typed. They used to sit

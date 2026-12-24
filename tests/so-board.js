@@ -231,6 +231,8 @@ const buildSOChips=()=>{},buildSOFields=()=>{},renderSoBoardBtn=()=>{},renderRou
 const document={getElementById:()=>null};
 const esc=t=>String(t);
 const roundArchived=r=>!!(r&&r.archiveUntil&&Date.now()<r.archiveUntil);
+const soTmplPinned=r=>!!(r&&r.soTPin);
+const soAutoTemplateAll=()=>{};
 ${['nccuIsRound','soOnActiveList','soBoardEligible','nccuPatients','soSetTemplateAll'].map(fn).join('\n')}
 S.rounds=[{id:'a1',created:1,nccuSO:true,soT:'nccu',slotOrder:['exam','neuroplan','na'],exam:'follows commands',slots:{na:{goal:'Na 145'}}},
           {id:'a2',created:2,nccuSO:true,soT:'floor',exam:'drowsy'},
@@ -1282,8 +1284,31 @@ const slotShutResult=(function(){
    ["eyes open to voice","open to voice"],["eyes closed","closed"]].forEach(([t,want])=>{
     if(eyes(t)!==want)throw new Error('"'+t+'" reads as "'+eyes(t)+'", not "'+want+'"');
   });
+  // the rows on the card ARE the order of the written exam
   const composeFn=source.match(/function examQuickComposeOver\([\s\S]*?\n\}/)[0];
-  if(composeFn.indexOf("fields.concat(EX_QUICK_ORDER")<0)throw new Error('the order the rows are in does not decide where a new finding lands');
+  if(composeFn.indexOf("fields.forEach")<0)
+    throw new Error('the written exam does not follow the order the rows are in');
+  if(composeFn.indexOf("prevLine[g]")<0)
+    throw new Error('a field nobody touched is reworded instead of kept word for word');
+  if(composeFn.indexOf("freeFirst")<0)
+    throw new Error('free text does not keep its place around the fields');
+  const reord=source.match(/function eqReorder\([\s\S]*?\n\}/)[0];
+  if(reord.indexOf("EQ_ORDER")<0)throw new Error('moving a row does not count as a change');
+  // and reopening the panel must not re-sort what was just saved
+  const seed=source.match(/function examQuickSeed\([\s\S]*?\n\}/)[0];
+  if(seed.indexOf("examQuickLineGroups")<0||seed.indexOf("byLine")<0)
+    throw new Error('the rows come up in a different order than the exam is written in');
+  // the sign regexes: "\b-" can never match, so "- cough" read as present
+  if(/\\b\(\?:no\|absent\|-\)/.test(source))throw new Error('"- cough" still reads as a present cough reflex');
+  const signs=new Function(`
+    const out={};const s=arguments[0];
+    ${source.match(/if\(\/\(\?:\\bno\\b[\s\S]*?out\.cough="Present cough reflex";/)[0]}
+    return out.cough||"";
+  `);
+  [["- cough","Absent cough reflex"],["+ cough","Present cough reflex"],
+   ["no cough","Absent cough reflex"],["cough","Present cough reflex"]].forEach(([t,want])=>{
+    if(signs(t)!==want)throw new Error('"'+t+'" reads as "'+signs(t)+'", not "'+want+'"');
+  });
   // ticking a to-do anywhere ticks every copy of it — the to-do board and the
   // rounds card held the same item and only the one you touched went done
   const everywhere=source.match(/function workSetDoneEverywhere\([\s\S]*?\n\}/);
@@ -1489,6 +1514,39 @@ const slotShutResult=(function(){
   assert(sa.indexOf("__new")>=0,'a box with your own name can no longer be added');
   const sap=source.match(/function slotAddPick\([\s\S]*?\n\}/)[0];
   assert(sap.indexOf("slotToggle")>=0,'a tapped parameter never reaches the card');
+  // the format is read off the patient unless it has been pinned by hand
+  ["soAutoTmpl","soTmplPinned","soTmplKey","soAutoTemplate","soAutoTemplateAll"].forEach(f=>{
+    if(source.indexOf("function "+f+"(")<0)throw new Error(f+' is missing — the format cannot follow the patient');
+  });
+  const tk=source.match(/function soTmplKey\([\s\S]*?\n\}/)[0];
+  if(tk.indexOf("soAutoTmpl")<0)throw new Error('the format is not read off the patient');
+  const pickTmpl=source.match(/function soPickTemplate\([\s\S]*?\n\}/)[0];
+  if(pickTmpl.indexOf("soTPin=true")<0)throw new Error('choosing a format by hand does not hold it');
+  const tmplAllFn=source.match(/function soSetTemplateAll\([\s\S]*?\n\}/)[0];
+  if(tmplAllFn.indexOf("soTPin=true")<0)throw new Error('"Format for all" does not hold the format');
+  if(tmplAllFn.indexOf('"@auto"')<0)throw new Error('there is no way back to reading each patient');
+  const tmplAll=source.match(/function renderSoTmplAll\([\s\S]*?\n\}/)[0];
+  if(tmplAll.indexOf("@auto")<0)throw new Error('the Auto choice is not offered on the board');
+  const chips=source.match(/function buildSOChips\([\s\S]*?\n\}/)[0];
+  if(chips.indexOf("soAutoTemplate")<0)throw new Error('a card cannot be put back to Auto');
+  // an old doc: a stored format the patient does not read as was deliberate
+  if(source.indexOf("d.soTmplAuto")<0)throw new Error('old cards are not moved onto the new rule');
+  // and a limb's spine row says spine, like the two-limb rows above it
+  ["rueSp","lueSp","rleSp","lleSp"].forEach(k=>{
+    const m=source.match(new RegExp(k+':"([^"]+)"'));
+    if(!m||!/ spine$/.test(m[1]))throw new Error(k+' is labelled "'+(m?m[1]:"?")+'", not "… spine"');
+  });
+  // a muscle with no side on it is not offered on its own
+  if(source.indexOf("const EQ_NO_SIDE=")<0)throw new Error('sideless muscles are still offered as fields');
+  const noSide=source.match(/const EQ_NO_SIDE=\[[^\]]*\]/)[0];
+  ["delt","bi","tri","we","ff","fa","spl"].forEach(k=>{
+    if(noSide.indexOf('"'+k+'"')<0)throw new Error('"'+k+'" can still be added on its own, with no side');
+  });
+  const addList=source.match(/const rest=examAllFieldKeys\(\)[^;]*;/)[0];
+  if(addList.indexOf("EQ_NO_SIDE")<0)throw new Error('the add-a-field list does not leave them out');
+  // but an exam that already uses one still draws it
+  const fieldHtml=source.match(/function examQuickFieldHtml\([\s\S]*?\n\}/)[0];
+  if(fieldHtml.indexOf("EQ_NO_SIDE")>=0)throw new Error('an old exam using one of them would stop rendering');
   // the sign-out notes are named for when they were written
   const hn=source.match(/function patientHandoffNotesHtml\([\s\S]*?\n\}/)[0];
   [["daytime","Afternoon rounds"],["morning","Morning rounds"],["previous","Previous day notes"]].forEach(([k,l])=>{
