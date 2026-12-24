@@ -8,7 +8,7 @@ function extract(name) {
   if(firstLine.trim().endsWith('}'))return firstLine;
   return appSource.slice(start,appSource.indexOf('\n}',start)+2);
 }
-const names=['savedContentFingerprint','save','compactBoardForStartup','renderReadOnly','normalizeDeletionStamps','parseSyncDocument','mergeState','mergeWorkRecord','mergeExamHist','examTextKey','removePatientWork','workRemoved','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','chartNextDueMin','applyChartSeenSnooze','toggleAutoTimers','attachBoardTodo','boardVisible','spineMotorParts','examOptionKey','reconcileTaskList','examReplaceFinding','examIntactText','examStructFromText','examGivenFields','examVisibleFields','examDefaultFields','examAllFieldKeys','examFieldKeysForMode','examMotorKeys','examRecord','examTextKey','examHistRecord','examHistForget','examHistRemember','roundExamIntact','roundExamSave','renderExamCards','examGrow','examGrowAll','roundExamBuilderHtml','examPickHtml','examFieldWrap','examInputHtml','examSpineMotorHtml','examGradeHtml','spineExamWarningHtml','examCarryoverText','examPupilParts','examPupilHtml','isDressingRemoval','workflowSet','normalizeDressingChecklist','setChartAutoTimers','soExamFirst','autoTimersDisabled','roundAutoTimersOff','setRoundAutoTimers','handoffNotesRecord','handoffNotesKey','handoffNotesSave'];
+const names=['savedContentFingerprint','save','compactBoardForStartup','renderReadOnly','normalizeDeletionStamps','parseSyncDocument','mergeState','tombRevive','mergeWorkRecord','mergeExamHist','examTextKey','removePatientWork','workRemoved','mergeFields','mergeNamedList','fieldStamp','mergeWorkArray','mergeDoneList','mergeSxArray','mergeRoundCheckState','chartNextDueMin','applyChartSeenSnooze','toggleAutoTimers','attachBoardTodo','boardVisible','spineMotorParts','examOptionKey','reconcileTaskList','examReplaceFinding','examIntactText','examStructFromText','examGivenFields','examVisibleFields','examDefaultFields','examAllFieldKeys','examFieldKeysForMode','examMotorKeys','examRecord','examTextKey','examHistRecord','examHistForget','examHistRemember','roundExamIntact','roundExamSave','renderExamCards','examGrow','examGrowAll','roundExamBuilderHtml','examPickHtml','examFieldWrap','examInputHtml','examSpineMotorHtml','examGradeHtml','spineExamWarningHtml','examCarryoverText','examPupilParts','examPupilHtml','isDressingRemoval','workflowSet','normalizeDressingChecklist','setChartAutoTimers','soExamFirst','autoTimersDisabled','roundAutoTimersOff','setRoundAutoTimers','handoffNotesRecord','handoffNotesKey','handoffNotesSave'];
 const optionConstants=(appSource.match(/const EX_[A-Z_]+_OPTS=[^\n]+/g)||[]).join("\n")+"\n"+(appSource.match(/const EX_GRADES=[^\n]+/)||[""])[0];
 const labelConstant=(appSource.match(/const EX_LABELS=[^\n]+/)||[""])[0];
 const setup=`
@@ -213,6 +213,27 @@ S.consults=[{id:'session-card',collapsed:false}];S.rounds=[{id:'session-round',c
 compactBoardForStartup();assert(S.consults[0].collapsed&&S.rounds[0].collapsed&&!startupCompactBoard,'New session did not compact once');
 S.consults[0].collapsed=false;S.rounds[0].collapsed=false;compactBoardForStartup();
 assert(!S.consults[0].collapsed&&!S.rounds[0].collapsed,'Later refresh collapsed open cards');
+// A card taken out of the trash must beat the tombstone that buried it, even
+// when the device that deleted it had a clock minutes ahead. Comparing
+// timestamps alone silently re-deleted the card on the next sync.
+const TT=Date.now(),SKEW=90000;
+const mkCard=(id,at)=>({id:id,type:'CONSULT',loc:'EDB27 Gar',created:at,updatedAt:at,steps:[],tasks:[],doneKeys:[]});
+const mkDoc=o=>Object.assign({tombFormat:2,consults:[],rounds:[],formerWounds:[],tomb:{},tombClear:{},day:{date:'',checks:{}}},o);
+S.tomb={t1:TT};S.tombClear={};
+const revived=tombRevive('t1');
+assert(revived>TT,'a revival does not outrank the tombstone it undoes');
+assert(S.tomb.t1===undefined,'reviving a card left its tombstone in place');
+const back=mergeState(mkDoc({consults:[mkCard('t1',TT-SKEW-10000)],tombClear:{t1:revived}}),mkDoc({tomb:{t1:TT}}));
+assert(back.consults.length===1,'a restored card is deleted again by the other device');
+assert(back.tomb.t1===undefined,'the cancelled tombstone is still being carried');
+assert(back.tombClear.t1===revived,'the revival does not travel to the other device');
+// deleting still deletes — before and after a revival
+assert(mergeState(mkDoc({consults:[mkCard('d1',TT)],tomb:{d1:TT+1}}),mkDoc({})).consults.length===0,'a deleted card came back');
+assert(mergeState(mkDoc({consults:[mkCard('t1',TT)],tombClear:{t1:TT},tomb:{t1:TT+9999}}),mkDoc({})).consults.length===0,'a card deleted after being restored came back');
+// a device still on the old document format is unaffected
+assert(mergeState(mkDoc({consults:[mkCard('l2',TT)]}),{tombFormat:2,consults:[],tomb:{l2:TT+1},day:{date:'',checks:{}}}).consults.length===0,'an old-format delete stopped working');
+// revivals are pruned on the same clock as tombstones
+assert(mergeState(mkDoc({consults:[mkCard('o1',TT)],tombClear:{o1:TT-50*24*3600*1000}}),mkDoc({})).tombClear.o1===undefined,'old revivals grow without bound');
 return 'Regression checks PASS';
 `;
 const result=new Function(setup+names.map(extract).join('\n')+checks)();

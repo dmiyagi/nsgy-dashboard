@@ -1278,7 +1278,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.332 · 2026-12-23</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.333 · 2026-12-23</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -5604,7 +5604,7 @@ function trashHtml(kind){
       '<button class="rdone" onclick="event.stopPropagation();trashRestore(\''+x.item.id+'\')">↩︎ Restore</button>'+
       '</div>').join("")+'</details>';
 }
-function restoreConsult(c){if(S.tomb)delete S.tomb[c.id];S.trash=(S.trash||[]).filter(x=>!x.item||x.item.id!==c.id);c.updatedAt=Date.now();if(!S.consults.some(x=>x.id===c.id))S.consults.push(c);render();renderRounds();save()}
+function restoreConsult(c){const rv=tombRevive(c.id);S.trash=(S.trash||[]).filter(x=>!x.item||x.item.id!==c.id);c.updatedAt=Math.max(Date.now(),rv);if(!S.consults.some(x=>x.id===c.id))S.consults.push(c);render();renderRounds();save()}
 function copyLine(id){const c=S.consults.find(x=>x.id===id);if(c)toClip(masterLine(c))}
 function copyNotes(id){const c=S.consults.find(x=>x.id===id);if(c&&c.note){toClip(c.note);showToast("Notes copied — "+(c.loc||""))}}
 function copyAll(){const act=S.consults.filter(c=>boardVisible(c)&&!c.closed).sort(boardSort);toClip(act.map(masterLine).join("\n")||"(no active consults)")}
@@ -9494,7 +9494,7 @@ function purgeChartChecks(){
   render();renderRounds();renderCal();flushAutosave();
   showToast("Purged "+items.length+" chart check"+(items.length===1?"":"s"),()=>{
     sups.forEach(unsuppressAutoChartCheck);
-    items.forEach(c=>{if(S.tomb)delete S.tomb[c.id];if(!S.consults.some(x=>x.id===c.id))S.consults.push(c)});
+    items.forEach(c=>{const rv=tombRevive(c.id);c.updatedAt=Math.max(Date.now(),rv);if(!S.consults.some(x=>x.id===c.id))S.consults.push(c)});
     render();renderRounds();renderCal();flushAutosave();
   },"Undo");
 }
@@ -9897,7 +9897,7 @@ function movePatientList(id,mode){
   let r=(S.rounds||[]).find(x=>x.id===id)||(S.formerWounds||[]).find(x=>x.id===id);if(!r)return;
   if(!(S.rounds||[]).some(x=>x.id===id)){
     S.formerWounds=(S.formerWounds||[]).filter(x=>x.id!==id);
-    S.rounds.push(r);if(S.tomb)delete S.tomb[id];
+    r.updatedAt=Math.max(Date.now(),tombRevive(id));S.rounds.push(r);
   }
   if(mode==="wound"){
     r.woundListed=true;
@@ -10293,7 +10293,7 @@ function removeFormerWound(id){
   S.formerWounds=(S.formerWounds||[]).filter(x=>x.id!==id);
   renderRounds();renderCal();flushAutosave();
   showToast("Removed from former wound checks"+(r?" — "+(r.label||""):""),()=>{
-    if(S.tomb)delete S.tomb[id];
+    tombRevive(id);
     if(r){r.updatedAt=Date.now();S.formerWounds=(S.formerWounds||[]).concat([r])}
     renderRounds();renderCal();flushAutosave();
   },"Undo");
@@ -10445,13 +10445,13 @@ function delRound(id){
     ()=>restoreRound(r,calGone));
 }
 function restoreRound(r,calGone){
-  if(S.tomb)delete S.tomb[r.id];
+  r.updatedAt=Math.max(r.updatedAt||0,tombRevive(r.id));
   S.trash=(S.trash||[]).filter(x=>!x.item||x.item.id!==r.id);
   r.updatedAt=Date.now();
   S.formerWounds=(S.formerWounds||[]).filter(x=>x.id!==r.id);
   if(!S.rounds.some(x=>x.id===r.id))S.rounds.push(r);
   (calGone||[]).forEach(c=>{
-    if(S.tomb)delete S.tomb[c.id];
+    c.updatedAt=Math.max(c.updatedAt||0,tombRevive(c.id));
     if(!S.consults.some(x=>x.id===c.id)){c.updatedAt=Date.now();S.consults.push(c)}
   });
   renderRounds();render();renderCal();save();
@@ -16237,9 +16237,23 @@ async function fetchGistFile(f,auto){
   if(!r.ok){const e=new Error("GitHub raw "+r.status);e.status=r.status;throw e}
   return r.text();
 }
-function syncDoc(){return {tombFormat:2,consults:S.consults,rounds:S.rounds||[],formerWounds:S.formerWounds||[],tomb:S.tomb||{},day:S.day,roundCycleAt:S.roundCycleAt||0,round24:!!S.round24,round24At:S.round24At||0,roundGroupFloor:!!S.roundGroupFloor,roundGroupFloorAt:S.roundGroupFloorAt||0,roundGroupTag:String(S.roundGroupTag||""),roundGroupTagAt:S.roundGroupTagAt||0,todoAll:!!S.todoAll,todoAllAt:S.todoAllAt||0,roundNoWound:!!S.roundNoWound,roundNoWoundAt:S.roundNoWoundAt||0,todoAlarm:S.todoAlarm!==false,todoAlarmAt:S.todoAlarmAt||0,boardAutoTimersOff:!!S.boardAutoTimersOff,boardAutoTimersAt:S.boardAutoTimersAt||0,ts:Date.now()}}
+function syncDoc(){return {tombFormat:2,consults:S.consults,rounds:S.rounds||[],formerWounds:S.formerWounds||[],tomb:S.tomb||{},tombClear:S.tombClear||{},day:S.day,roundCycleAt:S.roundCycleAt||0,round24:!!S.round24,round24At:S.round24At||0,roundGroupFloor:!!S.roundGroupFloor,roundGroupFloorAt:S.roundGroupFloorAt||0,roundGroupTag:String(S.roundGroupTag||""),roundGroupTagAt:S.roundGroupTagAt||0,todoAll:!!S.todoAll,todoAllAt:S.todoAllAt||0,roundNoWound:!!S.roundNoWound,roundNoWoundAt:S.roundNoWoundAt||0,todoAlarm:S.todoAlarm!==false,todoAlarmAt:S.todoAlarmAt||0,boardAutoTimersOff:!!S.boardAutoTimersOff,boardAutoTimersAt:S.boardAutoTimersAt||0,ts:Date.now()}}
 const TOMB_KEEP_MS=45*24*3600*1000;
 function tombStamp(){return Date.now()}
+// Bringing a card back has to beat the tombstone that buried it, and clock
+// skew between a phone and a laptop makes "my clock says later" unreliable —
+// 90 seconds of ordinary drift was enough to silently re-delete a card the
+// moment it synced. A revival is therefore stamped ABOVE the tombstone it
+// undoes, and travels with the document so the other device honours it too.
+function tombRevive(id){
+  if(!id)return 0;
+  S.tombClear=S.tombClear||{};
+  const buried=(S.tomb||{})[id]||0;
+  const v=Math.max(Date.now(),buried+1,(S.tombClear[id]||0)+1);
+  S.tombClear[id]=v;
+  if(S.tomb)delete S.tomb[id];
+  return v;
+}
 function tombSet(id,ts){
   if(!id)return 0;
   normalizeDeletionStamps(S);S.tomb=S.tomb||{};
@@ -16531,6 +16545,15 @@ function mergeState(local,remote){
   const tomb={},tCut=Date.now()-TOMB_KEEP_MS;
   // prune ancient tombstones so the gist does not grow without bound
   [local.tomb||{},remote.tomb||{}].forEach(t=>Object.keys(t).forEach(id=>{if(t[id]>tCut)tomb[id]=Math.max(tomb[id]||0,t[id])}));
+  // A card taken out of the trash carries a revival stamped above the
+  // tombstone that buried it. Clearing the tombstone on one device is not
+  // enough on its own — the other device's copy comes straight back through
+  // this union — so the revival travels with the document and cancels it.
+  const tombClear={};
+  [local.tombClear||{},remote.tombClear||{}].forEach(t=>Object.keys(t||{}).forEach(id=>{
+    if(t[id]>tCut)tombClear[id]=Math.max(tombClear[id]||0,t[id]);
+  }));
+  Object.keys(tombClear).forEach(id=>{if(tomb[id]!==undefined&&tombClear[id]>=tomb[id])delete tomb[id]});
   const byId={};
   (remote.consults||[]).concat(local.consults||[]).forEach(c=>{
     const ts=c.updatedAt||c.created||0;
@@ -16601,7 +16624,7 @@ function mergeState(local,remote){
   const lat=local.boardAutoTimersAt||0,rat=remote.boardAutoTimersAt||0;
   const boardAutoTimersAt=Math.max(lat,rat);
   const boardAutoTimersOff=(lat||rat)?(lat>=rat?!!local.boardAutoTimersOff:!!remote.boardAutoTimersOff):!!(local.boardAutoTimersOff||remote.boardAutoTimersOff);
-  return {tombFormat:2,consults:consults,rounds:rounds,formerWounds:formerWounds,tomb:tomb,day:day,roundCycleAt:roundCycleAt,round24:round24,round24At:round24At,roundGroupFloor:roundGroupFloor,roundGroupFloorAt:roundGroupFloorAt,roundGroupTag:roundGroupTag,roundGroupTagAt:roundGroupTagAt,todoAll:todoAll,todoAllAt:todoAllAt,roundNoWound:roundNoWound,roundNoWoundAt:roundNoWoundAt,todoAlarm:todoAlarm,todoAlarmAt:todoAlarmAt,boardAutoTimersOff:boardAutoTimersOff,boardAutoTimersAt:boardAutoTimersAt};
+  return {tombFormat:2,consults:consults,rounds:rounds,formerWounds:formerWounds,tomb:tomb,tombClear:tombClear,day:day,roundCycleAt:roundCycleAt,round24:round24,round24At:round24At,roundGroupFloor:roundGroupFloor,roundGroupFloorAt:roundGroupFloorAt,roundGroupTag:roundGroupTag,roundGroupTagAt:roundGroupTagAt,todoAll:todoAll,todoAllAt:todoAllAt,roundNoWound:roundNoWound,roundNoWoundAt:roundNoWoundAt,todoAlarm:todoAlarm,todoAlarmAt:todoAlarmAt,boardAutoTimersOff:boardAutoTimersOff,boardAutoTimersAt:boardAutoTimersAt};
 }
 function parseSyncDocument(content){
   const doc=JSON.parse(content);
@@ -16661,7 +16684,7 @@ async function doSync(auto){
     const merged=mergeState(S,remoteSnapshot);
     preserveLocalCardView(S,merged);
     slotCustomScan(merged);                 // rows another device named arrive with it
-    S.consults=merged.consults;S.rounds=merged.rounds;S.formerWounds=merged.formerWounds;S.tomb=merged.tomb;S.day=merged.day;S.roundCycleAt=merged.roundCycleAt;S.round24=merged.round24;S.round24At=merged.round24At;S.roundGroupFloor=merged.roundGroupFloor;S.roundGroupFloorAt=merged.roundGroupFloorAt;S.roundGroupTag=merged.roundGroupTag;S.roundGroupTagAt=merged.roundGroupTagAt;S.todoAll=merged.todoAll;S.todoAllAt=merged.todoAllAt;S.roundNoWound=merged.roundNoWound;S.roundNoWoundAt=merged.roundNoWoundAt;S.todoAlarm=merged.todoAlarm;S.todoAlarmAt=merged.todoAlarmAt;S.boardAutoTimersOff=merged.boardAutoTimersOff;S.boardAutoTimersAt=merged.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
+    S.consults=merged.consults;S.rounds=merged.rounds;S.formerWounds=merged.formerWounds;S.tomb=merged.tomb;S.tombClear=merged.tombClear;S.day=merged.day;S.roundCycleAt=merged.roundCycleAt;S.round24=merged.round24;S.round24At=merged.round24At;S.roundGroupFloor=merged.roundGroupFloor;S.roundGroupFloorAt=merged.roundGroupFloorAt;S.roundGroupTag=merged.roundGroupTag;S.roundGroupTagAt=merged.roundGroupTagAt;S.todoAll=merged.todoAll;S.todoAllAt=merged.todoAllAt;S.roundNoWound=merged.roundNoWound;S.roundNoWoundAt=merged.roundNoWoundAt;S.todoAlarm=merged.todoAlarm;S.todoAlarmAt=merged.todoAlarmAt;S.boardAutoTimersOff=merged.boardAutoTimersOff;S.boardAutoTimersAt=merged.boardAutoTimersAt;BOARD_AUTO_TIMERS_OFF=!!S.boardAutoTimersOff;
     compactBoardForStartup();
     // Show the fetched/merged cards before waiting for a possible upload.
     renderAllSafe();
@@ -16745,10 +16768,16 @@ function restoreSyncBackup(i){
   if(!d||!d.consults){showToast("That copy could not be read");return}
   const before=JSON.stringify(S);
   if(!confirm("Merge the copy from "+new Date(b.at).toLocaleString()+" ("+cardCountOf(d)+" cards) back in? Nothing newer on this device is lost."))return;
-  const merged=mergeState(migrate(d),JSON.parse(before));
+  // Asking for this copy back is asking for the cards in it, tombstones and
+  // all — without this the very deletion you are trying to undo wiped them
+  // again on the way through the merge, and there was nothing left to try.
+  ["consults","rounds","formerWounds"].forEach(k=>(d[k]||[]).forEach(x=>{if(x&&x.id&&(S.tomb||{})[x.id])tombRevive(x.id)}));
+  // the merge has to see those revivals, so it reads the state as it is now,
+  // not the snapshot taken before them (which is kept only for the Undo)
+  const merged=mergeState(migrate(d),JSON.parse(JSON.stringify(S)));
   preserveLocalCardView(S,merged);
   slotCustomScan(merged);
-  S.consults=merged.consults;S.rounds=merged.rounds;S.formerWounds=merged.formerWounds;S.tomb=merged.tomb;S.day=merged.day;
+  S.consults=merged.consults;S.rounds=merged.rounds;S.formerWounds=merged.formerWounds;S.tomb=merged.tomb;S.tombClear=merged.tombClear;S.day=merged.day;
   markSyncDirty();save();renderAllSafe();renderSyncBackups();
   showToast("Restored — "+cardCountOf(S)+" cards",()=>{
     const old=JSON.parse(before);
