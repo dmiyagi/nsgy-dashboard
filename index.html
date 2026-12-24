@@ -1278,7 +1278,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.334 · 2026-12-23</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.335 · 2026-12-23</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -4097,6 +4097,21 @@ function activeEdit(){const ae=document.activeElement;return isEditableEl(ae)?ae
 let uiLockUntil=0;
 function lockUI(ms){uiLockUntil=Math.max(uiLockUntil,Date.now()+(ms||1500))}
 function uiBusy(){return !!activeEdit()||Date.now()<uiLockUntil}
+// A native dropdown belongs to the element it was opened on. Replacing that
+// element — any ordinary redraw: a to-do ticked elsewhere, a timer, a sync
+// landing — shuts the picker and throws the choice away without a word, which
+// is why a chart check picked from the list sometimes simply never appeared.
+// A redraw that would do that waits until the picker is finished with.
+function openPicker(){
+  const a=document&&document.activeElement;
+  return (a&&a.tagName==="SELECT")?a:null;
+}
+function pickerHeldIn(el){
+  const a=openPicker();
+  return !!(a&&el&&el.contains&&el.contains(a));
+}
+// the user's own commit must still redraw at once, so it lets the picker go first
+function releasePicker(){const a=openPicker();if(a&&a.blur)a.blur()}
 document.addEventListener("pointerdown",e=>{
   const t=e.target;
   if(t&&t.closest&&t.closest("select,option,button,input,textarea,label,summary,a"))lockUI();
@@ -5162,6 +5177,7 @@ function boardTodoAttachmentHtml(c){
   return '<div class="rowflex"><label>Patient (optional) <select aria-label="Patient attachment" onchange="changeBoardTodoPatient(\''+c.id+'\',this.value)">'+boardTodoPatientOptions(value)+'</select></label></div>';
 }
 function render(){
+  if(pickerHeldIn(document.getElementById("cards"))){_pendingRender=true;deferPendingRender();return}
   scratchRender();
   const baseAct=S.consults.filter(c=>boardVisible(c)&&!c.closed&&!isHiddenSnoozed(c)&&matchSearch(c));
   renderTypeFilters(baseAct);
@@ -7172,7 +7188,7 @@ function ccEachCopy(r,text,fn){
     o.updatedAt=now;
   });
 }
-function ccRedraw(){renderNccu();renderRounds();render();renderTodos();flushAutosave()}
+function ccRedraw(){releasePicker();renderNccu();renderRounds();render();renderTodos();flushAutosave()}
 function ccSetFlag(id,i,on){
   const r=findAny(id);if(!r)return;
   const t=nccuTodoArr(r)[i];if(!t)return;
@@ -9179,6 +9195,7 @@ function roundRowCard(r){
     '<span class="car">▸</span></div>'+roundCtxHtml(r)+'</div>';
 }
 function renderRounds(){
+  if(pickerHeldIn(document.getElementById("rcards"))){_pendingRender=true;deferPendingRender();return}
   renderPace();
   S.rounds=S.rounds||[];
   const el=document.getElementById("rcards");if(!el)return;
@@ -14349,6 +14366,7 @@ function todoRowHtml(row){
 }
 function renderTodos(){
   const el=document.getElementById("todolist");if(!el)return;
+  if(pickerHeldIn(el)){_pendingRender=true;deferPendingRender();return}
   renderTodoNewPt();
   const btn=document.getElementById("todoAllBtn");
   if(btn){btn.classList.toggle("on",!!S.todoAll);btn.textContent=S.todoAll?"Every patient":"SO board only"}
@@ -14810,6 +14828,7 @@ function soPullUndoAll(){
 }
 function renderNccu(){
   const el=document.getElementById("nccucards");if(!el)return;
+  if(pickerHeldIn(el)){_pendingRender=true;deferPendingRender();return}
   const pulled=soAutoPullAll();
   renderSoPullNote(pulled);
   renderNccuHighlightChips();

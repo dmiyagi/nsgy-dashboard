@@ -1078,6 +1078,7 @@ const slotShutResult=(function(){
     const findAny=id=>S.rounds[0];
     const nccuTodoArr=r=>r.steps;
     const renderNccu=()=>{},renderRounds=()=>{},render=()=>{},renderTodos=()=>{},flushAutosave=()=>{},showToast=()=>{};
+    const releasePicker=()=>{};
     let opened=[];const ccEnableSlot=(r,t)=>{opened.push(t);return ""},ccSlotLabel=k=>k;
     ${["isChartCheck","ccCheckedToday","ccOpenIdx","ccIdxOf","ccRelated","ccEachCopy","ccRedraw","ccSetFlag","ccToggleToday"].map(fn2).join("\n")}
     ccSetFlag('r',0,true);
@@ -1182,6 +1183,18 @@ const slotShutResult=(function(){
   if(rrBody.indexOf("examGrowAll")<0)throw new Error('an ordinary rounds redraw leaves the exam box clipped');
   const grow=source.match(/function examGrowAll\([\s\S]*?\n\}/)[0];
   if(grow.indexOf("requestAnimationFrame")<0)throw new Error('a box laid out after the render never gets its height');
+  // A native dropdown dies with the element it was opened on, so no ordinary
+  // redraw may replace the list while one is open — that is how a chart check
+  // picked from the list silently failed to register.
+  if(source.indexOf("function pickerHeldIn(")<0)throw new Error('nothing stops a redraw closing an open dropdown');
+  ["renderRounds()","renderTodos()","renderNccu()"].forEach(fnName=>{
+    const at=source.indexOf("function "+fnName);
+    if(at<0)throw new Error(fnName+' is missing');
+    const head=source.slice(at,at+420);
+    if(head.indexOf("pickerHeldIn")<0)throw new Error(fnName+' still redraws over an open dropdown');
+  });
+  const rd=source.match(/function ccRedraw\([\s\S]*?\n?\}/)[0];
+  if(rd.indexOf("releasePicker")<0)throw new Error('picking from the list would defer its own redraw and show nothing');
   report("PASS the card leads with its actions and exam, and chart checks are ticks, not to-dos");
   // the builder and the quick view read from one list, not two
   ["EX_OX_OPTS","EX_EYE_OPTS","EX_CMD_OPTS","EX_MOD_OPTS","EX_DRE_OPTS","EX_PUP_OPTS","EX_LABELS"].forEach(c=>{
