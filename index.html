@@ -1278,7 +1278,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.333 · 2026-12-23</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.334 · 2026-12-23</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -5180,6 +5180,7 @@ function render(){
     '<div class="card closedc hastrash">'+trashBtn(c.id,"consult")+'<div class="badges"><span class="bg e'+c.E+'">E'+c.E+'</span><span class="bg o">O'+c.O+'</span><span class="bg c">'+esc(cStr(c))+'</span></div>'+
     '<span class="who">'+esc(c.loc)+'</span> · <span class="prob">'+esc(c.prob)+'</span>'+
     '<div class="cardbtns"><button onclick="reopen(\''+c.id+'\')">Reopen</button></div></div>').join("");
+  examGrowAll();
   save();
 }
 function colBtn(c){return '<button class="colbtn" onclick="togCollapse(\''+c.id+'\')">▴ collapse</button>'}
@@ -8708,6 +8709,11 @@ function examGrowAll(root){
     const d=(root&&root.querySelectorAll)?root:(typeof document!=="undefined"?document:null);
     if(!d||!d.querySelectorAll)return;
     Array.prototype.forEach.call(d.querySelectorAll("textarea.examta"),examGrow);
+    // a box inside a card that is still being laid out measures 0 on this
+    // pass, so measure once more on the next frame
+    if(typeof requestAnimationFrame==="function")requestAnimationFrame(()=>{
+      try{Array.prototype.forEach.call(d.querySelectorAll("textarea.examta"),examGrow)}catch(e){}
+    });
   }catch(e){}
 }
 function roundExamInput(id,el){
@@ -9264,6 +9270,11 @@ function renderRounds(){
   }
   el.innerHTML=mainHtml+renderRoundArchive(archived)+((S.roundGroupFloor&&!sections)?renderRoundChartCheckList():"")+
     (S.roundNoWound?"":renderRoundWoundList(visible.concat(S.rounds.filter(r=>r.listMode==="wound"&&matchSearch(r))),woundMixed))+trashHtml("round");
+  // Every redraw replaces the exam boxes, and a fresh textarea is back at its
+  // 60px minimum. Only renderAll used to grow them again, so any ordinary
+  // redraw — ticking a to-do, opening a card — left the exam clipped at two
+  // and a bit lines with the rest of it hidden below the fold.
+  examGrowAll(el);
 }
 function roundAutoTimersOff(){return !!((S.consults||[]).find(c=>c.type==="HANDOFF_NOTES")||{}).roundAutoTimersOff}
 function setRoundAutoTimers(off){

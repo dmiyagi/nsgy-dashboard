@@ -1174,6 +1174,14 @@ const slotShutResult=(function(){
   const cs=source.match(/function clearSeen\([\s\S]*?\n\}/)[0];
   if(cs.indexOf("eachChartCheck")<0)throw new Error('Reset leaves yesterday\'s chart-check ticks standing');
   if(cs.indexOf("beforeCC")<0)throw new Error('the reset of chart-check ticks cannot be undone');
+  // the exam box fits its exam after an ORDINARY redraw, not only a full one:
+  // every renderRounds replaces the textarea, and a fresh one is back at its
+  // 60px minimum with the rest of the exam hidden below the fold
+  const rr=source.slice(source.indexOf("function renderRounds()"));
+  const rrBody=rr.slice(0,rr.indexOf("\n}")+2);
+  if(rrBody.indexOf("examGrowAll")<0)throw new Error('an ordinary rounds redraw leaves the exam box clipped');
+  const grow=source.match(/function examGrowAll\([\s\S]*?\n\}/)[0];
+  if(grow.indexOf("requestAnimationFrame")<0)throw new Error('a box laid out after the render never gets its height');
   report("PASS the card leads with its actions and exam, and chart checks are ticks, not to-dos");
   // the builder and the quick view read from one list, not two
   ["EX_OX_OPTS","EX_EYE_OPTS","EX_CMD_OPTS","EX_MOD_OPTS","EX_DRE_OPTS","EX_PUP_OPTS","EX_LABELS"].forEach(c=>{
