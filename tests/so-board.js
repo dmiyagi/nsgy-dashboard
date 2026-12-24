@@ -196,6 +196,7 @@ const rowLightsResult=(function(){
 const boardResult=new Function(`
 const soComparator=()=>((a,b)=>(a.created||0)-(b.created||0));
 let S={rounds:[],consults:[]};
+const roundArchived=r=>!!(r&&r.archiveUntil&&Date.now()<r.archiveUntil);
 ${['nccuIsRound','soOnActiveList','soBoardEligible','nccuPatients'].map(fn).join('\n')}
 S.rounds=[{id:'r1',created:1,nccuSO:true},
           {id:'rw',created:2,nccuSO:true,listMode:'wound'},
@@ -229,6 +230,7 @@ const showToast=(m,fn)=>{toasts.push(m);undo=fn||null};
 const buildSOChips=()=>{},buildSOFields=()=>{},renderSoBoardBtn=()=>{},renderRounds=()=>{},renderNccu=()=>{},flushAutosave=()=>{},soId=null;
 const document={getElementById:()=>null};
 const esc=t=>String(t);
+const roundArchived=r=>!!(r&&r.archiveUntil&&Date.now()<r.archiveUntil);
 ${['nccuIsRound','soOnActiveList','soBoardEligible','nccuPatients','soSetTemplateAll'].map(fn).join('\n')}
 S.rounds=[{id:'a1',created:1,nccuSO:true,soT:'nccu',slotOrder:['exam','neuroplan','na'],exam:'follows commands',slots:{na:{goal:'Na 145'}}},
           {id:'a2',created:2,nccuSO:true,soT:'floor',exam:'drowsy'},
@@ -1145,10 +1147,34 @@ const slotShutResult=(function(){
   if(sf.indexOf("renderExamCards")>=0)throw new Error('typing free text would re-render and lose the cursor');
   const co=source.match(/function examQuickComposeOver\([\s\S]*?\n\}/)[0];
   if(co.indexOf("freeMoved")<0)throw new Error('an edited free-text block is not written back into the exam');
-  // the SO board keeps the chart-check list — only the wound list drops out
+  // the SO board is the rounds list, read the way the Rounds view reads it
   const oal=source.match(/function soOnActiveList\([\s\S]*?\n\}/)[0];
-  if(/r\.listMode==="rounds"/.test(oal))throw new Error('a patient moved to the chart-check list vanishes from the SO board');
-  if(oal.indexOf('r.listMode!=="wound"')<0)throw new Error('the wound list no longer takes a patient off the SO board');
+  if(!/r\.listMode==="rounds"/.test(oal))throw new Error('a patient off the rounds list still sits on the SO board');
+  if(oal.indexOf("roundArchived(r)")<0)throw new Error('an archived patient still sits on the SO board');
+  if(!/r\.closed/.test(oal))throw new Error('a closed patient still sits on the SO board');
+  if(oal.indexOf("r.roundId")<0)throw new Error('a chart card whose patient has left the list still sits on the SO board');
+  const board=new Function(`
+    const roundArchived=r=>!!(r&&r.archiveUntil&&Date.now()<r.archiveUntil);
+    const S={rounds:[],consults:[]};
+    ${oal}
+    const mk=(id,x)=>{const r=Object.assign({id:id},x||{});S.rounds.push(r);return r};
+    mk("on");mk("chart",{listMode:"chart"});mk("wound",{listMode:"wound"});
+    mk("arch",{archiveUntil:Date.now()+864e5});mk("shut",{closed:true});
+    const gone={id:"cOfGone",roundId:"wound"},orphan={id:"cOrphan",roundId:"nosuch"},free={id:"cFree"};
+    S.consults.push(gone,orphan,free);
+    return {on:soOnActiveList(S.rounds[0]),chart:soOnActiveList(S.rounds[1]),
+            wound:soOnActiveList(S.rounds[2]),arch:soOnActiveList(S.rounds[3]),
+            shut:soOnActiveList(S.rounds[4]),
+            cOfGone:soOnActiveList(gone),cOrphan:soOnActiveList(orphan),cFree:soOnActiveList(free)};
+  `)();
+  if(!board.on)throw new Error('a patient on the rounds list is off the SO board');
+  if(board.chart)throw new Error('a patient on the chart list is still on the SO board');
+  if(board.wound)throw new Error('a patient on the wound list is still on the SO board');
+  if(board.arch)throw new Error('an archived patient is still on the SO board');
+  if(board.shut)throw new Error('a closed patient is still on the SO board');
+  if(board.cOfGone)throw new Error('a chart card whose patient left the list is still on the SO board');
+  if(board.cOrphan)throw new Error('a chart card with no patient left is still on the SO board');
+  if(!board.cFree)throw new Error('a chart card of its own dropped off the SO board');
   // a mis-aimed double tap must not zoom the page, and no field may be under 16px on a phone
   if(!/body\{touch-action:manipulation\}/.test(source))throw new Error('a double tap still zooms the page');
   const mq=source.match(/@media\(max-width:620px\)\{[\s\S]{0,700}?input\[type=text\][\s\S]*?font-size:16px/);
@@ -1430,6 +1456,23 @@ const slotShutResult=(function(){
   // change event and the pick just sat there in the closed dropdown.
   assert(!/<select[^>]*ccpick/.test(source),'the chart check is still picked from a dropdown');
   assert(pick.indexOf("ccPickFromList")>=0,'a chart check cannot be tapped from the list');
+  // the parameter picker on the SO card had the same lost-event problem
+  assert(!/<select[^>]*onchange="slotAddFromSelect/.test(source),
+    'a parameter is still picked from a dropdown');
+  assert(/function slotAddHtml\(/.test(source),'the parameter list is never drawn');
+  assert(/function slotAddPick\(/.test(source),'tapping a parameter does nothing');
+  assert(/function slotAddToggle\(/.test(source),'the parameter list cannot be opened');
+  const sa=source.match(/function slotAddHtml\([\s\S]*?\n\}/)[0];
+  assert(sa.indexOf("slotaddbtn")>=0,'there is no button to open the parameter list');
+  assert(sa.indexOf('id="slotfind_')>=0,'there is no way to find a parameter in a long list');
+  assert(sa.indexOf("__new")>=0,'a box with your own name can no longer be added');
+  const sap=source.match(/function slotAddPick\([\s\S]*?\n\}/)[0];
+  assert(sap.indexOf("slotToggle")>=0,'a tapped parameter never reaches the card');
+  // the sign-out notes are named for when they were written
+  const hn=source.match(/function patientHandoffNotesHtml\([\s\S]*?\n\}/)[0];
+  [["daytime","Afternoon rounds"],["morning","Morning rounds"],["previous","Previous day notes"]].forEach(([k,l])=>{
+    assert(hn.indexOf('"'+l+'"')>=0,'the '+k+' note is not called "'+l+'"');
+  });
   assert(/function ccPickFromList\(/.test(source),'tapping a chart check does nothing');
   assert(/function ccListToggle\(/.test(source),'the chart-check list cannot be opened');
   assert(pick.indexOf('id="ccfind_')>=0,'there is no way to find a check in a long list');
@@ -1491,6 +1534,7 @@ const slotShutResult=(function(){
   assert(pick.indexOf("soOnActiveList")>=0,'the list still offers patients who are off the rounds list');
   assert(pick.indexOf("!c.listHidden")>=0,'the list still offers hidden board cards');
   const out=new Function(`
+    const roundArchived=r=>!!(r&&r.archiveUntil&&Date.now()<r.archiveUntil);
     ${fn("soOnActiveList")}
     const S={
       rounds:[{id:"a",label:"C465 All"},
@@ -1505,9 +1549,9 @@ const slotShutResult=(function(){
     ${fn("boardTodoPatientChoices")}
     return boardTodoPatientChoices().map(x=>x.label);
   `)();
-  // the chart-check list is part of the rounds list, so those patients are
-  // offered too; only the wound list and hidden/closed board cards drop out
-  assert(out.join()==="51SC09,B704 Dum,C465 All,EDB27 Gar",
+  // the picker is the rounds list: the chart and wound lists, and hidden or
+  // closed board cards, are all off it
+  assert(out.join()==="B704 Dum,C465 All,EDB27 Gar",
     'the patient list is wrong: '+out.join(", "));
   // but a to-do already hung on someone off the list keeps them
   const opts=fn("boardTodoPatientOptions");
