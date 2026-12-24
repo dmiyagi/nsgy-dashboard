@@ -632,6 +632,17 @@ textarea.examta{overflow-y:hidden;line-height:1.45}
    small buttons that switch between them or leave the field out */
 .eqfields{display:flex;flex-direction:column;gap:5px}
 .eqfield{display:flex;align-items:center;gap:7px}
+.eqgrip{cursor:grab;color:var(--mut);font-size:12px;line-height:1;text-align:center;user-select:none;
+  touch-action:none;flex:0 0 16px;padding:4px 0;opacity:.6}
+.eqgrip:active{cursor:grabbing}
+.eqfield:hover .eqgrip{opacity:1}
+.eqfield.held{outline:1px dashed var(--acc);outline-offset:2px;border-radius:8px}
+.eqfield.eqdragover{box-shadow:0 -2px 0 var(--acc) inset}
+.eqtpl{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:2px 0 8px}
+.eqtpl span{font-size:10px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin-right:2px}
+.eqtpl button{font-family:var(--font);font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;
+  border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
+.eqtpl button:hover{border-color:var(--acc);color:var(--acc)}
 .eqfield label{flex:0 0 108px;font-size:10px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
 .eqfield select.eqsel,.eqfield input.eqin{flex:1;min-width:0;font-family:var(--font);font-size:12px;font-weight:700;
   padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
@@ -641,6 +652,16 @@ textarea.examta{overflow-y:hidden;line-height:1.45}
   border-radius:7px;font-size:11px;font-weight:800;padding:4px 7px;cursor:pointer;font-family:var(--font)}
 .eqfield .eqmode.on{color:var(--acc);border-color:var(--acc)}
 .eqfield .eqmode:hover,.eqfield .eqdrop:hover{color:var(--acc);border-color:var(--acc)}
+@media(max-width:620px){
+  /* a 108px label plus a grip left nothing for the control on a phone, so the
+     label takes the top line and the control gets the full width below it */
+  .eqgrip{flex:0 0 22px;padding:9px 0;font-size:14px;opacity:1;order:1}
+  .eqtpl button{padding:7px 12px;font-size:12px}
+  .eqfield{flex-wrap:wrap;gap:4px 6px;padding:3px 0}
+  .eqfield label{flex:1 1 calc(100% - 30px);order:2;font-size:10px}
+  .eqfield select.eqsel,.eqfield input.eqin{order:3;flex:1 1 auto;width:auto;min-width:0;font-size:16px}
+  .eqfield .eqmode,.eqfield .eqdrop{order:4}
+}
 .eqadd{display:flex;gap:6px;align-items:center;margin-top:8px}
 .eqadd select{flex:1;min-width:0;font-family:var(--font);font-size:11.5px;font-weight:700;padding:5px 7px;
   border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--mut)}
@@ -1278,7 +1299,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.335 · 2026-12-23</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.337 · 2026-12-23</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -4937,9 +4958,13 @@ function setTaskDL(id,i,min){
 function doneStep(id,i){const c=S.consults.find(x=>x.id===id);if(c&&c.steps&&c.steps[i]){
   if(c.type==="CONSULT"&&!requireConsultGate(c))return;
   if(c.action===c.steps[i].t)c.action="";
-  setWorkDone(c,c.steps[i],true);syncBoardDoneToRounds(c,c.steps[i].t,true);touch(c);reflowQueue();render()
+  const tx=c.steps[i].t;
+  setWorkDone(c,c.steps[i],true);workSetDoneEverywhere(c,tx,true);syncBoardDoneToRounds(c,tx,true);
+  touch(c);reflowQueue();render();renderRounds();renderNccu();renderTodos()
 }}
-function undoStep(id,i){const c=S.consults.find(x=>x.id===id);if(c&&c.steps&&c.steps[i]){setWorkDone(c,c.steps[i],false);touch(c);render()}}
+function undoStep(id,i){const c=S.consults.find(x=>x.id===id);if(c&&c.steps&&c.steps[i]){const tx=c.steps[i].t;
+  setWorkDone(c,c.steps[i],false);workSetDoneEverywhere(c,tx,false);syncBoardDoneToRounds(c,tx,false);
+  touch(c);render();renderRounds();renderNccu();renderTodos()}}
 // soonest live timer on a task: its own deadline or any open sub-task timer
 function nextDue(c){
   const cands=[];
@@ -7189,6 +7214,22 @@ function ccEachCopy(r,text,fn){
   });
 }
 function ccRedraw(){releasePicker();renderNccu();renderRounds();render();renderTodos();flushAutosave()}
+// A to-do is held by the rounds card AND by every board card tied to it, so
+// ticking it in one place has to tick it in all of them. Without this, checking
+// something off on the to-do board left it open on the card it came from — and
+// the untouched copy could put it back on the list again later.
+function workSetDoneEverywhere(rec,text,on){
+  const key=workKey(text);if(!rec||!key)return;
+  const now=Date.now();
+  ccRelated(rec).forEach(o=>{
+    [].concat(o.steps||[],o.tasks||[]).forEach(x=>{
+      if(!isChartCheck(x)&&workKey(x.t)===key)setWorkDone(o,x,!!on);
+    });
+    rememberDone(o,text,!!on);
+    if(on&&String(o.action||"").trim().toLowerCase()===String(text||"").trim().toLowerCase())o.action="";
+    o.updatedAt=now;
+  });
+}
 function ccSetFlag(id,i,on){
   const r=findAny(id);if(!r)return;
   const t=nccuTodoArr(r)[i];if(!t)return;
@@ -7465,9 +7506,9 @@ function toggleRoundChart(id,k){
   r.archiveUntil=0;
   r.updatedAt=Date.now();renderRounds();flushAutosave();
 }
-function rStepDone(id,i){const r=roundWorkRecord(id);if(r&&r.steps&&r.steps[i]){setWorkDone(r,r.steps[i],true);syncRoundDoneToBoard(r,r.steps[i].t,true);r.updatedAt=Date.now();renderRounds();render();save();
+function rStepDone(id,i){const r=roundWorkRecord(id);if(r&&r.steps&&r.steps[i]){const tx=r.steps[i].t;setWorkDone(r,r.steps[i],true);workSetDoneEverywhere(r,tx,true);syncRoundDoneToBoard(r,tx,true);r.updatedAt=Date.now();renderRounds();render();renderNccu();renderTodos();save();
   const nx=(r.steps||[]).find(s=>!effectivelyDone(r,s));showToast(nx?("Next → "+nx.t.slice(0,44)):("All to-dos done — "+r.label))}}
-function rStepUndo(id,i){const r=roundWorkRecord(id);if(r&&r.steps&&r.steps[i]){setWorkDone(r,r.steps[i],false);syncRoundDoneToBoard(r,r.steps[i].t,false);r.updatedAt=Date.now();renderRounds();render();save()}}
+function rStepUndo(id,i){const r=roundWorkRecord(id);if(r&&r.steps&&r.steps[i]){const tx=r.steps[i].t;setWorkDone(r,r.steps[i],false);workSetDoneEverywhere(r,tx,false);syncRoundDoneToBoard(r,tx,false);r.updatedAt=Date.now();renderRounds();render();renderNccu();renderTodos();save()}}
 function rStepRemove(id,i){const r=roundWorkRecord(id);if(r&&r.steps&&r.steps[i]){const t=r.steps[i].t;removePatientWork(r,t);renderRounds();save();showToast("Removed "+String(t||"").slice(0,44))}}
 function togRStepTimer(id,i){const k=id+":"+i;openRStepTimer=(openRStepTimer===k)?null:k;renderRounds()}
 function setRStepDL(id,i,min){
@@ -8230,8 +8271,9 @@ function examQuickComposeOver(r,id){
   });
   // free text added where the exam had none yet
   if(freeMoved&&!wrote[EQ_FREE]){wrote[EQ_FREE]=true;freeTxt.forEach(x=>out.push(x))}
-  // a field that moved but had no line of its own yet joins at the end
-  EX_QUICK_ORDER.forEach(k=>{
+  // a field that moved but had no line of its own yet joins at the end, in
+  // the order the rows are actually sitting in on the card
+  fields.concat(EX_QUICK_ORDER.filter(k=>fields.indexOf(k)<0)).forEach(k=>{
     const g=examQuickGroupOf(k);
     if(g===EQ_FREE||!moved[g]||wrote[g])return;
     wrote[g]=true;
@@ -8281,6 +8323,80 @@ function examQuickAddField(id){
   examQuickFields[id]=(examQuickFields[id]||[]).concat([k]).filter((x,i,a)=>a.indexOf(x)===i);
   renderExamCards(id);
 }
+// A whole normal exam in one tap. Every value is one the field's own list
+// offers, so each row can be changed from there afterwards.
+const EX_TEMPLATES=[
+  ["cranial","Cranial",{ox:"AOx3",pup:"PERRL",eomi:"EOMI",face:"Face symmetric",bue:"5/5",ble:"5/5",drift:"no drift"}],
+  ["intubated","Intubated",{ox:"intubated",eye:"eyes closed",pup:"PERRL",cough:"Present cough reflex",
+    moves:"Moves all extremities spontaneously",cmd:"not following commands",mod:"sedated"}],
+  ["baby","Baby",{mental:"awake, alert, age-appropriate interaction; consolable",fontanelle:"soft and flat",
+    sutures:"approximated",pup:"PERRL",moves:"Moves all extremities spontaneously and symmetrically"}],
+  ["spine","Spine",{bueSp:"5/5/5/5/5/5",bleSp:"5/5/5/5/5",sens:"SILT",reflex:"- hoffmans, - clonus"}]
+];
+function examQuickTemplate(id,key){
+  const r=examRecord(id);if(!r)return;
+  const t=EX_TEMPLATES.find(x=>x[0]===key);if(!t)return;
+  examQuickEnsure(r);
+  examQuickVals[id]=examQuickVals[id]||{};examQuickDirty[id]=examQuickDirty[id]||{};
+  const keys=Object.keys(t[2]);
+  keys.forEach(k=>{examQuickVals[id][k]=t[2][k];examQuickDirty[id][k]=true});
+  // rows already on the card keep their place; a new one slots in where the
+  // exam reads it, rather than being dropped on the end
+  const list=(examQuickFields[id]||[]).slice();
+  const ord=k=>{const i=EX_QUICK_ORDER.indexOf(examQuickGroupOf(k));return i<0?EX_QUICK_ORDER.length:i};
+  keys.filter(k=>list.indexOf(k)<0).forEach(k=>{
+    let at=list.findIndex(x=>ord(x)>ord(k));
+    if(at<0)at=list.length;
+    list.splice(at,0,k);
+  });
+  examQuickFields[id]=list;
+  renderExamCards(id);
+  showToast(t[1]+" exam filled in — change whatever is different");
+}
+function examQuickTemplatesHtml(r){
+  return '<div class="eqtpl"><span>Intact exam</span>'+
+    EX_TEMPLATES.map(t=>'<button type="button" title="Fill every field with a normal '+esc(t[1].toLowerCase())+
+      ' exam, then change what is different" onclick="examQuickTemplate(\''+r.id+'\',\''+t[0]+'\')">'+esc(t[1])+'</button>').join("")+
+    '</div>';
+}
+// ---- dragging a row to reorder the fields ----
+let eqGrab=null;
+function eqDragStart(ev,id,k){
+  eqGrab={id:id,k:k};
+  try{ev.dataTransfer.effectAllowed="move";ev.dataTransfer.setData("text/plain",k)}catch(e){}
+}
+function eqDragOver(ev,id,k){
+  if(!eqGrab||eqGrab.id!==id||eqGrab.k===k)return;
+  ev.preventDefault();
+  try{ev.dataTransfer.dropEffect="move"}catch(e){}
+  const el=ev.currentTarget;if(el&&el.classList)el.classList.add("eqdragover");
+}
+function eqDragLeave(ev){const el=ev.currentTarget;if(el&&el.classList)el.classList.remove("eqdragover")}
+function eqDrop(ev,id,k){
+  ev.preventDefault();ev.stopPropagation();
+  const el=ev.currentTarget;if(el&&el.classList)el.classList.remove("eqdragover");
+  if(!eqGrab||eqGrab.id!==id)return;
+  const box=el.getBoundingClientRect();
+  const after=(ev.clientY||0)>(box.top+box.height/2);
+  const from=eqGrab.k;eqGrab=null;
+  eqReorder(id,from,k,after);
+}
+function eqDragEnd(){eqGrab=null;document.querySelectorAll(".eqdragover").forEach(e=>e.classList.remove("eqdragover"))}
+function eqReorder(id,from,to,after){
+  const list=(examQuickFields[id]||[]).filter(x=>x!==from);
+  const at=list.indexOf(to);
+  if(at<0)return;
+  list.splice(after?at+1:at,0,from);
+  examQuickFields[id]=list;
+  renderExamCards(id);
+}
+// a finger cannot drag: tap the handle to pick a row up, tap another to drop it
+function eqGrabTap(id,k){
+  if(eqGrab&&eqGrab.id===id&&eqGrab.k===k){eqGrab=null;renderExamCards(id);return}
+  if(eqGrab&&eqGrab.id===id){const from=eqGrab.k;eqGrab=null;eqReorder(id,from,k,false);return}
+  eqGrab={id:id,k:k};renderExamCards(id);
+  showToast("Picked up — tap the ⠿ on the row you want it above",()=>{eqGrab=null;renderExamCards(id)},"Cancel");
+}
 function examQuickFieldHtml(r,k){
   const id=r.id,vals=examQuickVals[id]||{},val=String(vals[k]||"");
   const opts=examQuickOptsFor(k);
@@ -8297,7 +8413,13 @@ function examQuickFieldHtml(r,k){
       list.map(o=>'<option value="'+esc(o)+'"'+(examOptionKey(o)===examOptionKey(val)?" selected":"")+'>'+
         (String(o).trim()?esc(o):"— not examined —")+'</option>').join("")+'</select>';
   }
-  return '<div class="eqfield'+(typed?" typed":"")+'"><label>'+esc(EX_LABELS[k]||k)+'</label>'+ctrl+
+  const held=!!(eqGrab&&eqGrab.id===id&&eqGrab.k===k);
+  return '<div class="eqfield'+(typed?" typed":"")+(held?" held":"")+'"'+
+    ' ondragover="eqDragOver(event,\''+id+'\',\''+k+'\')" ondragleave="eqDragLeave(event)" ondrop="eqDrop(event,\''+id+'\',\''+k+'\')">'+
+    '<span class="eqgrip" draggable="true" title="Drag to move this field — or tap to pick it up" aria-label="Move '+esc(EX_LABELS[k]||k)+'"'+
+      ' ondragstart="eqDragStart(event,\''+id+'\',\''+k+'\')" ondragend="eqDragEnd()"'+
+      ' onclick="event.stopPropagation();eqGrabTap(\''+id+'\',\''+k+'\')">⠿</span>'+
+    '<label>'+esc(EX_LABELS[k]||k)+'</label>'+ctrl+
     (opts?'<button type="button" class="eqmode'+(typed?" on":"")+'" '+
       'title="'+(typed?"Pick from the list instead":"Type this one in instead")+'" '+
       'onclick="examQuickType(\''+id+'\',\''+k+'\')">'+(typed?"≡":"✎")+'</button>':"")+
@@ -8309,7 +8431,9 @@ function examQuickFieldHtml(r,k){
 function examQuickIsOpen(r){
   if(!r)return false;
   if(examQuickOpen[r.id]!==undefined)return !!examQuickOpen[r.id];
-  return true;   // the card opens on the exam, with or without one to carry forward
+  // the card opens on the written exam; the quick exam is for editing it, and
+  // waits until it is asked for — a screenful of "not examined" is not a view
+  return false;
 }
 function examQuickEnsure(r){
   if(!r)return;
@@ -8339,6 +8463,7 @@ function examQuickHtml(r){
       (prev?"change only what moved — the rest is kept word for word":"nothing to carry forward yet")+'</span></div>'+
     (prev?'<div class="qbtns eqsame"><button type="button" class="primary" onclick="examQuickSave(\''+id+'\',true)">'+
       '✓ All unchanged — save</button></div>':"")+
+    examQuickTemplatesHtml(r)+
     '<div class="eqfields">'+body+'</div>'+
     examQuickFreeHtml(r)+
     '<div class="eqadd"><select id="eqadd_'+id+'"><option value="">+ add a field…</option>'+
@@ -8387,21 +8512,15 @@ function roundExamHtml(r){
     // panel below is closed
     '<div class="qbtns examsave">'+
       '<button type="button" class="primary" onpointerdown="event.preventDefault()" onclick="roundExamSave(\''+r.id+'\',document.getElementById(\'rexam_'+r.id+'\'),true)">Save exam</button>'+
-      '<button type="button" onclick="toggleExamFields(\''+r.id+'\')" title="'+(r.examOpen?'Hide the exam fields':'Open the exam fields and trend')+'">'+(r.examOpen?'⤡ Hide fields':'⤢ Fields')+'</button>'+
       (String(cur||"").trim()?'<button type="button" class="primary" onclick="copyRoundExam(\''+r.id+'\')">⧉ Copy exam</button>':"")+
       (String(cur||"").trim()?'<button type="button" onclick="selectRoundExam(\''+r.id+'\')" '+
         'title="Select the whole exam, ready to paste somewhere else">⬚ Select all</button>':"")+
       (String(cur||"").trim()?'<button type="button" class="xbtn" onclick="clearRoundExam(\''+r.id+'\')">✕ Clear</button>':"")+
       (hasAny?'<button type="button" class="xbtn" onclick="clearRoundExamAll(\''+r.id+'\')">✕ Clear all'+(nHist?" ("+(nHist+1)+")":"")+'</button>':"")+
     '</div>'+
+    // the trend is the trend: the fields live in the quick exam above
     '<details class="moredet" '+(r.examOpen?'open':'')+' ontoggle="roundExamToggle(\''+r.id+'\',this.open)"><summary>Exam trend</summary>'+
-    roundExamHistoryHtml(r)+                      // the last exams read first
-    roundExamBuilderHtml(r,cur)+
-    '<div class="qbtns"><button type="button" onclick="roundExamBuildApply(\''+r.id+'\',true)">Apply + save structured exam</button></div>'+
-    examChipsHtml(r.id)+
-    '<div class="qbtns"><button type="button" onclick="roundExamPreset(\''+r.id+'\',\'neuro\')">Neuro</button><button type="button" onclick="roundExamPreset(\''+r.id+'\',\'intubated\')">Intubated</button><button type="button" onclick="roundExamPreset(\''+r.id+'\',\'spine\')">Spine</button>'+
-      '<button type="button" onpointerdown="event.preventDefault()" onclick="roundExamSave(\''+r.id+'\',document.getElementById(\'rexam_'+r.id+'\'),true)">Save exam</button>'+
-    '</div>'+
+    roundExamHistoryHtml(r)+
     '</details>';
 }
 // for pasting into a note by hand: one tap puts the whole exam on the clipboard
@@ -8535,16 +8654,24 @@ function roundPrevExamSave(id,el){
 const examHistOpen={};
 function roundExamHistToggle(id,on){examHistOpen[id]=!!on}
 function roundExamHistoryHtml(r){
-  const hist=(r.examHist||[]).slice(-3).reverse();
-  if(!hist.length)return "";
-  return '<details class="axisinfo" '+(examHistOpen[r.id]?"open":"")+' ontoggle="roundExamHistToggle(\''+r.id+'\',this.open)"><summary>Last 3 exams</summary><div class="ai">'+hist.map((h,i)=>{
-    const idx=(r.examHist||[]).length-1-i;
+  // the three most recent exams that actually say something different — the
+  // same exam read twice is one entry, so the trend is a trend
+  const seen={},pick=[];
+  (r.examHist||[]).slice().reverse().forEach(h=>{
+    const k=examTextKey(h&&h.text);
+    if(!k||seen[k]||pick.length>=3)return;
+    seen[k]=true;pick.push(h);
+  });
+  const hist=pick;
+  if(!hist.length)return '<div class="ai"><div class="eqempty">No exams recorded yet — the first one you save starts the trend.</div></div>';
+  return '<div class="ai">'+hist.map((h,i)=>{
+    const idx=(r.examHist||[]).indexOf(h);
     const dt=h.ts?toLocalInput(new Date(h.ts).toISOString()):"";
     if(editingExamHist===r.id+":"+idx){
       return '<div class="fld"><label>Exam '+(i+1)+'</label><input type="datetime-local" id="rexht_'+r.id+'_'+idx+'" value="'+esc(dt)+'" onblur="roundExamHistSave(\''+r.id+'\','+idx+')"><textarea class="evta" id="rexh_'+r.id+'_'+idx+'" style="min-height:54px" oninput="roundExamHistInput(\''+r.id+'\','+idx+')" onblur="roundExamHistSave(\''+r.id+'\','+idx+')">'+esc(h.text||"")+'</textarea><div class="qbtns"><button type="button" onclick="copyRoundExamHist(\''+r.id+'\','+idx+')">Copy</button><button type="button" class="xbtn" onclick="delRoundExamHist(\''+r.id+'\','+idx+')">✕ Delete</button></div></div>';
     }
     return '<div class="fld"><label>Exam '+(i+1)+' · '+esc(dt?new Date(h.ts).toLocaleString([],{month:"2-digit",day:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"")+'</label><div class="pre">'+esc(h.text||"")+'</div><div class="qbtns"><button type="button" onclick="copyRoundExamHist(\''+r.id+'\','+idx+')">Copy</button><button type="button" onclick="editRoundExamHist(\''+r.id+'\','+idx+')">Edit</button><button type="button" class="xbtn" onclick="delRoundExamHist(\''+r.id+'\','+idx+')">✕ Delete</button></div></div>';
-  }).join("")+'</div></details>';
+  }).join("")+'</div>';
 }
 function editRoundExamHist(id,i){editingExamHist=id+":"+i;renderExamCards(id)}
 function roundExamHistSave(id,i){
@@ -14572,11 +14699,13 @@ function nccuNoteSave(id,el){
 function nccuTodoToggle(id,i){
   const r=findAny(id);if(!r)return;
   const list=nccuTodoArr(r);const t=list[i];if(!t)return;
-  setWorkDone(r,t,!effectivelyDone(r,t));
-  if(nccuIsRound(r))syncRoundDoneToBoard(r,t.t,t.done);
-  else syncBoardDoneToRounds(r,t.t,t.done);
+  const on=!effectivelyDone(r,t),text=t.t;
+  setWorkDone(r,t,on);
+  workSetDoneEverywhere(r,text,on);
+  if(nccuIsRound(r))syncRoundDoneToBoard(r,text,on);
+  else syncBoardDoneToRounds(r,text,on);
   r.updatedAt=Date.now();
-  renderNccu();renderRounds();render();flushAutosave();
+  renderNccu();renderRounds();render();renderTodos();flushAutosave();
 }
 function nccuTodoAdd(id){
   const r=findAny(id);if(!r)return;

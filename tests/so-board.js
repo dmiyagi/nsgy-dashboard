@@ -1165,9 +1165,9 @@ const slotShutResult=(function(){
   ["Wound list","Chart check","roundSendOpts","roundSend("].forEach(x=>{
     if(acts.indexOf(x)<0)throw new Error('the action row lost '+x);
   });
-  // the exam opens on its click-boxes whether or not there is one to carry forward
+  // the card opens on the written exam; the quick exam waits to be asked for
   const io2=source.match(/function examQuickIsOpen\([\s\S]*?\n\}/)[0];
-  if(/roundPrevExamText/.test(io2))throw new Error('a card with no previous exam does not open on the exam fields');
+  if(/return true/.test(io2))throw new Error('the quick exam opens by itself — a screenful of "not examined"');
   // a standing chart check is an acknowledgement, not work to finish
   const comp=source.match(/function nccuCompactTodoHtml\([\s\S]*?\n\}/)[0];
   if(comp.indexOf("isChartCheck(t)")<0)throw new Error('a chart check still shows as a to-do on the SO board card');
@@ -1195,6 +1195,43 @@ const slotShutResult=(function(){
   });
   const rd=source.match(/function ccRedraw\([\s\S]*?\n?\}/)[0];
   if(rd.indexOf("releasePicker")<0)throw new Error('picking from the list would defer its own redraw and show nothing');
+  // the quick exam carries the intact templates, and Fields is gone with the
+  // builder it opened — one place to fill an exam in, not two
+  if(source.indexOf("const EX_TEMPLATES=")<0)throw new Error('there are no intact-exam templates');
+  const tpl=source.match(/const EX_TEMPLATES=[\s\S]*?\n\];/)[0];
+  ["cranial","intubated","baby","spine"].forEach(k=>{
+    if(tpl.indexOf('"'+k+'"')<0)throw new Error('the '+k+' template is missing');
+  });
+  if(source.indexOf("function examQuickTemplatesHtml(")<0)throw new Error('the templates are not offered in the quick exam');
+  if(/⤢ Fields/.test(source))throw new Error('the Fields button is still there');
+  const trend=source.match(/<summary>Exam trend<\/summary>'\+[\s\S]{0,260}?<\/details>'/);
+  if(!trend)throw new Error('the Exam trend section could not be found');
+  if(trend[0].indexOf("roundExamBuilderHtml")>=0)throw new Error('Exam trend still opens the field builder');
+  if(trend[0].indexOf("roundExamHistoryHtml")<0)throw new Error('Exam trend does not show the exams');
+  const hist=source.match(/function roundExamHistoryHtml\([\s\S]*?\n\}/)[0];
+  if(hist.indexOf("<summary>Last 3 exams")>=0)throw new Error('the exams are still behind a second click');
+  if(hist.indexOf("examTextKey")<0)throw new Error('the trend repeats the same exam instead of showing three different ones');
+  // and a field can be dragged, or tapped, into a new place
+  ["eqDragStart","eqDrop","eqReorder","eqGrabTap"].forEach(f=>{
+    if(source.indexOf("function "+f+"(")<0)throw new Error(f+' is missing — fields cannot be reordered');
+  });
+  const fieldRow=source.match(/function examQuickFieldHtml\([\s\S]*?\n\}/)[0];
+  if(fieldRow.indexOf("eqgrip")<0)throw new Error('a field row has no handle to drag');
+  const composeFn=source.match(/function examQuickComposeOver\([\s\S]*?\n\}/)[0];
+  if(composeFn.indexOf("fields.concat(EX_QUICK_ORDER")<0)throw new Error('the order the rows are in does not decide where a new finding lands');
+  // ticking a to-do anywhere ticks every copy of it — the to-do board and the
+  // rounds card held the same item and only the one you touched went done
+  const everywhere=source.match(/function workSetDoneEverywhere\([\s\S]*?\n\}/);
+  if(!everywhere)throw new Error('a to-do ticked in one place stays open in the other');
+  if(everywhere[0].indexOf("ccRelated")<0)throw new Error('the tick does not reach the cards tied to this one');
+  if(everywhere[0].indexOf("isChartCheck")<0)throw new Error('a standing chart check of the same name is swept with the to-do');
+  ["nccuTodoToggle","rStepDone","rStepUndo","doneStep","undoStep"].forEach(f=>{
+    const fn2=source.match(new RegExp("function "+f+"\\([\\s\\S]*?\\n\\}"));
+    if(!fn2)throw new Error(f+' is missing');
+    if(fn2[0].indexOf("workSetDoneEverywhere")<0)throw new Error(f+' ticks only one copy of the to-do');
+  });
+  const tog=source.match(/function nccuTodoToggle\([\s\S]*?\n\}/)[0];
+  if(tog.indexOf("renderTodos")<0)throw new Error('the to-do board does not redraw when a to-do is ticked elsewhere');
   report("PASS the card leads with its actions and exam, and chart checks are ticks, not to-dos");
   // the builder and the quick view read from one list, not two
   ["EX_OX_OPTS","EX_EYE_OPTS","EX_CMD_OPTS","EX_MOD_OPTS","EX_DRE_OPTS","EX_PUP_OPTS","EX_LABELS"].forEach(c=>{
@@ -1485,11 +1522,10 @@ const slotShutResult=(function(){
   const assert=(x,m)=>{if(!x)throw new Error(m)};
   const fn=n=>{const a=source.indexOf('function '+n+'(');return source.slice(a,source.indexOf('\n}',a)+2)};
 
-  // the quick picker is what a rounds card opens on
+  // the quick picker stays shut until it is opened
   const isOpen=fn("examQuickIsOpen");
-  // it opens whether or not there is a last exam to carry forward
-  assert(/return true/.test(isOpen),'a card does not open on the exam fields');
-  assert(isOpen.indexOf("examQuickOpen[r.id]")>=0,'closing the exam on a card is not remembered');
+  assert(!/return true/.test(isOpen),'the quick exam opens by itself');
+  assert(isOpen.indexOf("examQuickOpen[r.id]")>=0,'opening the exam on a card is not remembered');
   const q=new Function(`
     const examQuickOpen={a:false,b:true};
     const roundPrevExamText=r=>r.prev||"";
@@ -1499,12 +1535,12 @@ const slotShutResult=(function(){
             fresh:examQuickIsOpen({id:"c",prev:"AOx3"}),
             nothing:examQuickIsOpen({id:"d",prev:""})};
   `)();
-  assert(q.fresh===true,'a card with a last exam does not open on the picker');
+  assert(q.fresh===false,'the quick exam opens by itself on a card with a last exam');
+  assert(q.nothing===false,'the quick exam opens by itself on a card with no exam');
   assert(q.closed===false,'closing the picker on a card is not remembered');
-  // a card with no exam yet opens on the fields too, so there is something to fill in
-  assert(q.nothing===true,'a card with no exam yet does not open on the exam fields');
+  assert(q.forced===true,'opening the picker on a card is not remembered');
   assert(fn("examQuickHtml").indexOf("examQuickEnsure")>=0,
-    'a defaulted-open picker would render with no fields');
+    'an opened picker would render with no fields');
 
   // the lights on a rounds row are the switches
   const dots=fn("chartDotsHtml");
