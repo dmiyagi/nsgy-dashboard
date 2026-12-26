@@ -255,7 +255,7 @@ const esc=t=>String(t||'');
 const workKey=t=>t.trim().toLowerCase(),wasDone=(r,t)=>false;
 const stampF=(r,k)=>{r.fAt=r.fAt||{};r.fAt[k]=Date.now()},touch=r=>{r.updatedAt=Date.now()};
 const syncRoundTodosToBoard=(r,lines)=>boardTasks.push(...lines),renderRounds=()=>{},save=()=>{},autosave=()=>{},showToast=()=>{};
-const todayStr=()=>'2026-10-12',sxNow=()=>Date.now(),renderNccu=()=>{},findAny=id=>S.rounds.find(r=>r.id===id)||null;
+const todayStr=()=>'2026-10-12',sxNow=()=>Date.now(),renderNccu=()=>{},findAny=id=>S.rounds.find(r=>r.id===id)||null,findAnyPt=id=>findAny(id);
 let soNotesBatch=false;const fieldStamp=(r,k)=>(r.fAt&&r.fAt[k])||r.updatedAt||0;
 // the word-diff engine itself is covered by so-board.js / so-change-reset.js
 const nccuDiffParts=(a,b)=>[{t:String(b||""),s:"add"}];
@@ -311,7 +311,7 @@ if(typeof report==='function')report(simpleSignoutCheck);
 
 const signoutReliabilitySetup=`
 let clock=100,undo=null;const r={id:'patient',sx:[{id:'line',t:'old',ts:10,day:'today'}]};
-const findAny=()=>r,sxNow=()=>++clock;
+const findAny=()=>r,findAnyPt=()=>r,sxNow=()=>++clock;
 const syncLinkedSo=()=>{},renderNccu=()=>{},flushAutosave=()=>{},autosave=()=>{};
 const showToast=(text,callback)=>{undo=callback};
 const workKey=t=>String(t||'').trim().toLowerCase();

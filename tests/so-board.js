@@ -1219,7 +1219,8 @@ const slotShutResult=(function(){
     const at=source.indexOf("function "+fnName);
     if(at<0)throw new Error(fnName+' is missing');
     const head=source.slice(at,at+420);
-    if(head.indexOf("pickerHeldIn")<0)throw new Error(fnName+' still redraws over an open dropdown');
+    if(head.indexOf("pickerHeldIn")<0&&head.indexOf("redrawHeldIn")<0)
+      throw new Error(fnName+' still redraws over an open dropdown or a field being typed in');
   });
   const rd=source.match(/function ccRedraw\([\s\S]*?\n?\}/)[0];
   if(rd.indexOf("releasePicker")<0)throw new Error('picking from the list would defer its own redraw and show nothing');
@@ -1566,6 +1567,50 @@ const slotShutResult=(function(){
   if(nf.indexOf('"<br>"')<0)throw new Error('the card draws no line breaks in the exam');
   const slotIn=source.match(/const ctl=multi[\s\S]*?: '<input class="slotin/)[0];
   if(slotIn.indexOf("textarea")<0)throw new Error('the exam box on the SO card is still one line');
+  // a note saves on EVERY card that shows a notes pad, not just rounds ones
+  if(source.indexOf("function findAnyPt(")<0)throw new Error('there is no resolver covering every card with notes');
+  const fap=source.match(/function findAnyPt\([^\n]*\n?[^\n]*/)[0];
+  if(fap.indexOf("formerWounds")<0)throw new Error('a former-wound patient cannot save a note');
+  ["patientHandoffNotesSave","roundFreeNotesSave","patientHandoffNotesRefresh","soRollDayManual"].forEach(fn=>{
+    const body=source.match(new RegExp("function "+fn+"\\([\\s\\S]*?\\n\\}"))[0];
+    if(body.indexOf("findAnyPt")<0)throw new Error(fn+' still looks only on the rounds list, so the note is dropped');
+  });
+  // a dropped note must never again be silent
+  const phns=source.match(/function patientHandoffNotesSave\([\s\S]*?\n\}/)[0];
+  if(phns.indexOf("console.error")<0)throw new Error('a note that cannot be saved is still lost without a word');
+  // the boxes being typed into carry ids, so the caret survives a redraw
+  const notesHtml2=source.match(/function patientHandoffNotesHtml\([\s\S]*?\n\}/)[0];
+  if(notesHtml2.indexOf('id="note_')<0)throw new Error('the notes boxes have no id: a redraw destroys what is being typed');
+  if(source.indexOf('<textarea class="sxtext" id="sxt_')<0)throw new Error('the sign-out line editor has no id');
+  if(source.indexOf('<input class="slotin" id="tmplin_')<0)throw new Error('the template field boxes have no id');
+  // and any field that still lacks one holds the redraw off instead
+  if(source.indexOf("function editHeldIn(")<0)throw new Error('a focused id-less field is still destroyed by a redraw');
+  const held=source.match(/function editHeldIn\([\s\S]*?\n\}/)[0];
+  if(held.indexOf("!a.id")<0)throw new Error('editHeldIn does not test for a missing id');
+  if((source.match(/redrawHeldIn\(/g)||[]).length<5)throw new Error('not every list redraw waits for typing to stop');
+  // one timer, every copy of the to-do
+  if(source.indexOf("function workSetDueEverywhere(")<0)
+    throw new Error('a timer set on one card does not reach the others');
+  const wsd=source.match(/function workSetDueEverywhere\([\s\S]*?\n\}/)[0];
+  ["ccRelated","isChartCheck","setDue","workKey"].forEach(fn=>{
+    if(wsd.indexOf(fn)<0)throw new Error('workSetDueEverywhere does not use '+fn);
+  });
+  ["setRStepDL","setNccuTodoDL","todoSetAt"].forEach(fn=>{
+    const body=source.match(new RegExp("function "+fn+"\\([\\s\\S]*?\\n\\}"))[0];
+    if(body.indexOf("workSetDueEverywhere")<0)
+      throw new Error(fn+' sets the time on one copy only, so it does not sync');
+  });
+  // the rounds card can pick a time, not only "+1h"
+  const rrow=source.match(/function rStepTimerRow\([\s\S]*?\n\}/)[0];
+  if(rrow.indexOf("todoAtBoxHtml")<0)throw new Error('the rounds to-do cannot be given a time');
+  if(rrow.indexOf("todoAlarmBtnsHtml")<0)throw new Error('the rounds to-do offers no alarm');
+  // the time box carries an id and does not get redrawn out from under a phone
+  const box=source.match(/function todoAtBoxHtml\([\s\S]*?\n\}/)[0];
+  if(box.indexOf('id="at_')<0)throw new Error('the time box has no id, so a redraw destroys the picker');
+  const setAt=source.match(/function todoSetAt\([\s\S]*?\n\}/)[0];
+  if(setAt.indexOf("holder")<0)throw new Error('committing a time still redraws the row holding the picker');
+  if(/openTodoTimer=null;\s*\n\s*renderNccu\(\);renderRounds\(\);render\(\);renderTodos\(\);renderCal\(\);flushAutosave\(\);\s*\n\s*const sameDay/.test(setAt))
+    throw new Error('the row still closes on every change from the picker');
   // the sign-out notes are named for when they were written
   const hn=source.match(/function patientHandoffNotesHtml\([\s\S]*?\n\}/)[0];
   [["daytime","Afternoon rounds"],["morning","Morning rounds"],["previous","Previous day notes"]].forEach(([k,l])=>{

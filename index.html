@@ -1365,7 +1365,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.345 · 2026-12-23</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.347 · 2026-12-26</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -4208,6 +4208,15 @@ function pickerHeldIn(el){
   const a=openPicker();
   return !!(a&&el&&el.contains&&el.contains(a));
 }
+// snapFocus can only put the caret back into a field that has an id. A field
+// without one is simply destroyed mid-sentence — the keyboard drops and the
+// rest of what is being typed goes nowhere. Rather than trust every field to
+// carry an id, a redraw that would do that waits until typing stops.
+function editHeldIn(el){
+  const a=activeEdit();
+  return !!(a&&!a.id&&el&&el.contains&&el.contains(a));
+}
+function redrawHeldIn(el){return pickerHeldIn(el)||editHeldIn(el)}
 // the user's own commit must still redraw at once, so it lets the picker go first
 function releasePicker(){const a=openPicker();if(a&&a.blur)a.blur()}
 document.addEventListener("pointerdown",e=>{
@@ -5279,7 +5288,7 @@ function boardTodoAttachmentHtml(c){
   return '<div class="rowflex"><label>Patient (optional) <select aria-label="Patient attachment" onchange="changeBoardTodoPatient(\''+c.id+'\',this.value)">'+boardTodoPatientOptions(value)+'</select></label></div>';
 }
 function render(){
-  if(pickerHeldIn(document.getElementById("cards"))){_pendingRender=true;deferPendingRender();return}
+  if(redrawHeldIn(document.getElementById("cards"))){_pendingRender=true;deferPendingRender();return}
   scratchRender();
   const baseAct=S.consults.filter(c=>boardVisible(c)&&!c.closed&&!isHiddenSnoozed(c)&&matchSearch(c));
   renderTypeFilters(baseAct);
@@ -6714,7 +6723,8 @@ function sortHandoffNotes(kind){
 }
 let soNotesBatch=false;
 function patientHandoffNotesSave(id,kind,el){
-  const r=(S.rounds||[]).find(x=>x.id===id);if(!r)return;
+  const r=findAnyPt(id);
+  if(!r){console.error("notes not saved — no record for "+id);showToast("Could not save that note — reload and try again");return}
   const key=handoffNotesKey(kind);if(r[key]===el.value&&!(kind==="previous"&&r.note))return;
   // the first time a new morning baseline is typed today, yesterday rolls down
   if(soNotesBatch){}
@@ -6724,7 +6734,7 @@ function patientHandoffNotesSave(id,kind,el){
   else if(kind==="morning"&&r.soDayKey!==todayStr()){
     const before=soRollDay(r);
     showToast("New day — yesterday's sign-out moved to Previous-day notes",()=>{
-      const rr=(S.rounds||[]).find(x=>x.id===id);if(!rr)return;
+      const rr=findAnyPt(id);if(!rr)return;
       soRestoreDay(rr,before);renderRounds();renderNccu();flushAutosave();
     },"Undo");
   }
@@ -6742,7 +6752,7 @@ function patientHandoffNotesSaveNow(id,button){
   soNotesBatch=true;
   try{area.querySelectorAll("textarea[data-note-kind]").forEach(el=>patientHandoffNotesSave(id,el.dataset.noteKind,el))}
   finally{soNotesBatch=false}
-  const r=(S.rounds||[]).find(x=>x.id===id)||findAny(id);
+  const r=findAnyPt(id);
   const n=r?soRefreshFromBaseline(r):0;
   const d=r?soRefreshFromDaytime(r):0;
   if(n+d)renderNccu();
@@ -6904,7 +6914,7 @@ function soRefreshFromDaytime(r){
 }
 // run when you leave the morning box, or tap Save notes
 function patientHandoffNotesRefresh(id,el,kind){
-  const r=(S.rounds||[]).find(x=>x.id===id)||findAny(id);if(!r)return;
+  const r=findAnyPt(id);if(!r)return;
   const which=kind||"morning";
   if(el)patientHandoffNotesSave(id,which,el);
   const n=which==="daytime"?soRefreshFromDaytime(r):soRefreshFromBaseline(r);
@@ -6915,7 +6925,7 @@ function patientHandoffNotesRefresh(id,el,kind){
     : "Updated "+n+" board value"+(n>1?"s":"")+" from the baseline; the rest kept yesterday's");
 }
 function soRollDayManual(id){
-  const r=(S.rounds||[]).find(x=>x.id===id)||findAny(id);if(!r)return;
+  const r=findAnyPt(id);if(!r)return;
   const before=soRollDay(r,true);
   renderRounds();renderNccu();flushAutosave();
   showToast("New day — yesterday moved down, morning baseline cleared",()=>{
@@ -7115,7 +7125,8 @@ function roundFreeNotesHtml(r){
      '</div>':"")+'</div>';
 }
 function roundFreeNotesSave(id,el,flush){
-  const r=findAny(id);if(!r)return;
+  const r=findAnyPt(id);
+  if(!r){console.error("notes not saved — no record for "+id);showToast("Could not save that note — reload and try again");return}
   const v=el.value;
   if(String(r.freeNotes||"")===v){if(flush)flushAutosave();return}
   const now=Date.now();
@@ -7145,7 +7156,7 @@ function patientHandoffNotesHtml(r){
   return '<div class="handoffnotes" aria-label="Patient sign-out notes"><h3>Sign-out notes</h3>'+
     [["daytime","Afternoon rounds"],["morning","Morning rounds"],["previous","Previous day notes"]].map(([kind,label])=>{
       const key=handoffNotesKey(kind),text=kind==="previous"?previousDayNotesText(r):r[key]||"";
-      return '<div class="fld"><label>'+label+'</label><textarea class="evta" data-note-kind="'+kind+'" rows="2" style="width:100%;height:48px;min-height:48px;resize:vertical" oninput="patientHandoffNotesSave(\''+r.id+'\',\''+kind+'\',this)"'+((kind==="morning"||kind==="daytime")?' onblur="patientHandoffNotesRefresh(\''+r.id+'\',this,\''+kind+'\')"':"")+'>'+esc(text)+'</textarea>'+ (kind==="daytime"?'<div class="notehint">Type what you are told through the day — it files into the sign-out boxes when you tap away'+
+      return '<div class="fld"><label>'+label+'</label><textarea class="evta" id="note_'+kind+'_'+r.id+'" data-note-kind="'+kind+'" rows="2" style="width:100%;height:48px;min-height:48px;resize:vertical" oninput="patientHandoffNotesSave(\''+r.id+'\',\''+kind+'\',this)"'+((kind==="morning"||kind==="daytime")?' onblur="patientHandoffNotesRefresh(\''+r.id+'\',this,\''+kind+'\')"':"")+'>'+esc(text)+'</textarea>'+ (kind==="daytime"?'<div class="notehint">Type what you are told through the day — it files into the sign-out boxes when you tap away'+
          (sxHasContent(r)?' · <span class="sxcount">'+sxAll(r).length+' line'+(sxAll(r).length>1?"s":"")+'</span>':"")+'</div>':"")+'</div>';
     }).join("")+'<div class="qbtns"><button type="button" onclick="event.stopPropagation();patientHandoffNotesSaveNow(\''+r.id+'\',this)">Save notes</button>'+
       '<button type="button" title="Move this morning\'s notes down to Previous-day and start a clean day — board values are kept" '+
@@ -7204,7 +7215,14 @@ function rStepTimerBtn(r,i,s){
 }
 function rStepTimerRow(r,i){
   if(openRStepTimer!==r.id+":"+i)return "";
-  return '<div class="steptimer">'+[["+15m",15],["+30m",30],["+1h",60],["+2h",120],["+4h",240]].map(([l,m])=>'<button onclick="setRStepDL(\''+r.id+'\','+i+','+m+')">'+l+'</button>').join("")+'<button onclick="setRStepDL(\''+r.id+'\','+i+',0)">✕ clear</button></div>';
+  const due=((r.steps||[])[i]||{}).dueISO||null;
+  return '<div class="steptimer">'+
+    [["+15m",15],["+30m",30],["+1h",60],["+2h",120],["+4h",240],["tomorrow",1440]].map(([l,m])=>
+      '<button onclick="event.stopPropagation();setRStepDL(\''+r.id+'\','+i+','+m+')">'+l+'</button>').join("")+
+    '<button onclick="event.stopPropagation();setRStepDL(\''+r.id+'\','+i+',0)">✕ clear</button>'+
+    todoAtBoxHtml(r.id,i,due,"rstep")+
+    todoAlarmBtnsHtml(r.id,i,due)+
+    '</div>';
 }
 // ================= STANDING CHART CHECKS =================
 // A to-do is something you finish; a chart check is something you look at
@@ -7304,6 +7322,19 @@ function workSetDoneEverywhere(rec,text,on){
     });
     rememberDone(o,text,!!on);
     if(on&&String(o.action||"").trim().toLowerCase()===String(text||"").trim().toLowerCase())o.action="";
+    o.updatedAt=now;
+  });
+}
+// A to-do is held by the rounds card AND by every board card tied to it. The
+// done tick already travelled between them; the timer did not, so a time set
+// on rounds never showed on the board and the other way round.
+function workSetDueEverywhere(rec,text,iso){
+  const key=workKey(text);if(!rec||!key)return;
+  const now=Date.now();
+  ccRelated(rec).forEach(o=>{
+    [].concat(o.steps||[],o.tasks||[]).forEach(x=>{
+      if(!isChartCheck(x)&&workKey(x.t)===key)setDue(x,iso||null);
+    });
     o.updatedAt=now;
   });
 }
@@ -7634,8 +7665,12 @@ function rStepRemove(id,i){const r=roundWorkRecord(id);if(r&&r.steps&&r.steps[i]
 function togRStepTimer(id,i){const k=id+":"+i;openRStepTimer=(openRStepTimer===k)?null:k;renderRounds()}
 function setRStepDL(id,i,min){
   const r=roundWorkRecord(id);if(!r||!r.steps||!r.steps[i])return;
-  setDue(r.steps[i],min?new Date(Date.now()+min*60000).toISOString():null);
-  openRStepTimer=null;r.updatedAt=Date.now();renderRounds();save();
+  const iso=min?new Date(Date.now()+min*60000).toISOString():null;
+  setDue(r.steps[i],iso);
+  workSetDueEverywhere(r,r.steps[i].t,iso);
+  openRStepTimer=null;r.updatedAt=Date.now();
+  renderRounds();renderNccu();render();renderTodos();renderCal();flushAutosave();
+  if(iso&&todoAlarmOn())todoAlarm(id,i);
 }
 const EX_MENTAL_OPTS=["","awake, alert, age-appropriate interaction; consolable","awake, alert, interactive; irritable but consolable","awake, alert, minimally interactive","sleepy but arousable","drowsy, requires repeated stimulation","irritable and difficult to console","inconsolable","lethargic","not arousable","limited assessment due to age","limited assessment due to sedation"];
 const EX_SKIN_OPTS=["","Warm well perfused","Incision clean dry and intact"];
@@ -9576,7 +9611,7 @@ function roundRowCard(r){
     '<span class="car">▸</span></div>'+roundCtxHtml(r)+'</div>';
 }
 function renderRounds(){
-  if(pickerHeldIn(document.getElementById("rcards"))){_pendingRender=true;deferPendingRender();return}
+  if(redrawHeldIn(document.getElementById("rcards"))){_pendingRender=true;deferPendingRender();return}
   renderPace();
   S.rounds=S.rounds||[];
   const el=document.getElementById("rcards");if(!el)return;
@@ -10731,6 +10766,10 @@ function roundEditSave(id){
   r.updatedAt=Date.now();REDIT.delete(id);renderRounds();save();
 }
 function findAny(id){return (S.rounds||[]).find(x=>x.id===id)||(S.consults||[]).find(x=>x.id===id)}
+// Every card that shows a notes pad, not just the ones on the rounds list: a
+// chart-check card and a former-wound patient have one too, and a save that
+// could not find the record threw the typing away without a word.
+function findAnyPt(id){return findAny(id)||(S.formerWounds||[]).find(x=>x.id===id)||null}
 function syncLinkedSo(r){
   if(!r)return;
   const now=Date.now();
@@ -11434,7 +11473,7 @@ function cleanDiWatchDuplicates(r){
 function templateIndividualHtml(r,label,map){
   const def=slotDef(map.k);if(!def)return "";
   const fields=slotVisibleFields(r,map.k).concat(map.k==="drain"?slotVisibleFields(r,"drainOutput"):[]);
-  const controls=fields.map(([f,placeholder])=>'<div class="fld"><label>'+esc(placeholder)+'</label><input class="slotin" style="width:100%" value="'+esc(templateIndividualValue(r,label,map.k,f))+'" placeholder="'+esc(placeholder)+'" oninput="slotSet(\''+r.id+'\',\''+map.k+'\',\''+f+'\',this.value)"></div>').join('');
+  const controls=fields.map(([f,placeholder])=>'<div class="fld"><label>'+esc(placeholder)+'</label><input class="slotin" id="tmplin_'+r.id+'_'+map.k+'_'+f+'" style="width:100%" value="'+esc(templateIndividualValue(r,label,map.k,f))+'" placeholder="'+esc(placeholder)+'" oninput="slotSet(\''+r.id+'\',\''+map.k+'\',\''+f+'\',this.value)"></div>').join('');
   const original=String((r.so||{})[label]||"");
   return controls+(original?'<details class="moredet"><summary>Original template text</summary><div style="white-space:pre-wrap">'+esc(original)+'</div></details>':"");
 }
@@ -14387,7 +14426,7 @@ function sxItemHtml(r,it){
   return '<div class="sxrow r-'+it.role+' s-'+(it.sys||"neuro")+(it.done?" done":"")+(stale?" stale":"")+(fresh?" fresh":"")+'" data-sxid="'+it.id+'">'+
     sxRoleSelectHtml(r.id,it)+sxMoveButtons(r,it)+
     (it.role==="loop"?'<input type="checkbox" class="sxdone" '+(it.done?"checked":"")+' title="close this loop" onchange="event.stopPropagation();sxToggleDone(\''+r.id+'\',\''+it.id+'\')">':"")+
-    '<textarea class="sxtext" rows="1" oninput="sxEdit(\''+r.id+'\',\''+it.id+'\',this);sxGrow(this)" onclick="event.stopPropagation()">'+esc(it.t)+'</textarea>'+
+    '<textarea class="sxtext" id="sxt_'+r.id+'_'+it.id+'" rows="1" oninput="sxEdit(\''+r.id+'\',\''+it.id+'\',this);sxGrow(this)" onclick="event.stopPropagation()">'+esc(it.t)+'</textarea>'+
     sxSysSelectHtml(r.id,it)+sxPushBtnHtml(r,it)+
     (ago?'<span class="sxago">'+esc(ago)+'</span>':"")+
     (stale?'<button type="button" class="sxkeep" title="still management-defining — keep it" onclick="event.stopPropagation();sxKeep(\''+r.id+'\',\''+it.id+'\')">keep</button>':"")+
@@ -14607,7 +14646,9 @@ function togNccuTodoTimer(id,i){const k=id+":"+i;openNccuTodoTimer=(openNccuTodo
 function setNccuTodoDL(id,i,min){
   const r=findAny(id);if(!r)return;
   const t=nccuTodoArr(r)[i];if(!t)return;
-  setDue(t,min?new Date(Date.now()+min*60000).toISOString():null);
+  const iso=min?new Date(Date.now()+min*60000).toISOString():null;
+  setDue(t,iso);
+  workSetDueEverywhere(r,t.t,iso);
   openNccuTodoTimer=null;r.updatedAt=Date.now();
   renderNccu();renderRounds();render();renderTodos();flushAutosave();
   showToast(min?("Timer set on: "+String(t.t||"").slice(0,40)):"Timer cleared");
@@ -14806,25 +14847,41 @@ function todoTimerBtn(row){
     'onclick="event.stopPropagation();togTodoTimer(\''+row.r.id+'\','+row.i+')">'+clockIcon()+
     (dl?esc(dl.txt.replace("due in ","").replace("OVERDUE ","−")):"")+'</button>';
 }
+// datetime-local wants YYYY-MM-DDTHH:MM in local time, not an ISO string
+function todoAtValue(dueISO){
+  if(!dueISO)return "";
+  const at=new Date(dueISO),pad=n=>String(n).padStart(2,"0");
+  return at.getFullYear()+"-"+pad(at.getMonth()+1)+"-"+pad(at.getDate())+"T"+pad(at.getHours())+":"+pad(at.getMinutes());
+}
+// The "at 16:00" box, shared by the to-do board and the rounds card.
+// On a phone the picker is a wheel: it opens on the current time and fires a
+// change for every nudge. Committing one of those used to close the row and
+// redraw it, so the time you were handed was simply the time you opened it and
+// there was no way to reach the time you meant. The box carries an id, keeps
+// its place through the redraw, and holds the row open until you leave it.
+function todoAtBoxHtml(id,i,dueISO,holder){
+  const k="'"+id+"',"+i;
+  return '<span class="attime">at <input type="datetime-local" id="at_'+holder+'_'+id+'_'+i+'" '+
+    'value="'+esc(todoAtValue(dueISO))+'" onclick="event.stopPropagation()" '+
+    'onchange="event.stopPropagation();todoSetAt('+k+',this.value,\''+holder+'\')"></span>';
+}
+function todoAlarmBtnsHtml(id,i,dueISO){
+  const k="'"+id+"',"+i;
+  return '<button class="alarmbtn'+(todoAlarmOn()?" on":"")+'" onclick="event.stopPropagation();toggleTodoAlarmDefault()" '+
+    'title="'+(todoAlarmOn()?"Setting a time also offers an iPhone Calendar alarm — tap to stop":"Setting a time does not offer a Calendar alarm — tap to turn on")+'">'+
+    (todoAlarmOn()?"◷ alarm on":"◷ alarm off")+'</button>'+
+    (dueISO?'<button class="alarmbtn" onclick="event.stopPropagation();todoAlarm('+k+')" '+
+      'title="Build the iPhone Calendar alarm for this one now">◷+ alarm</button>':"");
+}
 function todoTimerRow(row){
   if(openTodoTimer!==row.r.id+":"+row.i)return "";
   const k="'"+row.r.id+"',"+row.i;
-  const at=row.t.dueISO?new Date(row.t.dueISO):null;
-  const pad=n=>String(n).padStart(2,"0");
-  // datetime-local wants YYYY-MM-DDTHH:MM in local time, not an ISO string
-  const local=at?at.getFullYear()+"-"+pad(at.getMonth()+1)+"-"+pad(at.getDate())+"T"+pad(at.getHours())+":"+pad(at.getMinutes()):"";
   return '<div class="steptimer">'+
     [["+5m",5],["+15m",15],["+30m",30],["+1h",60],["+2h",120],["+4h",240],["tomorrow",1440]].map(x=>
       '<button onclick="event.stopPropagation();todoSetDL('+k+','+x[1]+')">'+x[0]+'</button>').join("")+
     '<button onclick="event.stopPropagation();todoSetDL('+k+',0)">✕ clear</button>'+
-    // "at 16:00" is how you actually think about a repeat sodium
-    '<span class="attime">at <input type="datetime-local" value="'+esc(local)+'" onclick="event.stopPropagation()" '+
-      'onchange="event.stopPropagation();todoSetAt('+k+',this.value)"></span>'+
-    '<button class="alarmbtn'+(todoAlarmOn()?" on":"")+'" onclick="event.stopPropagation();toggleTodoAlarmDefault()" '+
-      'title="'+(todoAlarmOn()?"Setting a time also offers an iPhone Calendar alarm — tap to stop":"Setting a time does not offer a Calendar alarm — tap to turn on")+'">'+
-      (todoAlarmOn()?"◷ alarm on":"◷ alarm off")+'</button>'+
-    (at?'<button class="alarmbtn" onclick="event.stopPropagation();todoAlarm('+k+')" '+
-      'title="Build the iPhone Calendar alarm for this one now">◷+ alarm</button>':"")+
+    todoAtBoxHtml(row.r.id,row.i,row.t.dueISO,"todo")+
+    todoAlarmBtnsHtml(row.r.id,row.i,row.t.dueISO)+
     '</div>';
 }
 // a full date and time, or just a clock time meaning today — or tomorrow if
@@ -14837,14 +14894,26 @@ function todoParseAt(v){
   if(m){const d=new Date();d.setHours(+m[1],+m[2],0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d}
   return null;
 }
-function todoSetAt(id,i,v){
+function todoSetAt(id,i,v,holder){
   const d=todoParseAt(v);
-  if(!d){todoSetDL(id,i,0);return}
-  const r=findAny(id);if(!r)return;
+  if(!d){holder==="rstep"?setRStepDL(id,i,0):todoSetDL(id,i,0);return}
+  const r=findAnyPt(id);if(!r)return;
   const t=nccuTodoArr(r)[i];if(!t)return;
-  setDue(t,d.toISOString());
-  openTodoTimer=null;r.updatedAt=Date.now();
-  renderNccu();renderRounds();render();renderTodos();renderCal();flushAutosave();
+  const iso=d.toISOString();
+  setDue(t,iso);
+  workSetDueEverywhere(r,t.t,iso);          // every copy of this to-do, not just this one
+  r.updatedAt=Date.now();
+  // The row that holds the picker is left alone: redrawing it on a phone
+  // shuts the wheel, which is why the time you got was the time you opened it.
+  // It stays open so you can keep moving it, and closes when you leave.
+  if(holder){
+    if(holder!=="todo")renderTodos();
+    if(holder!=="rstep")renderRounds();
+    renderNccu();render();renderCal();flushAutosave();
+  }else{
+    openTodoTimer=null;
+    renderNccu();renderRounds();render();renderTodos();renderCal();flushAutosave();
+  }
   const sameDay=d.toDateString()===new Date().toDateString();
   showToast("Timer set for "+(sameDay?"":d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+" ")+
     d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+" — "+String(t.t||"").slice(0,32));
@@ -14877,7 +14946,7 @@ function todoRowHtml(row){
 }
 function renderTodos(){
   const el=document.getElementById("todolist");if(!el)return;
-  if(pickerHeldIn(el)){_pendingRender=true;deferPendingRender();return}
+  if(redrawHeldIn(el)){_pendingRender=true;deferPendingRender();return}
   renderTodoNewPt();
   const btn=document.getElementById("todoAllBtn");
   if(btn){btn.classList.toggle("on",!!S.todoAll);btn.textContent=S.todoAll?"Every patient":"SO board only"}
@@ -14926,7 +14995,7 @@ function todoCycleAcuity(id,i){
 function icsStamp(d){return d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")}
 function icsEscape(t){return String(t||"").replace(/[\\;,]/g,c=>"\\"+c).replace(/\r?\n/g," ")}
 function todoAlarm(id,i){
-  const r=findAny(id);if(!r)return;
+  const r=findAnyPt(id);if(!r)return;
   const t=nccuTodoArr(r)[i];if(!t||!t.dueISO){showToast("Set a time first");return}
   const due=new Date(t.dueISO);
   const who=todoLabelOf(r);
@@ -15350,7 +15419,7 @@ function soPullUndoAll(){
 }
 function renderNccu(){
   const el=document.getElementById("nccucards");if(!el)return;
-  if(pickerHeldIn(el)){_pendingRender=true;deferPendingRender();return}
+  if(redrawHeldIn(el)){_pendingRender=true;deferPendingRender();return}
   // All of this runs before a single card is written. One throw in here used to
   // leave the board blank — not "no patients", but nothing at all, because the
   // line that fills it never ran. The cards matter more than the trimmings.
