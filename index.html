@@ -641,6 +641,12 @@ button.alarmbtn:hover{border-color:var(--acc);color:var(--acc)}
 .pl.state.blank .plab{color:var(--mut);font-weight:700}
 .blankmark{color:var(--mut);font-weight:800}
 .blankhint{font-size:10px;font-weight:700;color:var(--mut);margin-left:7px;opacity:.85}
+.blankflds{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:7px;vertical-align:baseline}
+.blankfld{font:inherit;font-size:10.5px;font-weight:800;letter-spacing:.2px;cursor:pointer;
+  color:var(--e1);background:rgba(242,211,75,.08);border:1px dashed rgba(242,211,75,.45);
+  border-radius:999px;padding:1px 7px;line-height:1.5}
+.blankfld:hover{background:rgba(242,211,75,.18);border-style:solid}
+.blankfld .blankmark{color:var(--e1);opacity:.75;font-weight:900}
 .nccuhint{font-size:10px;font-weight:700;color:var(--mut);margin-left:7px;text-transform:none;letter-spacing:0}
 /* the exam box fits its content rather than scrolling inside itself */
 textarea.examta{overflow-y:hidden;line-height:1.45}
@@ -1113,6 +1119,10 @@ button.slotstale:hover{border-color:var(--e2);color:var(--e2)}
 .slotcell .slotin{padding-right:30px}
 .slotcell > .slotx{position:absolute;right:5px;top:3px;width:24px;min-height:24px;background:transparent;border:0;color:var(--mut);cursor:pointer}
 .slotin.live{border-style:dashed;color:#c8d3e4}
+/* an empty box should look empty, not just quiet */
+.slotin.blank{border-style:dashed;border-color:rgba(242,211,75,.42);background:rgba(242,211,75,.05)}
+.slotin.blank::placeholder{color:#c9b65a;font-weight:700;opacity:1}
+.slotin.blank:focus{border-style:solid;border-color:var(--acc);background:var(--card2)}
 .slotwas{font-size:9.5px;color:#606c7e;font-style:italic;padding:1px 3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plab{color:#778395;font-weight:800}
 .slotx{border:none;background:transparent;color:var(--mut);font-size:14px;cursor:pointer;font-family:var(--font);line-height:1;padding:0}
@@ -1365,7 +1375,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.347 · 2026-12-26</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.348 · 2026-12-26</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -6764,17 +6774,20 @@ function patientHandoffNotesSaveNow(id,button){
 // and the board's values stay exactly where they were: a parameter the new
 // baseline does not mention is still true, so it keeps yesterday's value and
 // only the comparator ("was ___") is cleared.
-function soRollDay(r,clearMorning){
+function soRollDay(r,clearMorning,forceDay){
   if(!r)return null;
   const before={morningNotes:r.morningNotes,daytimeNotes:r.daytimeNotes,previousDayNotes:r.previousDayNotes,
     note:r.note,soDayKey:r.soDayKey,slotPrev:r.slotPrev?JSON.parse(JSON.stringify(r.slotPrev)):undefined,
     soSnap:r.soSnap?JSON.parse(JSON.stringify(r.soSnap)):undefined,soSnapDay:r.soSnapDay};
-  // a daytime note written today is today's work, not yesterday's: it is left
-  // alone, so jotting an afternoon note before editing the baseline cannot
-  // lose it
+  // a daytime note written today is today's work, not yesterday's: when the
+  // roll happens by itself, because a new baseline was typed, it is left alone
+  // so jotting an afternoon note before editing the baseline cannot lose it.
+  // Tapping ↻ New day is a decision, not a side effect: there the
+  // afternoon goes down to Previous day with the morning, whenever it was
+  // written.
   const midnight=new Date();midnight.setHours(0,0,0,0);
   const dayText=String(r.daytimeNotes||"").trim();
-  const dayIsOld=!!dayText&&fieldStamp(r,"daytimeNotes")<midnight.getTime();
+  const dayIsOld=!!dayText&&(!!forceDay||fieldStamp(r,"daytimeNotes")<midnight.getTime());
   const carried=[String(r.morningNotes||"").trim(),dayIsOld?dayText:""].filter(Boolean).join("\n\n");
   if(carried&&carried!==String(r.previousDayNotes||"").trim()){r.previousDayNotes=carried;stampF(r,"previousDayNotes")}
   if(r.note){r.note="";stampF(r,"note")}                      // folded into previous-day above
@@ -6926,9 +6939,9 @@ function patientHandoffNotesRefresh(id,el,kind){
 }
 function soRollDayManual(id){
   const r=findAnyPt(id);if(!r)return;
-  const before=soRollDay(r,true);
+  const before=soRollDay(r,true,true);
   renderRounds();renderNccu();flushAutosave();
-  showToast("New day — yesterday moved down, morning baseline cleared",()=>{
+  showToast("New day — morning + afternoon moved to Previous day, baseline cleared",()=>{
     const rr=(S.rounds||[]).find(x=>x.id===id)||findAny(id);if(!rr)return;
     soRestoreDay(rr,before);renderRounds();renderNccu();flushAutosave();
   },"Undo");
@@ -13763,11 +13776,24 @@ function slotLines(r){
       return;
     }
     out.push({k:k,group:d.group,label:d.k==="exam"?"":d.l,body:b,tier:tier,
-      text:b?slotLine(r,k):d.l});
+      blanks:slotBlankFields(r,k),text:b?slotLine(r,k):d.l});
   });
   return out;
 }
 // what to ask for in a blank row: the box's own field prompts, short
+// a box's prompt, said in as few words as it takes to know what goes in it
+function slotFieldShort(f){
+  return String((f&&f[1])||(f&&f[0])||"").replace(/\s*\(.*?\)\s*/g," ").replace(/\s*\u2014.*$/,"").trim();
+}
+// the boxes on a row that are still blank while the row itself has something
+// in it. A blank Anti Xa under a running heparin drip is information, and it
+// used to vanish from the card completely.
+function slotBlankFields(r,k){
+  const f=slotVisibleFields(r,k)||[];
+  if(!f.some(x=>String(slotVal(r,k,x[0])||"").trim()))return [];
+  return f.filter(x=>!String(slotVal(r,k,x[0])||"").trim())
+          .map(x=>({f:x[0],l:slotFieldShort(x)}));
+}
 function slotEmptyHint(r,k){
   const d=slotDef(k);if(!d)return "";
   const names=(slotVisibleFields(r,k)||[]).map(f=>String(f[1]||f[0]))
@@ -13934,16 +13960,17 @@ function slotRowHtml(r,k,first,last,tier){
   const inp=(fk,ph)=>{
     const live=slotIsLive(r,k,fk),was=slotPrev(r,k,fk);
     const old=slotStale(r,k,fk),age=old?slotStaleAgeHtml(r,k,fk):"";
+    const blank=!String(slotVal(r,k,fk)||"").trim();
     const tip=live?' title="from the Rounds exam — type to take over"':(old?' title="'+esc(age)+' — type over it or sweep the card"':"");
     // The exam is written a line per finding. A one-line <input> cannot show a
     // line break, so the lines ran into each other — "gastrocRLE 4-/4/4/4/4".
     // The exam box is the long form: a box that keeps its lines.
     const multi=(k==="exam");
     const ctl=multi
-      ? '<textarea class="slotin examta'+(live?" live":"")+(old?" stale":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" rows="2" '+
+      ? '<textarea class="slotin examta'+(live?" live":"")+(old?" stale":"")+(blank?" blank":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" rows="2" '+
         'placeholder="'+esc(ph)+'"'+tip+' onclick="event.stopPropagation()" '+
         'oninput="examGrow(this);slotSet(\''+r.id+'\',\''+k+'\',\''+fk+'\',this.value)">'+esc(slotVal(r,k,fk))+'</textarea>'
-      : '<input class="slotin'+(live?" live":"")+(old?" stale":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" value="'+esc(slotVal(r,k,fk))+'" '+
+      : '<input class="slotin'+(live?" live":"")+(old?" stale":"")+(blank?" blank":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" value="'+esc(slotVal(r,k,fk))+'" '+
         'placeholder="'+esc(ph)+'"'+tip+' onclick="event.stopPropagation()" '+
         'oninput="slotSet(\''+r.id+'\',\''+k+'\',\''+fk+'\',this.value)">';
     return '<div class="slotcell'+(multi?" slotcell-exam":"")+'">'+ctl+
@@ -14225,7 +14252,7 @@ function sxAssemble(r){
   // squeezed onto one line it ran together ("gastroc RLE 4-/4/4/4/4 LLE ...").
   if(!examInWalk)exams.forEach(x=>lines.push({cls:"state",text:sxExamLines(x.t)}));
   // slots carry the goal → current parameters, in spoken order
-  slotLines(r).forEach(l=>{if(l.k!=="exam"||examInWalk||!exams.length)lines.push({cls:"state",slotKey:l.k,label:l.label,tier:l.tier,empty:l.empty,hint:l.hint,
+  slotLines(r).forEach(l=>{if(l.k!=="exam"||examInWalk||!exams.length)lines.push({cls:"state",slotKey:l.k,label:l.label,tier:l.tier,empty:l.empty,hint:l.hint,blanks:l.blanks,
     text:l.body?sxPeriod(l.text):l.text,body:l.body?sxPeriod(l.body):""})});
   sxManagementThreads(r,examsAll.concat(dayItems)).forEach(l=>lines.push(l));
   const action=sxActionLine(r);
@@ -14563,6 +14590,16 @@ function soTextShort(r,text,open){
   if(masked===ab)return t;
   return t.replace(new RegExp("\\b"+ab.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","ig"),masked);
 }
+// A box left blank on a row that is otherwise filled in reads as its own
+// small marker on the card, so a missing Anti Xa is as visible as the drip.
+function sxBlankFieldsHtml(r,l){
+  const b=(l&&l.blanks)||[];
+  if(!b.length||!l.slotKey)return "";
+  return '<span class="blankflds">'+b.map(x=>
+    '<button type="button" class="blankfld" title="'+esc(x.l)+' \u2014 still blank. Tap to fill it in." '+
+    'onclick="event.stopPropagation();openSlotBox(\''+r.id+'\',\''+esc(l.slotKey)+'\')">'+
+    esc(x.l)+' <span class="blankmark">\u2014</span></button>').join("")+'</span>';
+}
 function sxPreviewHtml(r,open){
   const lines=sxAssemble(r);
   if(lines.length<=1&&!sxHasContent(r))return "";
@@ -14573,7 +14610,8 @@ function sxPreviewHtml(r,open){
       '<b class="plab">'+esc(l.label)+':</b> <span class="blankmark">—</span>'+
       (l.hint?'<span class="blankhint">'+esc(l.hint)+'</span>':"")+'</div>';
     return '<div class="pl '+l.cls+(l.tier?" "+l.tier:"")+'">'+
-      (l.cls==="head"?esc(soTextShort(r,l.text,open!==false)):sxReadableLineHtml(r,l))+'</div>';
+      (l.cls==="head"?esc(soTextShort(r,l.text,open!==false)):sxReadableLineHtml(r,l))+
+      sxBlankFieldsHtml(r,l)+'</div>';
   }).join("")+'</div>';
 }
 function copySxCard(id){

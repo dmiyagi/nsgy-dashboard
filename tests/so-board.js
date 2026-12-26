@@ -1806,3 +1806,50 @@ const slotShutResult=(function(){
   assert(source.indexOf("const SO_STALE_MS=24*3600*1000")>=0,'old is no longer a day old');
   report("PASS the card opens on the exam, the list lights switch, old values show and sweep");
 })();
+
+// ---- v0.0.348: an empty box on a filled row is visible ----
+(function(){
+  function has(re,msg){ if(!re.test(source)) throw new Error(msg); }
+  has(/function slotBlankFields\(/, "slotBlankFields is missing");
+  has(/function slotFieldShort\(/, "slotFieldShort is missing");
+  has(/function sxBlankFieldsHtml\(/, "sxBlankFieldsHtml is missing");
+  // only on a row that has something in it
+  var m = source.match(/function slotBlankFields\(r,k\)\{[\s\S]*?\n\}/);
+  if(!m) throw new Error("could not read slotBlankFields");
+  if(!/if\(!f\.some\(/.test(m[0])) throw new Error("slotBlankFields must stay silent on a wholly blank row");
+  // slotLines carries them, sxAssemble passes them on, the card draws them
+  if(!/blanks:slotBlankFields\(r,k\)/.test(source)) throw new Error("slotLines does not carry blanks");
+  if(!/empty:l\.empty,hint:l\.hint,blanks:l\.blanks/.test(source)) throw new Error("sxAssemble drops blanks");
+  if(!/sxBlankFieldsHtml\(r,l\)/.test(source)) throw new Error("the card does not draw the blank boxes");
+  // ...and they never reach the copied sign-out, which reads l.text only
+  if(!/function sxText\(r\)\{return sxAssemble\(r\)\.filter\(l=>!l\.empty\)/.test(source))
+    throw new Error("sxText no longer filters on l.empty");
+  if(/sxText[\s\S]{0,200}blanks/.test(source)) throw new Error("blanks must not reach the copied sign-out");
+  // the editor marks an empty box too
+  if(!/const blank=!String\(slotVal\(r,k,fk\)\|\|""\)\.trim\(\);/.test(source))
+    throw new Error("slotRowHtml does not work out which boxes are blank");
+  if((source.match(/\(blank\?" blank":""\)/g)||[]).length !== 2)
+    throw new Error("both the input and the exam textarea should carry the blank class");
+  if(!/\.slotin\.blank\{/.test(source)) throw new Error(".slotin.blank style is missing");
+  if(!/\.blankfld\{/.test(source)) throw new Error(".blankfld style is missing");
+  report("PASS an empty box shows on the card and in the editor");
+})();
+
+// ---- v0.0.348: New day carries the afternoon down too ----
+(function(){
+  if(!/function soRollDay\(r,clearMorning,forceDay\)\{/.test(source))
+    throw new Error("soRollDay no longer takes forceDay");
+  if(!/const dayIsOld=!!dayText&&\(!!forceDay\|\|fieldStamp\(r,"daytimeNotes"\)<midnight\.getTime\(\)\);/.test(source))
+    throw new Error("the afternoon note is not forced down on a manual roll");
+  if(!/const before=soRollDay\(r,true,true\);/.test(source))
+    throw new Error("soRollDayManual must force the afternoon down");
+  if(!/const before=soRollDay\(r\);/.test(source))
+    throw new Error("the automatic roll must NOT force it, or a fresh afternoon note is lost");
+  // the carried text keeps the morning first, then the afternoon
+  if(!/const carried=\[String\(r\.morningNotes\|\|""\)\.trim\(\),dayIsOld\?dayText:""\]/.test(source))
+    throw new Error("Previous day should read morning then afternoon");
+  // Undo still restores all three boxes
+  if(!/\["morningNotes","daytimeNotes","previousDayNotes","note","soDayKey","slotPrev"\]\.forEach/.test(source))
+    throw new Error("soRestoreDay no longer restores the three note boxes");
+  report("PASS New day moves the afternoon into Previous day as well");
+})();
