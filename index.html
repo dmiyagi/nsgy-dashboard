@@ -49,6 +49,7 @@ header .sub{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;t
 .pacebar.off .pacemore{margin:0;border-color:transparent;color:#7f8fa6}
 .bg.sodone{border-color:#4a5a72;color:#8b9bb4}
 .bg.sodone.on{border-color:var(--ok);color:var(--ok);background:rgba(63,214,143,.10)}
+.bg.sodone.bad{border-color:var(--e3);color:var(--e3);background:rgba(255,77,94,.10)}
 .exgrades{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .exgrade{min-width:30px;padding:4px 7px;border:1px solid var(--line);border-radius:7px;background:var(--card);
   color:var(--text);font:800 12.5px var(--font);cursor:pointer}
@@ -572,6 +573,13 @@ mark.chg{background:rgba(242,211,75,.20);color:#ffe987;border-radius:3px;padding
 .neg{color:var(--ok);font-weight:700}
 mark.chg .neg{color:#7ef0b6}
 .nccuplanrow mark.chg{background:rgba(242,211,75,.16)}
+.nccucard .sxpreview mark.chg{background:transparent;color:#f0dc8e;font-weight:600;padding:0;
+  border-radius:0;box-shadow:inset 0 -1.5px 0 rgba(242,211,75,.5)}
+.nccucard .sxpreview mark.chg .neg{color:#7ef0b6}
+.nccucard .sxpreview .pl.parent .plab{color:#7fa0cc;font-size:1em;letter-spacing:0;font-weight:700}
+.nccucard .sxpreview .pl.sub{border-left-color:rgba(90,162,255,.18)}
+.nccucard .sxpreview .pl.sub .plab{color:#78879d;font-weight:700}
+.nccucard .sxpreview .pl.update{background:rgba(255,161,62,.07);border-left-color:rgba(255,159,60,.45)}
 .bg.chgbadge{background:#3a3312;color:var(--e1);border:1px solid var(--e1)}
 button.bg.chgreset{font-family:var(--font);cursor:pointer;line-height:1.45}
 button.bg.chgreset:hover{background:var(--e1);color:#231d00}
@@ -641,6 +649,12 @@ button.alarmbtn:hover{border-color:var(--acc);color:var(--acc)}
 .pl.state.blank .plab{color:var(--mut);font-weight:700}
 .blankmark{color:var(--mut);font-weight:800}
 .blankhint{font-size:10px;font-weight:700;color:var(--mut);margin-left:7px;opacity:.85}
+/* the milestones and the standing checks, sitting on an SO card */
+.nccuchart{margin:6px 0 2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.nccuchart.compact{margin:4px 0 0}
+.nccuchart .wf{margin:0}
+.nccuchart .ccline{margin:0;flex:1 1 100%}
+.ccmini{cursor:default}
 .blankflds{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:7px;vertical-align:baseline}
 .blankfld{font:inherit;font-size:10.5px;font-weight:800;letter-spacing:.2px;cursor:pointer;
   color:var(--e1);background:rgba(242,211,75,.08);border:1px dashed rgba(242,211,75,.45);
@@ -1375,7 +1389,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.350 · 2026-12-26</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.352 · 2026-12-27</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1519,7 +1533,7 @@ B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
     <div class="toolgrp">
       <button class="btn sec sm" onclick="copyRounds()">Copy list</button>
       <button class="btn sec sm" onclick="copyRoundsTable()" title="Every patient as columns — letters, room, one-liner, latest exam, morning notes, open to-dos — a blank line between patients">Copy table</button>
-      <button class="btn sec sm" onclick="clearSeen()" title="Start a new day: clears every checkmark/dot and any manual archives">Reset ✓</button>
+      <button class="btn sec sm" onclick="clearSeen()" title="Start a new day: clears every checkmark/dot, any manual archives, and the SO board's change highlights">Reset ✓</button>
     </div>
     <div class="toolgrp">
       <button class="btn sec sm" onclick="collapseRounds(true)">⊟ Compact</button>
@@ -7669,7 +7683,7 @@ function toggleRoundChart(id,k){
   if(!r.chartChecks[k])delete r.chartChecks[k];
   r.chartChecksAt[k]=Date.now();
   r.archiveUntil=0;
-  r.updatedAt=Date.now();renderRounds();flushAutosave();
+  r.updatedAt=Date.now();renderRounds();renderNccu();flushAutosave();
 }
 function rStepDone(id,i){const r=roundWorkRecord(id);if(r&&r.steps&&r.steps[i]){const tx=r.steps[i].t;setWorkDone(r,r.steps[i],true);workSetDoneEverywhere(r,tx,true);syncRoundDoneToBoard(r,tx,true);r.updatedAt=Date.now();renderRounds();render();renderNccu();renderTodos();save();
   const nx=(r.steps||[]).find(s=>!effectivelyDone(r,s));showToast(nx?("Next → "+nx.t.slice(0,44)):("All to-dos done — "+r.label))}}
@@ -9452,7 +9466,7 @@ function soMemberBadge(r){
 function soReadyBadge(r){
   if(!r||!r.nccuSO)return "";
   const ready=nccuReady(r);
-  return '<span class="bg sodone'+(ready?" on":"")+'" title="'+(ready?"Sign-out boxes all filled":"Sign-out boxes still have blanks")+'">'+(ready?"✓ SO":"SO ⋯")+'</span>';
+  return '<span data-ready class="bg sodone'+(ready?" on":" bad")+'" title="'+(ready?"Sign-out boxes all filled":"Sign-out boxes still have blanks")+'">'+(ready?"✓ SO":"SO ⋯")+'</span>';
 }
 function chartCheckRoundProxy(c){
   const linked=chartCheckRound(c);
@@ -10877,13 +10891,18 @@ function clearSeen(){
     const now=Date.now();
     eachChartCheck((t,o)=>{if(t.ccDay){t.ccDay="";t.ccAt=now;o.updatedAt=now}});
   }
+  const soPts=nccuPatients().filter(r=>nccuChangeCount(r)>0);
+  const beforeSo=soPts.map(r=>({id:r.id,st:nccuSnapOf(r)}));
+  soPts.forEach(nccuResetOne);
   renderRounds();renderNccu();render();renderTodos();flushAutosave();
-  if(!n&&!beforeCC.length){showToast("Nothing to reset");return}
-  const what=[n?n+" patient"+(n>1?"s":""):"",beforeCC.length?beforeCC.length+" chart check"+(beforeCC.length>1?"s":""):""].filter(Boolean).join(" · ");
+  if(!n&&!beforeCC.length&&!soPts.length){showToast("Nothing to reset");return}
+  const what=[n?n+" patient"+(n>1?"s":""):"",beforeCC.length?beforeCC.length+" chart check"+(beforeCC.length>1?"s":""):"",
+    soPts.length?soPts.length+" SO card"+(soPts.length>1?"s":""):""].filter(Boolean).join(" · ");
   showToast("Reset — "+what,()=>{
     S.roundCycleAt=beforeCycle;
     before.forEach(b=>{const r=S.rounds.find(x=>x.id===b.id);if(r){r.seen=b.seen;r.chartChecks=b.checks;r.archiveUntil=b.until;r.updatedAt=Date.now()}});
     beforeCC.forEach(b=>{b.t.ccDay=b.day;b.t.ccAt=b.at;b.o.updatedAt=Date.now()});
+    beforeSo.forEach(b=>nccuApplySnap(findAny(b.id),b.st));
     renderRounds();renderNccu();render();renderTodos();flushAutosave();
   },"Undo");
 }
@@ -15300,6 +15319,33 @@ function nccuCompactTodoHtml(r){
     '</div>'+nccuTodoTimerRow(r,x.i)
   ).join("");
 }
+// The rounds milestones and the standing chart checks, on the SO card. They
+// lived only on the Rounds card, so at sign-out there was no way to see what
+// had been seen, charted or checked without leaving this view.
+function nccuChartRowHtml(r,compact){
+  if(!r||!r.id)return "";
+  const own=roundWorkRecord(r.id);          // the milestones belong to a rounds record
+  const list=nccuTodoArr(r)||[];
+  const cc=ccIdxOf(list);
+  if(!own&&!cc.length)return "";
+  let tabs="";
+  if(own){
+    const checks=roundChecksFor(own),marks=own.chartChecks||{};
+    const done=checks.filter(([k])=>marks[k]).length;
+    tabs='<div class="wf nccuwf">'+checks.map(([k,l])=>
+      '<button type="button" class="routine '+(marks[k]?"on":"")+'" '+
+      'title="'+esc(l)+(marks[k]?" — done, tap to clear":" — tap when it is done")+'" '+
+      'onclick="event.stopPropagation();toggleRoundChart(\''+own.id+'\',\''+k+'\')">'+
+      (marks[k]?"\u2713 ":"")+esc(l)+'</button>').join("")+
+      '<span class="chartprog'+(done===checks.length?" all":"")+'">'+done+'/'+checks.length+'</span></div>';
+  }
+  if(compact){
+    const left=cc.filter(i=>!ccCheckedToday(list[i])).length;
+    const flag=cc.length?'<span class="cclabel ccmini" title="'+(left?left+" standing chart check"+(left===1?"":"s")+" still to look at":"every standing chart check is done")+'">\u21bb '+(left?"<b>"+left+"</b>":"\u2713")+'</span>':"";
+    return (tabs||flag)?'<div class="nccuchart compact">'+tabs+flag+'</div>':"";
+  }
+  return '<div class="nccuchart">'+tabs+ccLineHtml(r,list,true)+'</div>';
+}
 function nccuCompactNoteHtml(r){
   const n=String((r&&r.note)||"").trim();
   if(!n)return "";
@@ -15328,8 +15374,10 @@ function refreshNccuReady(id){
   document.querySelectorAll('.nccucard[data-id]').forEach(card=>{
     if(card.dataset.id!==id)return;
     const badge=card.querySelector('[data-ready]');if(!badge)return;
-    const ready=nccuReady(r);badge.classList.toggle('done',ready);badge.textContent=ready?'✓ ready':'Incomplete';
-    badge.title=ready?'All sign-out boxes filled':'Fill every sign-out box to be ready';
+    const ready=nccuReady(r);
+    badge.classList.toggle('on',ready);badge.classList.toggle('bad',!ready);
+    badge.textContent=ready?'✓ SO':'SO ⋯';
+    badge.title=ready?'Sign-out boxes all filled':'Sign-out boxes still have blanks';
   });
 }
 function saveSoCard(id){
@@ -15338,49 +15386,46 @@ function saveSoCard(id){
   if(hasSyncDirty())schedulePush(0);
   showToast("Sign-out saved on this device");
 }
+// What is left to do with the sign-out itself. Whether it is filled in is the
+// SO tag's job now, in red or green, so this says nothing when there is
+// nothing out of the ordinary.
+function nccuStateBadge(r){
+  const st=sxNeedsRecompress(r);
+  if(st)return '<span class="bg gapbadge" title="carried from a previous day \u2014 keep or drop">'+st+' to recompress</span>';
+  const loops=sxByRole(r,"loop").filter(x=>!x.done).length;
+  if(loops)return '<span class="bg loopbadge" title="open loops to hand off">'+loops+' open</span>';
+  return "";
+}
 function nccuCardHtml(r){
   const one=(r.so&&r.so["One-liner"])||roundProblemText(r)||r.prob||r.raw||"";
   const compact=nccuIsCompact(r);
   const dx=roundPrimaryDxTag(r);
   const body=sxPreviewHtml(r)+slotBoardHtml(r)+sxCardHtml(r)+nccuNoteHtml(r);
-  const nChg=nccuDiff?nccuChangeCount(r):0;
-  const chg=nChg?'<button class="bg chgbadge chgreset" title="Reset change tracking for this card" onclick="event.stopPropagation();nccuResetCard(\''+r.id+'\')">Δ'+nChg+' ✕</button>':"";
-  const ready=(function(){
-    const st=sxNeedsRecompress(r);
-    if(st)return '<span class="bg gapbadge" title="carried from a previous day — keep or drop">'+st+' to recompress</span>';
-    const loops=sxByRole(r,"loop").filter(x=>!x.done).length;
-    if(loops)return '<span class="bg loopbadge" title="open loops to hand off">'+loops+' open</span>';
-    return '<span data-ready class="bg gapbadge'+(nccuReady(r)?' done':'')+'" title="Fill every sign-out box to be ready">'+(nccuReady(r)?'✓':'Incomplete')+'</span>';
-  })();
+  const ready=nccuStateBadge(r);
   // compact reads like a rounds row: one line, the signal badges, the one-liner
   if(compact){
     const cond=sxConditions(r).slice(0,1).map(c=>'<span class="bg c">'+esc(c.l)+'</span>').join("");
     return '<div class="card nccucard compact crowwrap hastrash" data-id="'+r.id+'">'+
       '<button class="webtrash" title="Remove from SO board" aria-label="Remove from SO board" onclick="event.stopPropagation();nccuRemove(\''+r.id+'\')">✕</button>'+
       '<div class="crow" onclick="toggleOneNccuCompact(\''+r.id+'\')">'+
-        (S.rounds&&S.rounds.includes(r)?roundIdentityBadges(r,true):'<span class="bg t">'+esc(maskLocName(r,false))+'</span>')+
-        soMemberBadge(r)+
+        (S.rounds&&S.rounds.includes(r)?roundIdentityBadges(r,true):'<span class="bg t">'+esc(maskLocName(r,false))+'</span>'+soReadyBadge(r))+
         (dx?'<span class="bg primarydx">'+esc(dx)+'</span>':cond)+
-        ready+chg+roundBaselineChip(r)+
+        ready+roundBaselineChip(r)+
         '<span class="rprob">'+esc(soTextShort(r,one,false))+'</span>'+
         '<span class="car">▸</span>'+
       '</div>'+
+      nccuChartRowHtml(r,true)+
       nccuCompactTodoHtml(r)+
     '</div>';
   }
   return '<div class="card nccucard hastrash'+(compact?' compact':'')+'" data-id="'+r.id+'">'+
     '<button class="webtrash" title="Remove from SO board" aria-label="Remove from SO board" onclick="event.stopPropagation();nccuRemove(\''+r.id+'\')">✕</button>'+
-    '<div class="nccucardhead"><div class="badges">'+(S.rounds&&S.rounds.includes(r)?roundIdentityBadges(r):'<span class="bg t">'+esc(r.loc||"")+'</span>')+soMemberBadge(r)+
+    '<div class="nccucardhead"><div class="badges">'+(S.rounds&&S.rounds.includes(r)?roundIdentityBadges(r):'<span class="bg t">'+esc(r.loc||"")+'</span>'+soReadyBadge(r))+
     sxConditions(r).slice(0,3).map(c=>'<span class="bg c">'+esc(c.l)+'</span>').join("")+
-    (function(){
-      const st=sxNeedsRecompress(r);
-      if(st)return '<span class="bg gapbadge" title="carried from a previous day — keep or drop">'+st+' to recompress</span>';
-      const loops=sxByRole(r,"loop").filter(x=>!x.done).length;
-      if(loops)return '<span class="bg loopbadge" title="open loops to hand off">'+loops+' open</span>';
-      return '<span data-ready class="bg gapbadge'+(nccuReady(r)?' done':'')+'" title="Fill every sign-out box to be ready">'+(nccuReady(r)?'✓ ready':'Incomplete')+'</span>';
-    })()+chg+roundBaselineChip(r)+'</div>'+
+    ready+roundBaselineChip(r)+'</div>'+
     '<button type="button" class="btn sec sm nccucompacttoggle" onclick="event.stopPropagation();toggleOneNccuCompact(\''+r.id+'\')">'+(compact?'Expand':'Compact')+'</button></div>'+
     '<div class="state" style="color:#c8d3e4">'+esc(one)+'</div>'+
+    nccuChartRowHtml(r)+
     roundBaselineDiffHtml(r)+
     body+
     '<div class="cardbtns" style="display:flex;align-items:center">'+

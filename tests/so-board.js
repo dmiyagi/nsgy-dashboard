@@ -1875,3 +1875,67 @@ const slotShutResult=(function(){
   if(!/nccuTodoArr\(r\)/.test(cn[0])) throw new Error("Copy SO board should still carry the to-dos");
   report("PASS a copy carries the whole card, filled boxes and blank ones alike");
 })();
+
+// ---- v0.0.351: the chart-check tabs and flags are on the SO card ----
+(function(){
+  if(!/function nccuChartRowHtml\(r,compact\)\{/.test(source)) throw new Error("nccuChartRowHtml is missing");
+  var m = source.match(/function nccuChartRowHtml\(r,compact\)\{[\s\S]*?\n\}/);
+  if(!/roundWorkRecord\(r\.id\)/.test(m[0])) throw new Error("the milestones must come off the rounds record");
+  if(!/toggleRoundChart\(/.test(m[0])) throw new Error("the tabs must be tappable from here");
+  if(!/ccLineHtml\(r,list,true\)/.test(m[0])) throw new Error("the standing chart checks are missing from the card");
+  if(!/ccCheckedToday\(/.test(m[0])) throw new Error("the compact row should say how many are left");
+  // drawn on both the expanded card and the compact row
+  var card = source.match(/function nccuCardHtml\(r\)\{[\s\S]*?\n\}/);
+  if((card[0].match(/nccuChartRowHtml\(/g)||[]).length !== 2)
+    throw new Error("the row should be on the expanded card and the compact one");
+  if(!/nccuChartRowHtml\(r,true\)/.test(card[0])) throw new Error("the compact card should get the compact row");
+  // ticking a milestone has to redraw this view, or the card goes stale
+  var tog = source.match(/function toggleRoundChart\(id,k\)\{[\s\S]*?\n\}/);
+  if(!/renderNccu\(\)/.test(tog[0])) throw new Error("toggleRoundChart no longer redraws the SO board");
+  if(!/chartChecksAt\[k\]=Date\.now\(\)/.test(tog[0])) throw new Error("a milestone must stay stamped, or it will not sync");
+  if(!/\.nccuchart\{/.test(source)) throw new Error(".nccuchart style is missing");
+  report("PASS the chart-check tabs and flags show, and work, on the SO card");
+})();
+
+// ---- v0.0.352: the SO card reads quietly; the SO tag carries the state ----
+(function(){
+  var card = source.match(/function nccuCardHtml\(r\)\{[\s\S]*?\n\}/);
+  // no "Incomplete" chip and no change flag on the card any more
+  if(/Incomplete/.test(card[0])) throw new Error("the Incomplete chip is still on the SO card");
+  if(/chgbadge|chgreset/.test(card[0])) throw new Error("the change flag is still on the SO card");
+  if(/nccuChangeCount\(r\)/.test(card[0])) throw new Error("the card should not be counting changes any more");
+  if(/soMemberBadge\(/.test(card[0])) throw new Error("the duplicate SO chip is still there");
+  // the SO tag says it instead, in red or green
+  var rb = source.match(/function soReadyBadge\(r\)\{[\s\S]*?\n\}/);
+  if(!/\" on\":\" bad\"/.test(rb[0])) throw new Error("the SO tag does not go red when boxes are blank");
+  if(!/data-ready/.test(rb[0])) throw new Error("the SO tag must be the one the live refresh updates");
+  if(!/\.bg\.sodone\.bad\{/.test(source)) throw new Error("the red SO tag has no style");
+  var rf = source.match(/function refreshNccuReady\(id\)\{[\s\S]*?\n\}/);
+  if(/'Incomplete'/.test(rf[0])) throw new Error("the live refresh still writes Incomplete");
+  if(!/classList\.toggle\('bad'/.test(rf[0])) throw new Error("the live refresh does not drive the red state");
+  // recompress / open loops still get said
+  if(!/function nccuStateBadge\(r\)\{/.test(source)) throw new Error("nccuStateBadge is missing");
+  var sb = source.match(/function nccuStateBadge\(r\)\{[\s\S]*?\n\}/);
+  if(!/to recompress/.test(sb[0])||!/open loops/.test(sb[0])) throw new Error("the real warnings were dropped too");
+  // the change highlight is quieter on the card but still a highlight
+  if(!/\.nccucard \.sxpreview mark\.chg\{/.test(source)) throw new Error("the quieter change mark is missing");
+  var q = source.match(/\.nccucard \.sxpreview mark\.chg\{[^}]*\}/)[0];
+  if(!/background:transparent/.test(q)) throw new Error("the change mark is still a block of colour");
+  if(!/rgba\(242,211,75/.test(q)) throw new Error("a change must still read as a change");
+  report("PASS the SO card is quieter and the SO tag carries red/green");
+})();
+
+// ---- v0.0.352: Rounds' Reset also resets the SO board's change tracking ----
+(function(){
+  var cs = source.match(/function clearSeen\(\)\{[\s\S]*?\n\}/);
+  if(!cs) throw new Error("clearSeen is missing");
+  if(!/nccuPatients\(\)\.filter\(r=>nccuChangeCount\(r\)>0\)/.test(cs[0]))
+    throw new Error("Reset does not pick up the SO cards that moved");
+  if(!/soPts\.forEach\(nccuResetOne\)/.test(cs[0])) throw new Error("Reset does not clear the SO board's highlights");
+  if(!/beforeSo\.forEach\(b=>nccuApplySnap\(findAny\(b\.id\),b\.st\)\)/.test(cs[0]))
+    throw new Error("Undo does not put the SO highlights back");
+  if(!/!n&&!beforeCC\.length&&!soPts\.length/.test(cs[0]))
+    throw new Error('"Nothing to reset" would fire with SO cards still to clear');
+  if(!/SO card/.test(cs[0])) throw new Error("the toast should say how many SO cards were cleared");
+  report("PASS Reset on Rounds also starts the SO board's day over");
+})();
