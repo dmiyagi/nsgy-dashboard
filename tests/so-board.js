@@ -1821,10 +1821,9 @@ const slotShutResult=(function(){
   if(!/blanks:slotBlankFields\(r,k\)/.test(source)) throw new Error("slotLines does not carry blanks");
   if(!/empty:l\.empty,hint:l\.hint,blanks:l\.blanks/.test(source)) throw new Error("sxAssemble drops blanks");
   if(!/sxBlankFieldsHtml\(r,l\)/.test(source)) throw new Error("the card does not draw the blank boxes");
-  // ...and they never reach the copied sign-out, which reads l.text only
+  // the lean text still reads l.text only; the full one (v0.0.350) carries them
   if(!/function sxText\(r\)\{return sxAssemble\(r\)\.filter\(l=>!l\.empty\)/.test(source))
     throw new Error("sxText no longer filters on l.empty");
-  if(/sxText[\s\S]{0,200}blanks/.test(source)) throw new Error("blanks must not reach the copied sign-out");
   // the editor marks an empty box too
   if(!/const blank=!String\(slotVal\(r,k,fk\)\|\|""\)\.trim\(\);/.test(source))
     throw new Error("slotRowHtml does not work out which boxes are blank");
@@ -1852,4 +1851,27 @@ const slotShutResult=(function(){
   if(!/\["morningNotes","daytimeNotes","previousDayNotes","note","soDayKey","slotPrev"\]\.forEach/.test(source))
     throw new Error("soRestoreDay no longer restores the three note boxes");
   report("PASS New day moves the afternoon into Previous day as well");
+})();
+
+// ---- v0.0.350: a copy reproduces the card, blanks and all ----
+(function(){
+  if(!/function sxTextFull\(r\)\{/.test(source)) throw new Error("sxTextFull is missing");
+  var m = source.match(/function sxTextFull\(r\)\{[\s\S]*?\n\}/);
+  if(!/l\.empty/.test(m[0])) throw new Error("sxTextFull must keep the wholly blank rows");
+  if(!/l\.blanks/.test(m[0])) throw new Error("sxTextFull must keep the blank boxes on a filled row");
+  if(!/___/.test(m[0])) throw new Error("a blank should read as ___");
+  // the lean copy stays lean: it is what sxText is for
+  if(!/function sxText\(r\)\{return sxAssemble\(r\)\.filter\(l=>!l\.empty\)/.test(source))
+    throw new Error("sxText should still drop the blanks");
+  if(!/function soClipboardText\(r,full\)\{/.test(source)) throw new Error("soClipboardText takes no full flag");
+  // all three copy buttons ask for the whole card
+  ["const txt=soClipboardText\\(r,true\\);","toClip\\(soClipboardText\\(r,true\\)\\)","card=soClipboardText\\(r,true\\)"]
+    .forEach(function(re){ if(!new RegExp(re).test(source)) throw new Error("a copy button still drops the blanks: "+re) });
+  // Copy SO board reads the cards, not a separate template dump
+  var cn = source.match(/function copyNccuSignout\(\)\{[\s\S]*?\n\}/);
+  if(!cn) throw new Error("copyNccuSignout is missing");
+  if(/soTemplateFields\(r\)/.test(cn[0])) throw new Error("Copy SO board is still assembling its own dump");
+  if(!/soClipboardText\(r,true\)/.test(cn[0])) throw new Error("Copy SO board does not copy the card");
+  if(!/nccuTodoArr\(r\)/.test(cn[0])) throw new Error("Copy SO board should still carry the to-dos");
+  report("PASS a copy carries the whole card, filled boxes and blank ones alike");
 })();

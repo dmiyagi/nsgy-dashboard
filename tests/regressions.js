@@ -551,3 +551,30 @@ const boardStampResult=(function(){
   if(mf.indexOf('"collapsed"')>=0)throw new Error('a UI toggle is being synced');
   return 'Board-card stamping checks PASS';
 })();report(boardStampResult);
+
+// ---- v0.0.349: every field a record carries actually crosses ----
+(function(){
+  var mf = source.match(/const MERGE_FIELDS=\[([\s\S]*?)\];/);
+  var as = source.match(/const AUTO_STAMP=\[([\s\S]*?)\];/);
+  if(!mf) throw new Error("MERGE_FIELDS is missing");
+  if(!as) throw new Error("AUTO_STAMP is missing");
+  var merged = {}, stamped = {};
+  (mf[1].match(/"([^"]+)"/g)||[]).forEach(function(q){ merged[q.slice(1,-1)]=true });
+  (as[1].match(/"([^"]+)"/g)||[]).forEach(function(q){ stamped[q.slice(1,-1)]=true });
+  // these were each saved on the device that changed them and then dropped by
+  // whichever device merely touched the card last
+  ["examFields","examFieldsCustom","examFieldLayout","examLimbs","examMode",
+   "woundChecks","woundLog","woundNextDate","woundListed","woundNote","woundOne",
+   "reviewOff","reviewManual","autoTimersOff","autoChartSnoozeISO","closeChecks",
+   "soPrev","soBig","soOneCount","sxChecksOff","sxPromptOff",
+   "linkGroupId","linkDeclined","procSupplies","suppressedRoundDates","dismissedSuggestions"
+  ].forEach(function(k){
+    if(!merged[k]) throw new Error(k+" is not in MERGE_FIELDS — it will not cross between devices");
+    if(!stamped[k]) throw new Error(k+" is not in AUTO_STAMP — a tap on it leaves no stamp, so the merge cannot date it");
+  });
+  // view state must stay OUT: it is this device's own, not content
+  ["collapsed","examOpen","woundOpen","sxOpen","evOpen","scratchOpen","nccuCompact"].forEach(function(k){
+    if(merged[k]) throw new Error(k+" is view state and must not be synced");
+  });
+  report("PASS the record fields that used to be dropped now merge and are stamped");
+})();

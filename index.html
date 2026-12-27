@@ -1375,7 +1375,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.348 · 2026-12-26</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.350 · 2026-12-26</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -11670,10 +11670,18 @@ function soSpeakText(r){
   const body=pairs.filter(p=>!/^One-liner(?:\s+\d+)?$/i.test(p[0])).map(p=>p[0]+": "+p[1]);
   return head+(body.length?"\n"+body.join("\n"):"");
 }
-function soClipboardText(r){
+function soClipboardText(r,full){
   if(!r)return "";
   const n=sxSyncFromTemplate(r);
   if(n){syncLinkedSo(r);r.updatedAt=Date.now();renderNccu();flushAutosave()}
+  if(full){
+    // "has content" counts only the written sign-out lines. The parameter
+    // rows are content too — a card holding nothing but a sodium goal still
+    // has that goal to hand over — so the whole card is copied whenever the
+    // card has anything on it beyond its own heading.
+    const lines=sxAssemble(r).filter(l=>l.cls!=="head");
+    return lines.length?sxTextFull(r):soSpeakText(r);
+  }
   return sxHasContent(r)?sxText(r):soSpeakText(r);
 }
 function soPresentPatients(){
@@ -11714,7 +11722,7 @@ function copyPresentAll(){
   toClip(t);showToast("Full sign-out copied");
 }
 function copySOSpeak(){copySO()}
-function copySO(){const r=findAny(soId);if(!r)return;toClip(soClipboardText(r));showToast("Sign-out copied — blanks skipped");}
+function copySO(){const r=findAny(soId);if(!r)return;toClip(soClipboardText(r,true));showToast("Sign-out copied — blanks come too, as ___");}
 const NCCU_FIELDS=[
   ["Events","Events"],
   ["Last 24 hrs","Last 24 hrs"],
@@ -14261,6 +14269,17 @@ function sxAssemble(r){
 }
 // pasted text keeps the shape: detail sits under its heading
 function sxText(r){return sxAssemble(r).filter(l=>!l.empty).map(l=>(l.tier==="sub"?"  ":"")+l.text).join("\n")}
+// ...and the whole card, read exactly as it stands: a box still waiting for a
+// number is part of the sign-out, so a blank row and a blank box on a filled
+// row both come across as "___" rather than quietly disappearing.
+function sxTextFull(r){
+  return sxAssemble(r).map(l=>{
+    const pad=(l.tier==="sub"?"  ":"");
+    if(l.empty)return pad+(l.label?l.label+": ":"")+"___";
+    const blanks=((l.blanks||[]).map(x=>x.l+" ___")).join(", ");
+    return pad+l.text+(blanks?"  ["+blanks+"]":"");
+  }).join("\n");
+}
 function sxHasContent(r){return sxAll(r).length>0}
 // ---- migration: pull an existing template sign-out into the new model once ----
 const SX_FIELD_ROLE=[
@@ -14616,9 +14635,9 @@ function sxPreviewHtml(r,open){
 }
 function copySxCard(id){
   const r=findAny(id);if(!r)return;
-  const txt=soClipboardText(r);
+  const txt=soClipboardText(r,true);
   if(!txt.trim()){showToast("Nothing captured yet");return}
-  toClip(txt);showToast("Sign-out copied — blanks skipped");
+  toClip(txt);showToast("Sign-out copied — blanks come too, as ___");
 }
 function soBoardLabelKind(label){
   const s=String(label||"");
@@ -15502,19 +15521,25 @@ function toggleOneNccuCompact(id){
   const r=findAny(id);if(!r)return;
   nccuSessionViews.set(id,nccuIsCompact(r)?"full":"compact");renderNccu();
 }
+// Copy SO board copies the cards you are looking at — the latest sign-out for
+// each patient, word for word, with every box that is still waiting for a
+// number carried across as "___". It used to assemble a separate dump from
+// the template fields instead, which left out the exam, the parameter rows
+// and anything typed straight onto the card.
 function copyNccuSignout(){
   const pts=nccuPatients();
   const txt=pts.map(r=>{
-    const tmpl=soTemplate(r);
-    const liners=soTemplateFields(r).filter(f=>/^One-liner(?:\s+\d+)?$/i.test(f[0])).map(f=>soPick(r,f[0])).filter(Boolean);
-    const head=soLabel(r)+" — "+(liners.join(" · ")||roundProblemText(r)||r.prob||"");
-    const detail=soTemplateFields(r).filter(f=>!/^One-liner(?:\s+\d+)?$/i.test(f[0])).map(f=>f[0]+": "+(soPick(r,f[0])||"___")).join("\n");
+    const head=soLabel(r)+" — "+soTemplate(r).name;
+    let card=soClipboardText(r,true).trim();
+    // the card opens with the same label the heading above it carries
+    const first=(card.split("\n")[0]||"").trim();
+    if(first&&(first===soLabel(r).trim()||first===head.trim()))card=card.split("\n").slice(1).join("\n").trim();
     const todos=nccuTodoArr(r);
     const todoTxt="To-Dos:"+(todos.length?"\n"+todos.map(t=>"  "+(effectivelyDone(r,t)?"[x] ":"[ ] ")+t.t+(t.dueISO&&!effectivelyDone(r,t)?" (due "+new Date(t.dueISO).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+")":"")).join("\n"):" none");
-    const notes="Notes: "+((r.note||"").trim()||"___");
-    return tmpl.name+" — "+head+"\n"+detail+"\n"+todoTxt+"\n"+notes;
+    const prev=previousDayNotesText(r).trim();
+    return [head,card||"___",todoTxt,prev?"Previous day: "+prev:""].filter(Boolean).join("\n");
   }).join("\n\n");
-  toClip(txt||"(no SO board patients)");showToast("SO board copied");
+  toClip(txt||"(no SO board patients)");showToast("SO board copied — "+pts.length+" card"+(pts.length===1?"":"s")+", blanks as ___");
 }
 // recorded values shown on the chart-check card
 function soActiveFields(c){
@@ -17009,13 +17034,29 @@ const MERGE_FIELDS=["listMode","listHidden","noExamNow","exam","prevExam","note"
   // board to-do is pinned to. Changing any of these on one device and merely
   // opening the card on the other silently put the old value back.
   "E","O","W","cQuick","domains","mods","lastDone","deadlineISO","snoozeISO","timersOff",
-  "evq","wf","needsInterpreter","language","roundId","sourceId","todoPatient"];
+  "evq","wf","needsInterpreter","language","roundId","sourceId","todoPatient",
+  // The same hole again, found by auditing every field a record carries
+  // against this list: these were saved on the device that changed them and
+  // then thrown away by whichever device merely touched the card last. The
+  // quick-exam setup, the wound round's state, a review or timer switched
+  // off, the sign-out's own comparator — all of it crossed in one direction
+  // only, which is why the phone looked like it was not syncing at all.
+  "examFields","examFieldsCustom","examFieldLayout","examLimbs","examMode",
+  "woundChecks","woundLog","woundNextDate","woundListed","woundNote","woundOne",
+  "reviewOff","reviewManual","autoTimersOff","autoChartSnoozeISO","closeChecks",
+  "soPrev","soBig","soOneCount","sxChecksOff","sxPromptOff",
+  "linkGroupId","linkDeclined","procSupplies","suppressedRoundDates","dismissedSuggestions"];
 // A tap does not go through a typed-field save, so nothing stamped these.
 // Rather than trust two dozen call sites to remember, the save itself notices
 // what actually changed on this device and stamps it.
 const AUTO_STAMP=["tags","worry","isFloor","floorManual","nccuSO","soCcResp","archiveUntil","soPull","examHist","examHistGone",
   "E","O","W","cQuick","domains","mods","lastDone","deadlineISO","snoozeISO","timersOff",
-  "evq","wf","needsInterpreter","language","roundId","sourceId","todoPatient"];
+  "evq","wf","needsInterpreter","language","roundId","sourceId","todoPatient",
+  "examFields","examFieldsCustom","examFieldLayout","examLimbs","examMode",
+  "woundChecks","woundLog","woundNextDate","woundListed","woundNote","woundOne",
+  "reviewOff","reviewManual","autoTimersOff","autoChartSnoozeISO","closeChecks",
+  "soPrev","soBig","soOneCount","sxChecksOff","sxPromptOff",
+  "linkGroupId","linkDeclined","procSupplies","suppressedRoundDates","dismissedSuggestions"];
 function autoStampChanges(prevState){
   if(!prevState)return;
   const was={};
