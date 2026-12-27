@@ -302,9 +302,10 @@ button.tbtn.set{border-color:var(--e2);color:var(--e2)}
 .rsteps{margin:6px 0 2px;border-left:2px solid var(--teal);padding-left:9px}
 .phone span[data-ph]{cursor:pointer}
 .phone a{color:var(--acc);font-weight:700;text-decoration:none}
-.crow{display:flex;align-items:center;gap:6px;padding:8px 10px;flex-wrap:nowrap;overflow:hidden;cursor:pointer}
+.crow{display:flex;align-items:center;gap:5px;padding:8px 10px;flex-wrap:nowrap;overflow:hidden;cursor:pointer}
 .crow button.rcheck{width:23px;height:23px;min-width:23px;border-radius:7px;font-size:13px}
-.crow .chartdots{margin-right:1px}
+.crow .chartdots{margin-right:0}
+.crow button.rcheck+.chartdots{margin-left:-2px}
 .crow .rwho{font-weight:700;white-space:nowrap;font-size:13.5px}
 .crow .rprob{color:var(--acc);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:36px;font-size:13px}
 .keyterm{background:rgba(242,211,75,.22);color:#ffe987;border-radius:3px;padding:0 2px;font-weight:900}
@@ -322,7 +323,10 @@ button.rcheck{width:28px;height:28px;min-width:28px;display:inline-flex;align-it
 button.rcheck.stage{border-color:var(--acc);color:var(--acc)}
 button.rcheck.done{border-color:var(--ok);color:var(--ok);background:#123527}
 .rtags{display:inline-flex;align-items:center;gap:4px;min-width:0;overflow:hidden;flex:0 1 auto}
-.rtags .bg{font-size:9.5px;padding:1px 5px;max-width:132px;overflow:hidden;text-overflow:ellipsis}
+.rtags .bg{font-size:9.5px;padding:1px 5px;max-width:132px;min-width:42px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the sign-out tag is one word on one line - stacked, it made the row tall
+   and the whole list uneven */
+.crow .bg.sodone{flex:0 0 auto;white-space:nowrap;font-size:9.5px;padding:1px 6px;letter-spacing:.2px;line-height:1.5}
 button.rdone.finaldone{background:#123527}
 .crow .car{color:var(--mut);font-size:12px}
 .colbtn{margin-left:auto;background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:6px;font-size:10.5px;padding:2px 8px;cursor:pointer;font-family:var(--font)}
@@ -339,7 +343,7 @@ button.rdone.finaldone{background:#123527}
 .filterctrl select option{background:var(--card);color:var(--text)}
 .caremeta{font-size:12px;color:var(--mut);margin:3px 0}
 .caregrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-@media(max-width:520px){.boardtools{gap:6px}.filterctrl{padding:4px 5px;font-size:9.5px}.filterctrl select{font-size:10px;max-width:84px}.caregrid{grid-template-columns:1fr}.crow{gap:5px;padding:7px 8px}.crow .rdl{font-size:10.5px;padding:2px 5px}.crow .rwho{font-size:13px}.crow .rprob{display:none}.crow .ract{font-size:12px}.rtags .bg{max-width:86px}}
+@media(max-width:520px){.chartdotbtn.big{padding:11px 5px!important}.crow .bg.sodone{font-size:9px;padding:1px 5px}.boardtools{gap:6px}.filterctrl{padding:4px 5px;font-size:9.5px}.filterctrl select{font-size:10px;max-width:84px}.caregrid{grid-template-columns:1fr}.crow{gap:5px;padding:7px 8px}.crow .rdl{font-size:10.5px;padding:2px 5px}.crow .rwho{font-size:13px}.crow .rprob{display:none}.crow .ract{font-size:12px}.rtags .bg{max-width:86px}}
 .wf.mini button{font-size:9.5px;padding:2px 7px}
 .crowwrap{padding:7px 10px}
 .crowwrap .crow{padding:0;background:none;border:none;margin:0}
@@ -402,7 +406,7 @@ button,.tab,label,summary,.chip,.dsblock,.chartdotbtn,.rcheck,.xbtn,.eqmode,.eqd
 .eqfree label{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.02em}
 .eqfree textarea{min-height:42px}
 .eqfreehint{font-size:10px;color:var(--mut);opacity:.8}
-.chartdotbtn.big{padding:11px 4px;border-radius:7px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.chartdotbtn.big{padding:11px 2px;border-radius:7px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .chartdotbtn.big:active{background:rgba(255,255,255,.07)}
 .chartdots.tap{gap:0;margin:-9px -4px}
 .chartdotbtn .chartdot{pointer-events:none}
@@ -1389,7 +1393,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.352 · 2026-12-27</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.353 · 2026-12-27</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -9613,7 +9617,7 @@ function roundRowCard(r){
   const dl=nx&&nx.dueISO?fmtDL(nx.dueISO):null;
   const dx=roundPrimaryDxTag(r);
   const team=roundTeam(r);
-  const otherTags=(r.tags||[]).filter(t=>t!==dx).slice(0,2).map(t=>'<span class="bg mod">'+esc(t)+'</span>').join("");
+  const otherTags=(r.tags||[]).filter(t=>t!==dx).slice(0,1).map(t=>'<span class="bg mod">'+esc(t)+'</span>').join("");
   const tags=[
     team?'<span class="bg '+teamBadgeClass(team)+'">'+esc(team)+'</span>':"",
     dx?'<span class="bg primarydx">'+esc(dx)+'</span>':"",

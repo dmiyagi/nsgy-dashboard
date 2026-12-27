@@ -1,3 +1,6 @@
+- v0.0.353 — collapsed rounds rows are tighter and even. The status lights sit as one block against the check instead of four spaced buttons, which gives the rest of the line about 18px back per row; a phone keeps the bigger tap targets.
+- v0.0.353 — the SO tag on a list row is one line, never stacked over two. That was what made rows different heights down the list.
+- v0.0.353 — a tag on a collapsed row is legible or it is not drawn: badges no longer shrink to "C…" or "A…". The row also carries one spare tag rather than two, so three or four readable badges replace six unreadable ones (the full set is still on the open card).
 - v0.0.352 — SO board cards read quietly: a change is now an amber underline under the words rather than a block of colour, and the section labels are softer. Nothing changed about *what* counts as changed.
 - v0.0.352 — the "Incomplete" chip is gone from SO cards. The SO tag carries it instead: red while any box is blank, green once they are all filled. The Δn ✕ change flag is gone from the card too (Δ Reset all still clears tracking, and each box keeps its own clear Δ).
 - v0.0.352 — Reset ✓ on Rounds now also starts the SO board's day over: the values on the cards become the new "unchanged", so Δ reads as "moved since the reset". Undo puts the highlights back.

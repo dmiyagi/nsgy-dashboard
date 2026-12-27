@@ -1939,3 +1939,28 @@ const slotShutResult=(function(){
   if(!/SO card/.test(cs[0])) throw new Error("the toast should say how many SO cards were cleared");
   report("PASS Reset on Rounds also starts the SO board's day over");
 })();
+
+// ---- v0.0.353: a collapsed rounds row is tighter and even ----
+(function(){
+  // the lights sit as one block on the left
+  if(!/\n\.chartdotbtn\.big\{padding:11px 2px;/.test(source)) throw new Error("the lights are spaced out again");
+  if(!/\.chartdots\.tap\{gap:0/.test(source)) throw new Error("the lights lost their zero gap");
+  if(!/\.crow button\.rcheck\+\.chartdots\{margin-left:-2px\}/.test(source))
+    throw new Error("the lights are not tucked against the check");
+  // a phone still gets a thumb-sized target
+  var mq = source.match(/@media\(max-width:520px\)\{[^}]*\.chartdotbtn\.big\{[^}]*\}/);
+  if(!mq||!/padding:11px 5px!important/.test(mq[0])) throw new Error("the phone lost its tap targets");
+  // the SO tag is one line, never stacked
+  var so = source.match(/\.crow \.bg\.sodone\{[^}]*\}/);
+  if(!so) throw new Error("the row's SO tag has no style of its own");
+  if(!/white-space:nowrap/.test(so[0])) throw new Error("the SO tag can still stack onto two lines");
+  if(!/flex:0 0 auto/.test(so[0])) throw new Error("the SO tag can still be squeezed");
+  // a tag is legible or it is not drawn - never shrunk to one letter
+  var rt = source.match(/\.rtags \.bg\{[^}]*\}/)[0];
+  if(!/min-width:42px/.test(rt)) throw new Error("tags can still shrink to an initial");
+  if(!/white-space:nowrap/.test(rt)) throw new Error("tags can still wrap");
+  // and the row carries one extra tag, not two
+  var rc = source.match(/function roundRowCard\(r\)\{[\s\S]*?\n\}/)[0];
+  if(!/\.slice\(0,1\)\.map/.test(rc)) throw new Error("the row is still stacking two spare tags");
+  report("PASS the collapsed rounds row is tighter and reads evenly");
+})();
