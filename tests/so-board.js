@@ -1990,3 +1990,34 @@ const slotShutResult=(function(){
   if(!/width:13px/.test(css)||!/height:13px/.test(css)) throw new Error("the swatch is not square");
   report("PASS the team reads as a swatch when closed and a word when open");
 })();
+
+// ---- v0.0.355: the sign-out boxes lose their decorative stripes ----
+(function(){
+  // every box on the card is edged in the ordinary border grey
+  [".sxpreview","\\.nccufield\\.nbox","\\.nccufield\\.tbox","\\.nccufield\\.extrabox",
+   "\\.nccusec\\.plansec \\.nccufield","\\.nccusec\\.reportsec \\.nccufield",
+   "\\.nccunote-c","\\.nccunext","\\.pl\\.sub"].forEach(function(sel){
+    var m = source.match(new RegExp("\\n"+sel.replace(/^\./,"\\.")+"\\{[^}]*\\}"));
+    if(!m) throw new Error("rule went missing: "+sel);
+    var bl = m[0].match(/border-left:[^;}]*/);
+    if(!bl) throw new Error("no left border on "+sel);
+    if(!/var\(--line\)/.test(bl[0]))
+      throw new Error("a decorative stripe is still coloured: "+sel+" -> "+bl[0]);
+  });
+  // an SO card's left edge is plain: it was red on every card, acuity or not
+  if(!/\.nccucard\{border-left-color:var\(--e0\)\}/.test(source))
+    throw new Error("the SO card still carries a meaningless red edge");
+  // and the same edge closed as open - .card.crowwrap would turn it blue
+  if(!/\.card\.nccucard,\.card\.nccucard\.crowwrap\{border-left-color:var\(--e0\)\}/.test(source))
+    throw new Error("a compact SO card still goes blue");
+  var cw = source.indexOf(".card.woundcard,.card.crowwrap,.card.E0{");
+  if(source.indexOf(".card.nccucard,.card.nccucard.crowwrap{") < cw)
+    throw new Error("the override must come after the rule it overrides");
+  // but on the Rounds list a red edge is a worry patient, set per patient
+  var rr = source.match(/function roundRowCard\(r\)\{[\s\S]*?\n\}/)[0];
+  if(!/border-left-color:'\+\(r\.worry\?'var\(--e3\)'/.test(rr))
+    throw new Error("the rounds worry border was taken out with the decoration");
+  // and a change is still amber
+  if(!/\.nccucard \.sxpreview mark\.chg\{/.test(source)) throw new Error("the change mark went too");
+  report("PASS the sign-out boxes are plain; acuity and changes keep their colour");
+})();
