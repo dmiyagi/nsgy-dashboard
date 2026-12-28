@@ -2176,3 +2176,27 @@ const slotShutResult=(function(){
   if(/font-weight:700/.test(ph)) throw new Error("a blank box still shouts louder than a filled one");
   report("PASS the parameter editor runs one type scale");
 })();
+
+// ---- v0.0.359: a Board card's to-dos reach the To-dos view ----
+(function(){
+  var f = source.match(/function todoSourcePatients\(\)\{[\s\S]*?\n\}/)[0];
+  // open board cards are a source, and closed or hidden ones are not
+  if(!/const board=\(S\.consults\|\|\[\]\)\.filter/.test(f))
+    throw new Error("the Board's own cards are still not a to-do source");
+  var board = f.match(/const board=[^;]*;/)[0];
+  ["!c.closed","!c.listHidden",'c.type!=="TODO"','c.type!=="CHART"'].forEach(function(x){
+    if(board.indexOf(x)<0) throw new Error("board source is missing a guard: "+x);
+  });
+  // they come through whichever way the SO-board-only switch is set
+  var beforeIf = f.slice(0, f.indexOf("if(S.todoAll)"));
+  if(beforeIf.indexOf("add(board)")<0) throw new Error("the switch can still hide a Board card's to-dos");
+  // and nothing is listed twice
+  if(!/const seen=\{\}|out=\[\],seen=\{\}/.test(f)) throw new Error("there is no dedupe");
+  if(!/if\(x&&!seen\[x\.id\]\)/.test(f)) throw new Error("the dedupe does not check the id");
+  // the CHART rule that skipped a card whose patient is already listed stays
+  if(f.indexOf("!seen[c.roundId||c.id]")<0) throw new Error("a chart check can now double a rounds patient");
+  // rounds still only join in Every-patient mode
+  var inIf = f.slice(f.indexOf("if(S.todoAll)"));
+  if(inIf.indexOf("S.rounds")<0) throw new Error("rounds should still be behind the switch");
+  report("PASS a Board card's to-dos show up on the To-dos board");
+})();

@@ -1418,7 +1418,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.358 · 2026-12-27</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.359 · 2026-12-27</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -14783,13 +14783,20 @@ function todoSourcePatients(){
   // a to-do typed straight into this board has no patient and lives nowhere
   // else, so it shows whichever way the SO-board-only switch is set
   const loose=(S.consults||[]).filter(c=>c&&c.type==="TODO"&&!c.closed&&!c.listHidden);
+  // an open card on the Board is live work you are carrying: its to-dos
+  // belong on this board too, and for the same reason as a loose one -
+  // nowhere else gathers them - so the switch does not hide them either.
+  const board=(S.consults||[]).filter(c=>c&&!c.closed&&!c.listHidden&&c.type!=="TODO"&&c.type!=="CHART");
+  const out=[],seen={};
+  const add=list=>list.forEach(x=>{if(x&&!seen[x.id]){out.push(x);seen[x.id]=1}});
+  add(loose);add(board);
   if(S.todoAll){
-    const out=[],seen={};
-    (S.rounds||[]).filter(r=>!r.listMode||r.listMode==="rounds").filter(r=>!roundArchived(r)).forEach(r=>{out.push(r);seen[r.id]=1});
-    (S.consults||[]).filter(c=>!c.closed&&!c.listHidden&&c.type==="CHART"&&!seen[c.roundId||c.id]).forEach(c=>out.push(c));
-    return loose.concat(out);
+    add((S.rounds||[]).filter(r=>(!r.listMode||r.listMode==="rounds")&&!roundArchived(r)));
+    add((S.consults||[]).filter(c=>!c.closed&&!c.listHidden&&c.type==="CHART"&&!seen[c.roundId||c.id]));
+    return out;
   }
-  return loose.concat(nccuPatients());
+  add(nccuPatients());
+  return out;
 }
 function todoIsLoose(r){return !!(r&&r.type==="TODO")}
 // the patient picker on this board, built from the same options the Board uses
