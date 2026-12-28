@@ -21,7 +21,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.45;padding-bottom:72px;font-variant-emoji:text}
-.bg,.ico,.ci,.tbtn,.rdl,.rdone,.colbtn,.webtrash,.car,.cardbtns button,.qbtns button,nav button,.btn{font-variant-emoji:text}
+.bg,.ico,.ci,.tbtn,.rdl,.rdone,.colbtn,.webtrash,.car,.cardbtns button,.qbtns button,nav button,.btn,
+.dsend,.infodot,.moretools>summary{font-variant-emoji:text;-webkit-font-smoothing:antialiased}
 header{position:sticky;top:0;z-index:50;background:rgba(13,19,30,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);border-top:3px solid var(--acc);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .appicon{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);flex:0 0 auto}
 .apptitle{flex:1 1 0;min-width:0}
@@ -607,14 +608,37 @@ mark.chg .neg{color:inherit}
 .bg.chgbadge{background:#3a3312;color:var(--e1);border:1px solid var(--e1)}
 button.bg.chgreset{font-family:var(--font);cursor:pointer;line-height:1.45}
 button.bg.chgreset:hover{background:var(--e1);color:#231d00}
-#nccuResetBtn{border-color:var(--e1);color:var(--e1)}
-#nccuDiffBtn.on{border-color:var(--e1);color:var(--e1)}
+#nccuDiffBtn.on{border-color:var(--acc);color:var(--acc)}
 #roundGroupTagSel.on{border-color:var(--acc);color:var(--acc)}
 .tagsec>summary{color:var(--acc);font-weight:800}
 /* ---- the to-do board: the task is the headline, the patient the footnote ---- */
 .todosec{margin-bottom:10px}
 .todosec>summary{font-weight:800;font-size:13px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
 .todosechint{font-size:10.5px;font-weight:600;color:var(--mut);text-transform:none;letter-spacing:0}
+.evdfld .evdrow{display:flex;align-items:center;gap:7px}
+.evdat{font:800 17px var(--font);color:var(--mut)}
+.evdunit{font:700 12px var(--font);color:var(--mut)}
+.evdfld .evdrow .evdin{width:96px;max-width:96px;flex:0 0 auto;font:800 17px var(--font);text-align:center;
+  padding:7px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card2);color:var(--text)}
+.evdfld .evdrow .evdin:focus{border-color:var(--acc);outline:none}
+.evdfld .evdrow .evdin.blank{border-color:#8a7a2e;background:rgba(242,211,75,.07)}
+.evdfld .evdrow .evdin.blank::placeholder{color:#b9a85c;font-weight:400;font-size:11px;opacity:1}
+.caprefbody{max-height:330px;overflow:auto;-webkit-overflow-scrolling:touch;margin:-2px 0 8px;padding:0 12px;
+  border-left:2px solid var(--line);font-size:13.5px;color:var(--text)}
+.caprefbody:empty{display:none;margin:0;padding:0;border:0}
+.caprefbody h4{margin:10px 0 4px;font-size:12.5px;color:var(--mut);letter-spacing:.04em}
+.caprefbody p,.caprefbody li{margin:3px 0}
+.dropinfo{display:flex;align-items:center;gap:0;font-size:11px;font-weight:600;color:var(--mut);margin-top:5px}
+/* An explanation that is only needed once belongs behind an (i), not printed
+   beside the thing forever. Tapping it says the sentence; on a phone that is
+   the only way to reach a tooltip at all. */
+.infodot{width:15px;height:15px;min-width:15px;padding:0;margin-left:5px;border-radius:50%;
+  border:1px solid var(--e0);background:transparent;color:var(--mut);cursor:pointer;
+  font:700 10px/1 var(--font);display:inline-flex;align-items:center;justify-content:center;
+  vertical-align:middle;flex:0 0 auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.infodot:hover,.infodot:focus-visible{border-color:var(--acc);color:var(--acc);outline:none}
+.infodot::after{content:"";position:absolute;width:38px;height:38px;margin:-11px}
+.infodot{position:relative}
 .todosec.s-over>summary{color:var(--e3)}
 .todosec.s-now>summary{color:var(--e2)}
 .todosec.s-today>summary{color:var(--acc)}
@@ -859,7 +883,8 @@ button.acupick.on{box-shadow:0 0 0 2px rgba(90,162,255,.22);border-color:var(--a
 .nccuhbar{display:flex;align-items:center;gap:5px;flex:1 1 280px;min-width:220px;max-width:520px;flex-wrap:wrap}
 .nccuhighlight{min-width:150px;flex:1;background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--text);font:600 12px var(--font);padding:7px 10px}
 .nccuhighlight:focus{outline:none;border-color:var(--e1)}
-.nccuhadd{border:1px solid var(--e1);background:transparent;color:var(--e1);border-radius:8px;font:800 11.5px var(--font);padding:6px 10px;cursor:pointer}
+.nccuhadd{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:8px;font:700 11.5px var(--font);padding:6px 10px;cursor:pointer}
+.nccuhadd:hover{border-color:var(--acc);color:var(--acc)}
 .nccuhchips{display:flex;gap:5px;flex-wrap:wrap;flex:1 0 100%}
 .nccuhchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--e1);background:#3a3312;color:#ffe987;border-radius:999px;font:800 11px var(--font);padding:3px 8px;max-width:180px}
 .nccuhchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1418,7 +1443,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.359 · 2026-12-27</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.362 · 2026-12-27</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1508,8 +1533,8 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
     <button class="btn sec sm" id="nccuDiffBtn" onclick="toggleNccuDiff()">Δ Changes</button>
     <button class="btn sec sm" id="nccuResetBtn" onclick="nccuResetAll()" title="Clear change tracking on every SO board card">Δ Reset all</button>
     <div class="nccuhbar">
-      <input class="nccuhighlight" id="nccuHighlightInput" placeholder="Highlight word or phrase…" onkeydown="nccuHighlightKey(event)">
-      <button class="nccuhadd" type="button" onclick="addNccuHighlight()">Add</button>
+      <input class="nccuhighlight" id="nccuHighlightInput" placeholder="Word or phrase…" onkeydown="nccuHighlightKey(event)">
+      <button class="nccuhadd" type="button" onclick="addNccuHighlight()">Highlight</button>
       <div class="nccuhchips" id="nccuHighlightChips"></div>
     </div>
     <button class="btn sec sm" onclick="copyNccuSignout()">Copy SO board</button>
@@ -1530,10 +1555,8 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
 <!-- ============ ROUNDS ============ -->
 <section class="view" id="view-rounds">
   <div class="roundentry">
-    <textarea id="dropbox" class="evta" style="min-height:110px;width:100%" placeholder="Example: Loc/Bed + 3-4 letters of last name + handoff one-liner
-B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
-	Call MRI
-	Pre-op labs"></textarea>
+    <textarea id="dropbox" class="evta" style="min-height:110px;width:100%" placeholder="Room, Name (only three letters), Handoff"></textarea>
+    <div class="dropinfo">One patient a line.<span id="dropboxInfo"></span></div>
     <div class="roundentrytools" aria-label="Rounds input actions">
       <button class="btn" onclick="parseRounds()">Sort into patients</button>
       <button class="btn sec" onclick="addFloorCardsFromRoundsInput()">＋ Floor cards</button>
@@ -2269,7 +2292,7 @@ Lap approach to abdomen: look up SICU/TICU/Vascular/GS attending on call that da
     <div class="chips" id="sochips" style="margin-bottom:10px"></div>
     <div class="nccuhbar" style="margin-bottom:10px;max-width:none">
       <input class="nccuhighlight" id="soHighlightInput" placeholder="Highlight word or phrase…" onkeydown="nccuHighlightKey(event,'soHighlightInput')">
-      <button class="nccuhadd" type="button" onclick="addNccuHighlight('soHighlightInput')">Add</button>
+      <button class="nccuhadd" type="button" onclick="addNccuHighlight('soHighlightInput')">Highlight</button>
       <div class="nccuhchips" id="soHighlightChips"></div>
     </div>
     <div id="sofields"></div>
@@ -4472,6 +4495,14 @@ function oneLinerKeyHtml(t){
   return esc(t).replace(new RegExp("\\b("+terms+")\\b","gi"),'<mark class="keyterm">$1</mark>');
 }
 function jsq(s){return String(s||"").replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/\n/g,"\\n")}
+// An explanation you need once, behind an (i), instead of printed forever
+// beside the thing it explains. A tap says it - on a phone there is no hover,
+// so a title attribute on its own is unreachable.
+function infoDot(text,label){
+  const t=String(text||"").trim();if(!t)return "";
+  return '<button type="button" class="infodot" aria-label="'+esc(label||"What this is")+'" '+
+    'title="'+esc(t)+'" onclick="event.preventDefault();event.stopPropagation();showToast(\''+jsq(t)+'\')">i</button>';
+}
 function cLevel(c){const t=domTotal(c);if(t!==null){return t<=5?1:t<=11?2:t<=23?3:4}return c.cQuick||null}
 function domTotal(c){if(!c.domains||!c.domains.some(d=>d!==null&&d!==undefined))return null;return c.domains.reduce((a,d)=>a+(d||0),0)}
 function cStr(c){const lv=cLevel(c);const t=domTotal(c);return lv?("C"+lv+(t!==null?" ("+t+")":"")):"C?"}
@@ -4498,6 +4529,7 @@ function resetReviewClock(c,at,force){
   delete c.reviewOff;
   c.reviewAt=t;
   c.reviewDueISO=new Date(t+m*60000).toISOString();
+  if(force){stampF(c,"reviewAt");stampF(c,"reviewDueISO")}
 }
 function setReviewClockForMin(c,min,at){
   if(!c||c.type!=="CONSULT")return;
@@ -5366,7 +5398,7 @@ function render(){
 function colBtn(c){return '<button class="colbtn" onclick="togCollapse(\''+c.id+'\')">▴ collapse</button>'}
 function trashBtn(id,kind){
   const fn=kind==="round"?"delRound":(kind==="chart"?"deleteChartCheck":"del");
-  return '<button class="webtrash" title="Delete" aria-label="Delete" onclick="event.stopPropagation();'+fn+'(\''+id+'\')">⌫</button>';
+  return '<button class="webtrash" title="Delete" aria-label="Delete" onclick="event.stopPropagation();'+fn+'(\''+id+'\')">✕</button>';
 }
 function compactPending(c){
   if(c.action&&!wasDone(c,c.action)&&!stepTextOpen(c,c.action))return {kind:"action",t:c.action};
@@ -5776,7 +5808,7 @@ function trashEmpty(){
 function trashHtml(kind){
   const items=trashList().filter(x=>x.kind===kind);
   if(!items.length)return "";
-  return '<details class="closedsec trashsec"><summary>⌫ Trash — recently deleted ('+items.length+')</summary>'+
+  return '<details class="closedsec trashsec"><summary>Trash ('+items.length+')</summary>'+
     '<div class="qbtns" style="margin:6px 0 8px"><button type="button" onclick="trashEmpty()">Empty trash</button></div>'+
     items.map(x=>'<div class="calrow hastrash">'+
       '<button class="webtrash" title="Remove from trash" aria-label="Remove from trash" onclick="event.stopPropagation();trashDrop(\''+x.item.id+'\')">✕</button>'+
@@ -7527,7 +7559,7 @@ function ccChipHtml(o,i,t){
     (dl?'<span class="cctime" title="'+esc(dl.txt)+'">'+clockIcon()+
       esc(dl.txt.replace("due in ","").replace("OVERDUE ","−"))+'</span>':"")+
     '<button type="button" class="ccx" title="Stop checking this for good" '+
-      'onclick="event.stopPropagation();nccuTodoRemove(\''+o.id+'\','+i+')">×</button></span>';
+      'onclick="event.stopPropagation();nccuTodoRemove(\''+o.id+'\','+i+')">✕</button></span>';
 }
 // the last line of the card: every standing check, ticked or not
 function ccLineHtml(o,list,always){
@@ -7548,8 +7580,8 @@ function rStepsHtml(r){
   const todo=ccOpenIdx(st);
   const rows=todo.length?('<div class="rsteps">'+todo.map(i=>{
     const s=st[i];
-    if(effectivelyDone(r,s))return '<div class="step done" onclick="rStepUndo(\''+r.id+'\','+i+')">✓ <span class="stxt">'+esc(s.t)+'</span><button class="xbtn" onclick="event.stopPropagation();rStepRemove(\''+r.id+'\','+i+')">×</button></div>';
-    return '<div class="step active"><button onclick="rStepDone(\''+r.id+'\','+i+')">✓ done</button> <span class="stxt">'+esc(s.t)+'</span>'+rStepTimerBtn(r,i,s)+ccMakeBtn(r,i)+'<button class="xbtn" onclick="event.stopPropagation();rStepRemove(\''+r.id+'\','+i+')">×</button></div>'+rStepTimerRow(r,i);
+    if(effectivelyDone(r,s))return '<div class="step done" onclick="rStepUndo(\''+r.id+'\','+i+')">✓ <span class="stxt">'+esc(s.t)+'</span><button class="xbtn" onclick="event.stopPropagation();rStepRemove(\''+r.id+'\','+i+')">✕</button></div>';
+    return '<div class="step active"><button onclick="rStepDone(\''+r.id+'\','+i+')">✓ done</button> <span class="stxt">'+esc(s.t)+'</span>'+rStepTimerBtn(r,i,s)+ccMakeBtn(r,i)+'<button class="xbtn" onclick="event.stopPropagation();rStepRemove(\''+r.id+'\','+i+')">✕</button></div>'+rStepTimerRow(r,i);
   }).join("")+'</div>'):"";
   return rows+ccLineHtml(r,st,true);
 }
@@ -7740,7 +7772,7 @@ const EX_DRE_OPTS=["","+ DRE","- DRE","DRE intact","DRE decreased","DRE absent",
 const EX_PUP_OPTS=["","PERRL","PERRV","brisk bilaterally","reactive bilaterally","sluggish bilaterally","NR","R > L","L > R","R > L baseline","L > R baseline","anisocoria baseline","UTA"];
 const EX_LABELS={ox:"Orient",mental:"Mental status",eye:"Eyes",cmd:"Commands",mod:"Modifier",pup:"Pupils",eomi:"Eye movements",gaze:"Gaze/track",cough:"Cough",corneal:"Corneals",face:"Face",skin:"Skin",lines:"Lines / drains",bue:"BUE",ble:"BLE",bueSp:"BUE spine",bleSp:"BLE spine",rueSp:"RUE spine",lueSp:"LUE spine",rleSp:"RLE spine",lleSp:"LLE spine",rue:"RUE single",lue:"LUE single",rle:"RLE single",lle:"LLE single",delt:"Delt",bi:"Bi",tri:"Tri",we:"WE",ff:"FF",fa:"FA",spl:"Lower motor",ucmt:"Upper comment",lcmt:"Lower comment",reflex:"Reflexes",dre:"DRE",rueSens:"RUE sensation",lueSens:"LUE sensation",rleSens:"RLE sensation",lleSens:"LLE sensation",dermSens:"Dermatome / level",drift:"Drift",sens:"Sensation",fontanelle:"Fontanelle",sutures:"Sutures",hc:"Head circumference",moves:"Spontaneous movement",comment:"Comment",extra:"Extra"};
 function examFieldWrap(id,k,label,inner,wide,removable){
-  return '<div class="examfield '+(wide?'wide ':'')+(removable?'xable':'')+'"><label>'+label+inner+'</label>'+(removable?'<button type="button" class="xf" title="Hide this field" onclick="roundExamDropField(\''+id+'\',\''+k+'\')">×</button>':"")+'</div>';
+  return '<div class="examfield '+(wide?'wide ':'')+(removable?'xable':'')+'"><label>'+label+inner+'</label>'+(removable?'<button type="button" class="xf" title="Hide this field" onclick="roundExamDropField(\''+id+'\',\''+k+'\')">✕</button>':"")+'</div>';
 }
 function examOptionKey(value){
   return String(value||"").trim().toLowerCase().replace(/^([0-5][+-]?)$/,"$1/5").replace(/\bfc\s+(?:ag|antigravity)\b/g,"fc antigravity").replace(/\b(?:spont|spontaneous|spontaneously)\s+(?:ag|antigravity)\b/g,"spont antigravity").replace(/\b(?:wd|wow|withdraws|withdrawal|withdraws? to pain)\b/g,"withdraw").replace(/\blocalizes?\b/g,"localize").replace(/\s+/g," ");
@@ -8723,7 +8755,7 @@ function examQuickFieldHtml(r,k){
       '<label>'+esc(EX_LABELS[k]||k)+'</label>'+
       eqSpineGridHtml(id,k,val)+
       '<button type="button" class="eqdrop" title="Leave this field out of today\'s exam" '+
-        'onclick="examQuickDrop(\''+id+'\',\''+k+'\')">×</button></div>';
+        'onclick="examQuickDrop(\''+id+'\',\''+k+'\')">✕</button></div>';
   }
   const opts=examQuickOptsFor(k);
   // "2/5 proximally, 4+/5 distally" is not on any list — it is a line someone
@@ -8755,7 +8787,7 @@ function examQuickFieldHtml(r,k){
       'title="'+(typed?"Pick from the list instead":"Type this one in instead")+'" '+
       'onclick="examQuickType(\''+id+'\',\''+k+'\')">'+(typed?"≡":"✎")+'</button>':"")+
     '<button type="button" class="eqdrop" title="Leave this field out of today\'s exam" '+
-      'onclick="examQuickDrop(\''+id+'\',\''+k+'\')">×</button></div>';
+      'onclick="examQuickDrop(\''+id+'\',\''+k+'\')">✕</button></div>';
 }
 // The quick picker is what you use on a round, so it is what a card opens on.
 // Closing it is remembered for that card; it never re-opens behind you.
@@ -8828,6 +8860,31 @@ function examQuickSave(id,sameAsBefore){
   renderExamCards(id);render();save();
   showToast(sameAsBefore?"Exam saved — unchanged from last":"Exam saved");
 }
+// Where the drain is set is the number you are asked for all day, so it gets
+// its own box beside the exam instead of living inside a sentence.
+function hasDrain(r){
+  if(!r)return false;
+  if(String(slotVal(r,"drain","level")||"").trim()||String(slotVal(r,"drain","goal")||"").trim())return true;
+  return slotActiveKeys(r).indexOf("drain")>=0;
+}
+function evdLevelHtml(r){
+  if(!hasDrain(r))return "";
+  const v=String(slotVal(r,"drain","level")||"").trim();
+  return '<div class="fld evdfld"><label>EVD / drain level</label>'+
+    '<div class="evdrow"><span class="evdat">@</span>'+
+    '<input type="text" class="evdin'+(v?"":" blank")+'" id="evd_'+r.id+'" value="'+esc(v)+'" '+
+      'inputmode="text" autocomplete="off" placeholder="set the level" '+
+      'onchange="setEvdLevel(\''+r.id+'\',this.value)" onblur="setEvdLevel(\''+r.id+'\',this.value)">'+
+    '<span class="evdunit">cm</span></div></div>';
+}
+function setEvdLevel(id,v){
+  const r=findAny(id);if(!r)return;
+  const cur=String(slotVal(r,"drain","level")||"").trim();
+  const next=String(v||"").trim().replace(/^@\s*/,"").replace(/\s*cm\s*$/i,"");
+  if(next===cur)return;
+  slotSet(id,"drain","level",next);
+  renderNccu();renderRounds();
+}
 function roundExamHtml(r){
   const prev=roundPrevExamText(r);
   // undefined means "never filled in" and gets seeded from the last exam;
@@ -8836,7 +8893,8 @@ function roundExamHtml(r){
   const nHist=(r.examHist||[]).length;
   const hasAny=!!String(cur||"").trim()||nHist>0;
   const hasPrev=!!String(prev||"").trim();
-  return '<div class="fld"><label>Current exam</label>'+
+  return evdLevelHtml(r)+
+    '<div class="fld"><label>Current exam</label>'+
     '<div class="qbtns eqopen"><button type="button" class="'+(examQuickIsOpen(r)?"primary":"")+'" '+
       'onclick="toggleExamQuick(\''+r.id+'\')" title="'+(hasPrev?"Start from the last exam and change only what is different":"Fill the exam in field by field")+'">'+
       (examQuickIsOpen(r)?"⌃ Close quick exam":(hasPrev?"⊙ Quick exam — from last":"⊙ Quick exam"))+'</button></div>'+
@@ -9628,7 +9686,7 @@ function clearRoundCtx(){roundCtxTerms=[];roundCtxOnly=false;renderRounds()}
 function toggleRoundCtxOnly(){roundCtxOnly=!roundCtxOnly;renderRounds()}
 function renderRoundCtxChips(n){
   const el=document.getElementById("roundCtxChips");if(!el)return;
-  el.innerHTML=roundCtxTerms.map((h,i)=>'<span class="nccuhchip"><span>'+esc(h)+'</span><button type="button" title="Remove" onclick="removeRoundCtx('+i+')">×</button></span>').join("")+
+  el.innerHTML=roundCtxTerms.map((h,i)=>'<span class="nccuhchip"><span>'+esc(h)+'</span><button type="button" title="Remove" onclick="removeRoundCtx('+i+')">✕</button></span>').join("")+
     (roundCtxTerms.length?'<button class="btn sec sm'+(roundCtxOnly?" on":"")+'" type="button" onclick="toggleRoundCtxOnly()">Only matches ('+n+')</button>'+
       '<button class="nccuclear" type="button" onclick="clearRoundCtx()">clear all</button>':"");
 }
@@ -9826,8 +9884,8 @@ function chartCheckTasksHtml(c){
   const todo=ccOpenIdx(ts);
   return (todo.length?('<div class="rsteps">'+todo.map(i=>{
     const t=ts[i];
-    if(effectivelyDone(c,t))return '<div class="step done" onclick="togChk(\''+c.id+'\','+i+')">✓ <span class="stxt">'+esc(t.t)+'</span><button class="xbtn" onclick="event.stopPropagation();chartCheckTaskRemove(\''+c.id+'\','+i+')">×</button></div>';
-    return '<div class="step active"><button onclick="togChk(\''+c.id+'\','+i+')">✓ done</button> <span class="stxt">'+esc(t.t)+'</span>'+taskTimerBtn(c,i,t)+ccMakeBtn(c,i)+'<button class="xbtn" onclick="event.stopPropagation();chartCheckTaskRemove(\''+c.id+'\','+i+')">×</button></div>'+taskTimerRow(c,i);
+    if(effectivelyDone(c,t))return '<div class="step done" onclick="togChk(\''+c.id+'\','+i+')">✓ <span class="stxt">'+esc(t.t)+'</span><button class="xbtn" onclick="event.stopPropagation();chartCheckTaskRemove(\''+c.id+'\','+i+')">✕</button></div>';
+    return '<div class="step active"><button onclick="togChk(\''+c.id+'\','+i+')">✓ done</button> <span class="stxt">'+esc(t.t)+'</span>'+taskTimerBtn(c,i,t)+ccMakeBtn(c,i)+'<button class="xbtn" onclick="event.stopPropagation();chartCheckTaskRemove(\''+c.id+'\','+i+')">✕</button></div>'+taskTimerRow(c,i);
   }).join("")+'</div>'):"")+ccLineHtml(c,ts);
 }
 function chartCheckStage(c){
@@ -10383,13 +10441,13 @@ function roundCardActionsHtml(r){
   const btn=(on,cls,act,label,title)=>'<button type="button" class="'+(on?"on "+cls:"")+'" '+
     (title?'title="'+esc(title)+'" ':"")+'onclick="'+act+'">'+label+'</button>';
   return '<div class="cardbtns cardbtns-top quietbtns">'+
-      btn(r.worry,"w-e2","togWorry(\''+r.id+'\')","!","Worry about this patient")+
-      btn(roundIsFloor(r),"w-acc","toggleRoundFloor(\''+r.id+'\')","Floor","On the floor list")+
-      btn(false,"","roundEdit(\''+r.id+'\')","Edit")+
-      btn(r.soCcResp,"w-e3","roundMarkSO(\''+r.id+'\')","SO","Sign-out responsibility")+
-      btn(false,"","roundAddWoundAndRemove(\''+r.id+'\')","Wound list")+
-      btn(false,"","roundAddChartAndRemove(\''+r.id+'\')","Chart check")+
-      btn(open,"w-acc","toggleRoundSend(\''+r.id+'\')","Send to","Send this patient to another list")+
+      btn(r.worry,"w-e2","togWorry('"+r.id+"')","!","Worry about this patient")+
+      btn(roundIsFloor(r),"w-acc","toggleRoundFloor('"+r.id+"')","Floor","On the floor list")+
+      btn(false,"","roundEdit('"+r.id+"')","Edit")+
+      btn(r.soCcResp,"w-e3","roundMarkSO('"+r.id+"')","SO","Sign-out responsibility")+
+      btn(false,"","roundAddWoundAndRemove('"+r.id+"')","Wound list")+
+      btn(false,"","roundAddChartAndRemove('"+r.id+"')","Chart check")+
+      btn(open,"w-acc","toggleRoundSend('"+r.id+"')","Send to","Send this patient to another list")+
      '</div>'+
      (open?'<div class="sendto"><select id="st_'+r.id+'" onchange="roundSendPick(\''+r.id+'\',this.value)">'+roundSendOpts(r)+'</select>'+
        '<input type="date" id="sd_'+r.id+'" value="'+esc((roundSendSel[r.id]||{}).date||"")+'" onchange="roundSendDate(\''+r.id+'\',this.value)">'+
@@ -10432,7 +10490,7 @@ function woundRow(r,former,scope){
     '<button class="woundroom" title="Edit one-liner" onclick="event.stopPropagation();woundEditStart(\''+r.id+'\','+(former?'true':'false')+')">Line</button>'+
     '<button class="woundroom" title="Change room" onclick="event.stopPropagation();changeWoundRoom(\''+r.id+'\','+(former?'true':'false')+')">Room</button>'+
     '<span class="car">'+(open?"▾":"▸")+'</span></div>'+
-    (open?'<div class="wounddetail">'+patientSavedInfo(r)+woundEditHtml(r,former,scope)+woundDateSummaryHtml(r,latest)+woundMajorTasksHtml(r)+woundCheckBoxes(r,former)+woundNoteHtml(r,former)+woundDateControls(r,former,scope)+woundLogHtml(r,former)+patientMoveButtons(r)+'</div>':"")+
+    (open?'<div class="wounddetail">'+patientMoveButtons(r)+patientSavedInfo(r)+woundEditHtml(r,former,scope)+woundDateSummaryHtml(r,latest)+woundMajorTasksHtml(r)+woundCheckBoxes(r,former)+woundNoteHtml(r,former)+woundDateControls(r,former,scope)+woundLogHtml(r,former)+'</div>':"")+
     '</div>';
 }
 function toggleWoundOpen(id,former){
@@ -10928,15 +10986,22 @@ function clearSeen(){
   const soPts=nccuPatients().filter(r=>nccuChangeCount(r)>0);
   const beforeSo=soPts.map(r=>({id:r.id,st:nccuSnapOf(r)}));
   soPts.forEach(nccuResetOne);
+  // and yesterday's Na, Hb and ICP max go with it
+  const nowV=Date.now(),beforeVals=[];
+  nccuPatients().forEach(r=>{const was=clearDailyValues(r,nowV);if(was.length)beforeVals.push({id:r.id,was:was})});
+  const nVals=beforeVals.reduce((m,b)=>m+b.was.length,0);
+  beforeVals.forEach(b=>refreshNccuReady(b.id));
   renderRounds();renderNccu();render();renderTodos();flushAutosave();
-  if(!n&&!beforeCC.length&&!soPts.length){showToast("Nothing to reset");return}
+  if(!n&&!beforeCC.length&&!soPts.length&&!nVals){showToast("Nothing to reset");return}
   const what=[n?n+" patient"+(n>1?"s":""):"",beforeCC.length?beforeCC.length+" chart check"+(beforeCC.length>1?"s":""):"",
-    soPts.length?soPts.length+" SO card"+(soPts.length>1?"s":""):""].filter(Boolean).join(" · ");
+    soPts.length?soPts.length+" SO card"+(soPts.length>1?"s":""):"",
+    nVals?nVals+" value"+(nVals>1?"s":""):""].filter(Boolean).join(" · ");
   showToast("Reset — "+what,()=>{
     S.roundCycleAt=beforeCycle;
     before.forEach(b=>{const r=S.rounds.find(x=>x.id===b.id);if(r){r.seen=b.seen;r.chartChecks=b.checks;r.archiveUntil=b.until;r.updatedAt=Date.now()}});
     beforeCC.forEach(b=>{b.t.ccDay=b.day;b.t.ccAt=b.at;b.o.updatedAt=Date.now()});
     beforeSo.forEach(b=>nccuApplySnap(findAny(b.id),b.st));
+    beforeVals.forEach(b=>{restoreDailyValues(findAny(b.id),b.was);refreshNccuReady(b.id)});
     renderRounds();renderNccu();render();renderTodos();flushAutosave();
   },"Undo");
 }
@@ -11016,7 +11081,7 @@ function roundSuggestedCards(r,lines){
 }
 function roundSuggestHtml(r,lines){
   const sug=roundSuggestedCards(r,lines).slice(0,4);
-  return sug.map(s=>'<button type="button" onclick="addRoundTodoCard(\''+r.id+'\',\''+s.type+'\',\''+encodeURIComponent(s.line)+'\')"><strong>'+TYPES[s.type].l+'</strong> · '+esc(s.line.slice(0,42))+'</button><button type="button" class="xbtn" onclick="dismissRoundSuggestion(\''+r.id+'\',\''+encodeURIComponent(s.line)+'\')">×</button>').join("");
+  return sug.map(s=>'<button type="button" onclick="addRoundTodoCard(\''+r.id+'\',\''+s.type+'\',\''+encodeURIComponent(s.line)+'\')"><strong>'+TYPES[s.type].l+'</strong> · '+esc(s.line.slice(0,42))+'</button><button type="button" class="xbtn" onclick="dismissRoundSuggestion(\''+r.id+'\',\''+encodeURIComponent(s.line)+'\')">✕</button>').join("");
 }
 function dismissRoundSuggestion(id,line){
   line=decodeURIComponent(line||"");
@@ -11684,7 +11749,7 @@ function soModalSuggestHtml(r){
   if(!sug.length)return "";
   return '<div class="sosuggest inmodal"><span class="ssl">Add a section for:</span>'+
     sug.map(b=>'<span class="ssitem"><button type="button" onclick="toggleSoExtraFromModal(\''+esc(b.k)+'\')">＋ '+esc(b.k)+'</button>'+
-      '<button type="button" class="ssx" title="Not relevant" onclick="dismissSoSuggestFromModal(\''+esc(b.k)+'\')">×</button></span>').join("")+
+      '<button type="button" class="ssx" title="Not relevant" onclick="dismissSoSuggestFromModal(\''+esc(b.k)+'\')">✕</button></span>').join("")+
     '</div>';
 }
 function toggleSoExtraFromModal(k){
@@ -11856,7 +11921,7 @@ function clearNccuHighlights(){nccuHighlights=[];renderNccuHighlightChips();rend
 function renderNccuHighlightChips(){
   ["nccuHighlightChips","soHighlightChips"].forEach(id=>{
     const el=document.getElementById(id);if(!el)return;
-    el.innerHTML=nccuHighlights.map((h,i)=>'<span class="nccuhchip"><span>'+esc(h)+'</span><button type="button" title="Remove highlight" onclick="removeNccuHighlight('+i+')">×</button></span>').join("")+
+    el.innerHTML=nccuHighlights.map((h,i)=>'<span class="nccuhchip"><span>'+esc(h)+'</span><button type="button" title="Remove highlight" onclick="removeNccuHighlight('+i+')">✕</button></span>').join("")+
       (nccuHighlights.length?'<button class="nccuclear" type="button" onclick="clearNccuHighlights()">clear all</button>':"");
   });
 }
@@ -12117,7 +12182,7 @@ function soSuggestStripHtml(r){
   if(!sug.length)return "";
   return '<div class="sosuggest"><span class="ssl">More than the template covers:</span>'+
     sug.map(b=>'<span class="ssitem"><button type="button" onclick="event.stopPropagation();toggleSoExtra(\''+r.id+'\',\''+esc(b.k)+'\')">＋ '+esc(b.k)+'</button>'+
-      '<button type="button" class="ssx" title="Not relevant" onclick="event.stopPropagation();dismissSoSuggest(\''+r.id+'\',\''+esc(b.k)+'\')">×</button></span>').join("")+
+      '<button type="button" class="ssx" title="Not relevant" onclick="event.stopPropagation();dismissSoSuggest(\''+r.id+'\',\''+esc(b.k)+'\')">✕</button></span>').join("")+
     '</div>';
 }
 function soFieldsFor(r){return soTemplateFields(r).map(f=>f[0])}
@@ -12319,7 +12384,7 @@ function soBoardBoxHtml(r,label,extra){
     '<span>'+nccuFieldHtml(r,label,val)+'</span>'+
     '<span class="boxtools">'+
       '<button type="button" title="'+(big?"Smaller":"More room")+'" onclick="event.stopPropagation();toggleSoBoxBig(\''+r.id+'\',\''+esc(label)+'\')">'+(big?"⤡":"⤢")+'</button>'+
-      (removable?'<button type="button" title="Remove this box" onclick="event.stopPropagation();soRemoveBoardLabel(\''+r.id+'\',\''+esc(label)+'\')">×</button>':"")+
+      (removable?'<button type="button" title="Remove this box" onclick="event.stopPropagation();soRemoveBoardLabel(\''+r.id+'\',\''+esc(label)+'\')">✕</button>':"")+
     '</span></div>';
 }
 // ================= sign-out as a management model, not a form =================
@@ -12952,7 +13017,11 @@ const SO_SLOTS=[
   fields:[["cur","current exam — auto-filled from Rounds"]],
   fmt:v=>v.cur?v.cur:""},
  {k:"drain",l:"EVD / drain",order:14,group:"",re:/\bevd\b|ventriculostom|lumbar drain|\bld\b|\bjp\b|blake|hemovac|\bseps\b|\bdrain\b|subgaleal/i,
-  fields:[["goal","drain + level (EVD at 10)"]],fmt:v=>v.goal||""},
+  fields:[["level","EVD @ (cm)"],["goal","drain type + details"]],
+  fmt:v=>{
+    const lvl=String(v.level||"").trim().replace(/^@\s*/,"");
+    return [v.goal,lvl?"@ "+lvl:""].filter(Boolean).join(" ");
+  }},
  {k:"icp",l:"ICP",order:15,group:"",
   re:/\bevd\b|ventriculostom|\bbolt\b|licox|\bicp\b|intracranial pressure|ventricular drain/i,
   fields:[["goal","ICP max"],["cur","current ICP range + waveform"]],
@@ -13728,6 +13797,37 @@ function soClearStale(id){
     r.updatedAt=Date.now();renderNccu();renderRounds();flushAutosave();refreshNccuReady(id);
   },"Undo");
 }
+// Yesterday's sodium is worse than no sodium: you read it as today's. A
+// reset clears the values that are only true for one day and leaves the
+// goals alone, because a goal is a standing order, not a measurement.
+const DAILY_VALUES=[["na","cur"],["heme","hb"],["icp","goal"]];
+function dailyValuesOn(r){
+  return DAILY_VALUES.filter(([k,f])=>String(slotVal(r,k,f)||"").trim());
+}
+function clearDailyValues(r,now){
+  const was=[];
+  if(!r)return was;
+  r.slots=r.slots||{};r.slotAt=r.slotAt||{};
+  dailyValuesOn(r).forEach(([k,f])=>{
+    was.push([k,f,slotVal(r,k,f),((r.slotAt||{})[k+"."+f]||0)]);
+    slotCaptureChange(r,k,f);
+    if(r.slots[k])delete r.slots[k][f];
+    r.slotAt[k+"."+f]=now;
+  });
+  if(was.length){stampF(r,"slots");r.updatedAt=Date.now()}
+  return was;
+}
+function restoreDailyValues(r,was){
+  if(!r||!was||!was.length)return;
+  const back=sxNow();
+  r.slots=r.slots||{};r.slotAt=r.slotAt||{};
+  was.forEach(([k,f,v,at])=>{
+    r.slots[k]=r.slots[k]||{};
+    if(String(v||"").trim())r.slots[k][f]=v;else delete r.slots[k][f];
+    r.slotAt[k+"."+f]=Math.max(at,0)||back;
+  });
+  stampF(r,"slots");r.updatedAt=Date.now();
+}
 function slotPrev(r,k,f){if(k==="drainOutput")k="drain";return (((r&&r.slotPrev)||{})[k+"."+f])||""}
 function slotCaptureChange(r,k,f){
   if(r.soSnapDay!==todayStr()){r.soSnap={};r.soSnapDay=todayStr()}
@@ -13917,7 +14017,7 @@ function slotAddHtml(r,rest){
       '<input type="text" id="slotfind_'+r.id+'" class="slotfind" placeholder="Find a parameter…" '+
         'value="'+esc(slotAddFind[r.id]||"")+'" oninput="slotAddFilter(\''+r.id+'\',this.value)" '+
         'onkeydown="if(event.key===\'Escape\')slotAddToggle(\''+r.id+'\',false)">'+
-      '<button type="button" class="slotx" title="Close the list" onclick="event.stopPropagation();slotAddToggle(\''+r.id+'\',false)">×</button>'+
+      '<button type="button" class="slotx" title="Close the list" onclick="event.stopPropagation();slotAddToggle(\''+r.id+'\',false)">✕</button>'+
     '</span>'+
     '<span class="slotopts">'+
       rest.map(x=>'<button type="button" class="slotopt" data-t="'+esc(x.l)+'"'+
@@ -14035,7 +14135,7 @@ function slotRowHtml(r,k,first,last,tier){
         'placeholder="'+esc(ph)+'"'+tip+' onclick="event.stopPropagation()" '+
         'oninput="slotSet(\''+r.id+'\',\''+k+'\',\''+fk+'\',this.value)">';
     return '<div class="slotcell'+(multi?" slotcell-exam":"")+'">'+ctl+
-      '<button type="button" class="slotx" title="Hide this box" aria-label="Hide '+esc(ph)+'" onclick="event.stopPropagation();slotFieldToggle(\''+r.id+'\',\''+k+'\',\''+fk+'\',true)">×</button>'+
+      '<button type="button" class="slotx" title="Hide this box" aria-label="Hide '+esc(ph)+'" onclick="event.stopPropagation();slotFieldToggle(\''+r.id+'\',\''+k+'\',\''+fk+'\',true)">✕</button>'+
       (was?'<span class="slotwas" title="earlier today">was '+esc(was.slice(0,40))+'</span>':"")+
     '</div>';
   };
@@ -14059,7 +14159,7 @@ function slotRowHtml(r,k,first,last,tier){
     '<span class="slotctl">'+
       '<button type="button" title="Move up"'+(first?" disabled":"")+' onclick="event.stopPropagation();slotMove(\''+r.id+'\',\''+k+'\',-1)">↑</button>'+
       '<button type="button" title="Move down"'+(last?" disabled":"")+' onclick="event.stopPropagation();slotMove(\''+r.id+'\',\''+k+'\',1)">↓</button>'+
-      '<button type="button" class="slotx" title="Not relevant for this patient" onclick="event.stopPropagation();slotToggle(\''+r.id+'\',\''+k+'\')">×</button>'+
+      '<button type="button" class="slotx" title="Not relevant for this patient" onclick="event.stopPropagation();slotToggle(\''+r.id+'\',\''+k+'\')">✕</button>'+
     '</span>'+
   '</div>';
 }
@@ -14180,6 +14280,7 @@ const SLOT_SEED=[
  {k:"drain",f:"shift",re:/\b(\d{1,4})\s*(?:ml\s*)?(?:last|this)\s*shift/i},
  {k:"icp",f:"cur",re:/\bicps?\s*(?:max|of|were|was|are|is|=|:|up to)?\s*(\d{1,2}\s*(?:-\s*\d{1,2})?)\b/i,
   fmt:m=>m[1].replace(/\s+/g,"")},
+ {k:"drain",f:"level",re:/\b(?:evd|ventriculostomy|lumbar drain|\bld\b|drain)\b[^.;\n]{0,24}?(?:@|at)\s*(-?\d{1,2})\s*(?:cm)?\b/i,fmt:m=>m[1]},
  {k:"icp",f:"goal",re:/\bicps?\s*max(?:imum)?\s*(?:of|was|were|is|are|=|:)?\s*(\d{1,2})\b/i,fmt:m=>m[1]},
  {k:"icp",f:"goal",re:/\bicp\s*(?:goal\s*)?([<≤]\s*\d{1,2})/i,fmt:m=>m[1].replace(/\s+/g,"")},
  // ---- drug lines ----
@@ -14557,7 +14658,7 @@ function sxChecksHtml(r){
   return '<div class="sxcheck">'+ck.map(c=>
     '<div class="sxckrow"><span class="ckmsg">'+esc(c.msg)+'</span>'+
     '<span class="cklines">'+c.lines.map(t=>esc(t.slice(0,48))).join(" · ")+'</span></div>').join("")+
-    '<button type="button" class="ckx" title="stop checking this patient" onclick="event.stopPropagation();sxMuteChecks(\''+r.id+'\')">×</button></div>';
+    '<button type="button" class="ckx" title="stop checking this patient" onclick="event.stopPropagation();sxMuteChecks(\''+r.id+'\')">✕</button></div>';
 }
 function sxMuteChecks(id){
   const r=findAny(id);if(!r)return;
@@ -14574,7 +14675,7 @@ function sxCondPickerHtml(r){
   const rest=SX_CONDITIONS.filter(c=>onKeys.indexOf(c.k)<0);
   return '<div class="sxcond"><span class="ssl">Condition</span>'+
     on.map(c=>'<button type="button" class="on" title="drop this condition" '+
-      'onclick="event.stopPropagation();sxToggleCond(\''+r.id+'\',\''+c.k+'\')">'+esc(c.l)+' ×</button>').join("")+
+      'onclick="event.stopPropagation();sxToggleCond(\''+r.id+'\',\''+c.k+'\')">'+esc(c.l)+' ✕</button>').join("")+
     (on.length?"":'<span class="sxnone">none detected — add one</span>')+
     (rest.length?'<select onclick="event.stopPropagation()" onchange="sxAddCondFromSelect(\''+r.id+'\',this)">'+
       '<option value="">＋ add…</option>'+
@@ -14588,7 +14689,7 @@ function sxPromptsHtml(r){
   if(!ps.length)return "";
   return '<div class="sxprompts"><span class="ssl">Does this define them now?</span>'+
     ps.map(p=>'<span class="ssitem"><button type="button" onclick="event.stopPropagation();sxUsePrompt(\''+r.id+'\',\''+esc(p).replace(/'/g,"&#39;")+'\')">'+esc(p)+'</button>'+
-      '<button type="button" class="ssx" title="not relevant" onclick="event.stopPropagation();sxDismissPrompt(\''+r.id+'\',\''+esc(p).replace(/'/g,"&#39;")+'\')">×</button></span>').join("")+'</div>';
+      '<button type="button" class="ssx" title="not relevant" onclick="event.stopPropagation();sxDismissPrompt(\''+r.id+'\',\''+esc(p).replace(/'/g,"&#39;")+'\')">✕</button></span>').join("")+'</div>';
 }
 function sxRecompressHtml(r){
   const n=sxNeedsRecompress(r);
@@ -14907,7 +15008,7 @@ function ccBoardRowHtml(row){
         'onclick="event.stopPropagation();todoOpenPatient(\''+row.r.id+'\',\'rounds\')">'+esc(todoLabelOf(row.r))+'</button></div></div>'+
     todoAcuityBtn(row)+todoTimerBtn(row)+
     '<button type="button" class="xbtn" title="Stop checking this for good" '+
-      'onclick="event.stopPropagation();nccuTodoRemove(\''+row.r.id+'\','+row.i+')">×</button>'+
+      'onclick="event.stopPropagation();nccuTodoRemove(\''+row.r.id+'\','+row.i+')">✕</button>'+
   '</div>'+todoAcuRow(row)+todoTimerRow(row);
 }
 function ccBoardHtml(){
@@ -14915,7 +15016,7 @@ function ccBoardHtml(){
   if(!rows.length)return "";
   const left=rows.filter(x=>!x.on).length;
   return '<details class="closedsec todosec s-cc" open><summary>↻ Chart check ('+left+' left today)'+
-    '<span class="todosechint">stays on the list until you remove it</span></summary>'+
+    infoDot("A standing chart check stays on the list until you remove it.","Chart check")+'</summary>'+
     rows.map(ccBoardRowHtml).join("")+'</details>';
 }
 function todoAcuityBtn(row){
@@ -15079,7 +15180,7 @@ function renderTodos(){
     const mine=rows.filter(x=>x.bucket===b[0]);
     if(!mine.length)return "";
     return '<details class="closedsec todosec s-'+b[0]+'" open><summary>'+esc(b[1])+' ('+mine.length+')'+
-      (b[2]?'<span class="todosechint">'+esc(b[2])+'</span>':"")+'</summary>'+
+      (b[2]?infoDot(b[2],b[1]+" — what goes here"):"")+'</summary>'+
       mine.map(todoRowHtml).join("")+'</details>';
   }).join(""):(ccHtml?"":'<div class="empty">Nothing open'+(todoFilter?" matching that":"")+'.<br>Type one above, or let the SO board send them here.</div>'))+ccHtml;
   todoNotifyDue();
@@ -15242,7 +15343,7 @@ function nccuTodoHtml(r){
       '<span class="ttxt">'+negHtml(t.t)+'</span>'+
       (done?"":nccuTodoTimerBtn(r,i,t))+
       (done?"":ccMakeBtn(r,i))+
-      '<button type="button" class="xbtn" onclick="nccuTodoRemove(\''+r.id+'\','+i+')">×</button></div>'+
+      '<button type="button" class="xbtn" onclick="nccuTodoRemove(\''+r.id+'\','+i+')">✕</button></div>'+
       (done?"":nccuTodoTimerRow(r,i));
   }).join("")+'</div>'):'<div class="nccuempty">Nothing open.</div>';
   return '<div class="nccufield tbox"><div class="nccuhead"><b>To-Dos'+(open?' ('+open+' open)':'')+'</b></div>'+rows+
@@ -15387,10 +15488,7 @@ function nccuChartRowHtml(r,compact){
     // Rounds list has always said the same thing with three lights, so the
     // closed card uses them too, on the line it already had. The words come
     // back the moment you open it.
-    const left=cc.filter(i=>!ccCheckedToday(list[i])).length;
-    const flag=cc.length?'<span class="cclabel ccmini'+(left?"":" alldone")+'" title="'+(left?left+" standing chart check"+(left===1?"":"s")+" still to look at":"every standing chart check is done")+'">\u21bb '+(left?"<b>"+left+"</b>":"\u2713")+'</span>':"";
-    const dots=own?chartDotsHtml(own,true):"";
-    return (dots||flag)?dots+flag:"";
+    return own?chartDotsHtml(own,true):"";
   }
   return '<div class="nccuchart">'+tabs+ccLineHtml(r,list,true)+'</div>';
 }
@@ -16718,7 +16816,7 @@ function renderCapture(){
   const pathAbbrev=knownPathAbbrev(text);
   const quickProcText=/\b(?:remove (?:staples?|dssg|drssg|dressings?)|(?:staple|dssg|drssg|dressing) removal|rm (?:dssg|drssg)|evd tap|tap evd|evd (?:csf|sample|culture|draw)|evd flush|flush(?:ing)? (?:the )?evd|intrathecal|it (?:cardene|nicardipine|meds?|medication|tpa|abx|baclofen)|\btpa\b|baclofen pump|pump (?:check|interrogat|refill|reprogram)|shunt (?:dial|setting|program|re-?program|check)|valve (?:setting|check)|re-?program.{0,20}(?:shunt|valve))\b/i.test(text);
   const knownProcCue=procMatch(text)||/\b(?:evd|bolt|licox|lumbar drain|\bld\b|seps|halo|shunt tap|shuntogram|fontanelle tap|reservoir tap|lp|lumbar puncture|drain pull|jp|blake|dssg|dressing removal|staples?|sutures?|prolenes?)\b/i.test(text);
-  if(text.length<4&&!pathAbbrev&&!knownProcCue&&!scoreShortcutsFor(text).length&&!howToHits(text).length){
+  if(text.length<4&&!pathAbbrev&&!knownProcCue&&!scoreShortcutsFor(text).length&&!howToHits(text).length&&!refHits(text).length){
     // "call Dr K" is three words and a valid to-do — the only way to add one
     // now is through this box, so a short entry still gets the offer
     if(text.length>=2){
@@ -16827,7 +16925,20 @@ function renderCapture(){
     add("rl","▤",(typed==="COMM"?"Add to-do + Comm card — ":"Add/link action to patient — ")+esc(pmatch.label),esc((pmatch.raw||"").slice(0,70))+(pmatch.raw?"…":"")+" from "+(pmatch.kind==="round"?"Rounds":"Board"),()=>capPatientTask(text,bed,pmatch));
   }
   if(!bookCue&&rmatch)add("rl","▤","Matches your rounding list — "+esc(rmatch.label),esc(rmatch.raw.slice(0,70))+"… (tap to open Rounds)",()=>capRounds());
+  // a number you can dial answers "MRI" more often than a page does, so the
+  // directory is searched from the box too, not only when booking
+  if(!bookCue)phoneSuggestFor(text).forEach(sp=>add("",PHONE_ICON,sp.split(" \u2014 ")[0]+" numbers",sp,
+    ()=>{toClip(sp);showToast("Numbers copied")}));
+  refHits(text).forEach(h=>{
+    capActions.push({fn:()=>capRefToggle(h.id)});
+    rows.push('<button class="caprow refrow" onclick="runCap('+(capActions.length-1)+')">'+
+      '<span class="ci">▤</span><span class="ct"><b>'+esc(h.title)+'</b>'+
+      '<span class="csub">Reference · tap to read it here</span></span></button>'+
+      '<div class="caprefbody" id="capref_'+h.id+'"></div>');
+  });
   el.innerHTML=rows.join("");
+  // a section you opened stays open while you keep typing
+  refHits(text).forEach(h=>{if(capRefOpen[h.id]){capRefOpen[h.id]=false;capRefToggle(h.id)}});
 }
 // ---------- sync engine (private GitHub Gist) ----------
 const SYNC_FILE="nsgy-triage-sync.json";
@@ -17142,9 +17253,9 @@ const MERGE_FIELDS=["listMode","listHidden","noExamNow","exam","prevExam","note"
   // only, which is why the phone looked like it was not syncing at all.
   "examFields","examFieldsCustom","examFieldLayout","examLimbs","examMode",
   "woundChecks","woundLog","woundNextDate","woundListed","woundNote","woundOne",
-  "reviewOff","reviewManual","autoTimersOff","autoChartSnoozeISO","closeChecks",
+  "reviewAt","reviewDueISO","reviewOff","reviewManual","autoTimersOff","autoChartSnoozeISO","closeChecks",
   "soPrev","soBig","soOneCount","sxChecksOff","sxPromptOff",
-  "linkGroupId","linkDeclined","procSupplies","suppressedRoundDates","dismissedSuggestions"];
+  "sxMigrated","sxReadAt","autoWoundDate","procLegacyWork","linkGroupId","linkDeclined","procSupplies","suppressedRoundDates","dismissedSuggestions"];
 // A tap does not go through a typed-field save, so nothing stamped these.
 // Rather than trust two dozen call sites to remember, the save itself notices
 // what actually changed on this device and stamps it.
@@ -17155,7 +17266,7 @@ const AUTO_STAMP=["tags","worry","isFloor","floorManual","nccuSO","soCcResp","ar
   "woundChecks","woundLog","woundNextDate","woundListed","woundNote","woundOne",
   "reviewOff","reviewManual","autoTimersOff","autoChartSnoozeISO","closeChecks",
   "soPrev","soBig","soOneCount","sxChecksOff","sxPromptOff",
-  "linkGroupId","linkDeclined","procSupplies","suppressedRoundDates","dismissedSuggestions"];
+  "sxMigrated","sxReadAt","autoWoundDate","procLegacyWork","linkGroupId","linkDeclined","procSupplies","suppressedRoundDates","dismissedSuggestions"];
 function autoStampChanges(prevState){
   if(!prevState)return;
   const was={};
@@ -17451,18 +17562,18 @@ function preserveLocalCardView(local,merged){
     (merged[kind]||[]).forEach(r=>{const old=byId.get(r.id);if(old)["collapsed","examOpen","woundOpen","woundRowOpen","nccuCompact"].forEach(k=>{if(old[k]!==undefined)r[k]=old[k]})});
   });
 }
-async function doSync(auto){
+async function doSync(auto,urgent){
   recoverStaleSync();
   const cfg=syncCfg();
   if(!cfg.token||!cfg.gist){setDot();if(!auto)openSync();return}
   if(auto&&syncBlocked)return;
   if(!auto)syncBlocked="";
   if(auto&&syncPausedUntil()>Date.now())return;
-  if(auto&&!shouldPullSync())return;
+  if(auto&&!urgent&&!shouldPullSync())return;
   if(syncing){syncAgain=true;return}
   // absolute floor on request rate, so no code path can ever run away
   const gap=lastSyncAt+MIN_SYNC_GAP-Date.now();
-  if(gap>0){if(auto){schedulePush(gap);return}await new Promise(r=>setTimeout(r,gap))}
+  if(gap>0){if(auto&&!urgent){schedulePush(gap);return}await new Promise(r=>setTimeout(r,gap))}
   const syncRun=++syncRunSeq;
   syncing=true;syncAgain=false;syncStartedAt=Date.now();clearTimeout(pushT);clearTimeout(retryT);setDot();
   lastSyncAt=Date.now();
@@ -17713,10 +17824,10 @@ setInterval(()=>{
   doSync(true);
 },PULL_MS);
 window.addEventListener("online",()=>{syncFail=0;schedulePush(500)});
-window.addEventListener("pagehide",()=>{flushAutosave();if(hasSyncDirty())doSync(true)});
+window.addEventListener("pagehide",()=>{flushAutosave();if(hasSyncDirty())doSync(true,true)});
 window.addEventListener("pageshow",()=>{recoverStaleSync();resumePendingSync();doSync(true);if(!activeEdit())boardClockTick(true)});
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden){flushAutosave();if(hasSyncDirty())doSync(true)}
+  if(document.hidden){flushAutosave();if(hasSyncDirty())doSync(true,true)}
   else{recoverStaleSync();resumePendingSync();doSync(true);if(!activeEdit())boardClockTick(true)}
 });
 let boardClockMinute=null;
@@ -18027,6 +18138,38 @@ function howToHits(text){
   if(!best)return [{h:null,n:0}];        // place alone: offer the whole group
   return scored.filter(x=>x.n===best).slice(0,2);
 }
+// Typing a question in the Board box searches the reference guide and opens
+// the answer under the box. Walking to the Reference tab to read it is the
+// thing there is no time for when the pager is going off.
+function refHits(text){
+  const q=String(text||"").trim().toLowerCase();
+  if(q.length<3)return [];
+  const terms=refTerms(q);
+  if(!terms.length)return [];
+  const out=[];
+  document.querySelectorAll("#view-ref details.ref").forEach((d,i)=>{
+    const sum=d.querySelector("summary");if(!sum)return;
+    const blob=d.textContent.toLowerCase();
+    if(blob.indexOf(q)<0&&!terms.every(w=>blob.indexOf(w)>=0))return;
+    if(!d.id)d.id="refauto"+i;
+    const title=sum.textContent.replace(/\s+/g," ").trim();
+    const tl=title.toLowerCase();
+    out.push({id:d.id,title:title,
+      score:terms.filter(w=>tl.indexOf(w)>=0).length*3+(tl.indexOf(q)>=0?4:0)});
+  });
+  out.sort((a,b)=>b.score-a.score);
+  return out.slice(0,3);
+}
+const capRefOpen={};
+function capRefToggle(id){
+  capRefOpen[id]=!capRefOpen[id];
+  const box=document.getElementById("capref_"+id);
+  const d=document.getElementById(id);
+  if(!box||!d)return;
+  if(!capRefOpen[id]){box.innerHTML="";return}
+  const body=d.querySelector(".rb");
+  box.innerHTML=body?body.innerHTML:"";
+}
 function openHowTo(id){
   document.querySelector('nav button[data-view="ref"]').click();
   setTimeout(()=>{
@@ -18132,6 +18275,11 @@ document.getElementById("cap").addEventListener("keydown",e=>{if(e.key==="Enter"
 const bet=document.getElementById("bulkExportType");if(bet)bet.innerHTML=TYPE_SELECT_OPTS;
 compactBoardForStartup();
 renderAll();renderBlocks();
+(function(){
+  // the example that used to fill the paste box, now behind its (i)
+  const el=document.getElementById("dropboxInfo");
+  if(el)el.innerHTML=infoDot("Loc/Bed + 3-4 letters of the last name + the handoff one-liner. Example: B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31. Indent a line under it to make it a to-do.","How to write a line");
+})();
 boardClockMinute=nowMin();
 lastSaved=JSON.stringify(S);localStorage.setItem(LS,lastSaved);
 syncApplying=false;

@@ -1878,7 +1878,12 @@ const slotShutResult=(function(){
   if(!/roundWorkRecord\(r\.id\)/.test(m[0])) throw new Error("the milestones must come off the rounds record");
   if(!/toggleRoundChart\(/.test(m[0])) throw new Error("the tabs must be tappable from here");
   if(!/ccLineHtml\(r,list,true\)/.test(m[0])) throw new Error("the standing chart checks are missing from the card");
-  if(!/ccCheckedToday\(/.test(m[0])) throw new Error("the compact row should say how many are left");
+  // v0.0.360: the compact row is the lights alone - the swirl counter wrapped
+  // onto a second line, and the To-dos board already gathers those checks
+  if(!/if\(compact\)\{\s*return own\?chartDotsHtml\(own,true\):"";/.test(m[0].replace(/\n\s*/g," ").replace(/\s+/g," ")))
+    if(!/return own\?chartDotsHtml\(own,true\):"";/.test(m[0]))
+      throw new Error("the compact row should be the lights alone");
+  if(/\\u21bb/.test(m[0])) throw new Error("the swirl is back on the compact row");
   // drawn on both the expanded card and the compact row
   var card = source.match(/function nccuCardHtml\(r\)\{[\s\S]*?\n\}/);
   if((card[0].match(/nccuChartRowHtml\(/g)||[]).length !== 2)
@@ -2199,4 +2204,180 @@ const slotShutResult=(function(){
   var inIf = f.slice(f.indexOf("if(S.todoAll)"));
   if(inIf.indexOf("S.rounds")<0) throw new Error("rounds should still be behind the switch");
   report("PASS a Board card's to-dos show up on the To-dos board");
+})();
+
+// ---- v0.0.360: mobile, plainer text, and sync ----
+(function(){
+  // nothing in here that mobile Safari cannot parse
+  var js = source.replace(/^[\s\S]*?<script/,"<script");
+  [[/\(\?<[=!]/,"regex lookbehind"],[/\.at\(\s*-\d/,"Array.at(-n)"],[/Object\.hasOwn/,"Object.hasOwn"],
+   [/structuredClone/,"structuredClone"],[/\.findLast/,"findLast"],[/\.replaceAll\(/,"replaceAll"]].forEach(function(p){
+    if(p[0].test(js)) throw new Error("mobile Safari may not have "+p[1]);
+  });
+  // the flag is a glyph there, not an emoji
+  var fve = source.match(/\n[^\n]*\{font-variant-emoji:text[^\n]*/g)||[];
+  if(!/\.dsend/.test(fve.join(""))) throw new Error("the 6 PM flag can come out as an emoji");
+  report("PASS the mobile build stays inside Safari's reach");
+})();
+(function(){
+  // one explanation helper, and the long hints now go through it
+  if(source.indexOf("function infoDot(")<0) throw new Error("there is no (i) helper");
+  var f = source.match(/function infoDot\([\s\S]*?\n\}/)[0];
+  if(f.indexOf("showToast(")<0) throw new Error("the (i) must say its line on a tap: a phone has no hover");
+  if(f.indexOf("title=")<0) throw new Error("the (i) lost its tooltip on the desktop");
+  if(source.indexOf('<span class="todosechint">stays on the list')>=0)
+    throw new Error("the chart-check sentence is still printed on the page");
+  if(source.indexOf('<span class="todosechint">\'+esc(b[2])')>=0)
+    throw new Error("the bucket hints are still printed on the page");
+  if(source.indexOf('placeholder="Room, Name (only three letters), Handoff"')<0)
+    throw new Error("the paste box does not carry the short placeholder");
+  if(/placeholder="Example: Loc\/Bed/.test(source)) throw new Error("the four-line example is still in the box");
+  report("PASS an explanation sits behind an (i) instead of on the page");
+})();
+(function(){
+  // one glyph means remove
+  var bad = (source.match(/>\u00d7<\/button>/g)||[]).length + (source.match(/>\u232b<\/button>/g)||[]).length;
+  if(bad) throw new Error("there are still "+bad+" buttons using another x");
+  if(source.indexOf("\u232b Trash")>=0) throw new Error("the trash header still carries its own glyph");
+  // a change is not a warning
+  if(/#nccuResetBtn\{border-color:var\(--e1\)/.test(source)) throw new Error("Reset all is still yellow");
+  if(/\.nccuhadd\{border:1px solid var\(--e1\)/.test(source)) throw new Error("the highlight button is still yellow");
+  if(source.indexOf('onclick="addNccuHighlight()">Add<')>=0) throw new Error('the highlight button still says "Add"');
+  if(source.indexOf('onclick="addNccuHighlight()">Highlight<')<0) throw new Error("the highlight button lost its label");
+  report("PASS one x, and a change is no longer coloured as a warning");
+})();
+(function(){
+  // the Board box answers reference questions where you stand
+  if(source.indexOf("function refHits(")<0) throw new Error("the box does not search the guide");
+  var f = source.match(/function refHits\([\s\S]*?\n\}/)[0];
+  if(f.indexOf("#view-ref details.ref")<0) throw new Error("refHits is not reading the guide");
+  if(f.indexOf("refTerms(")<0) throw new Error("refHits should score the same way the guide's own search does");
+  var t = source.match(/function capRefToggle\([\s\S]*?\n\}/)[0];
+  if(/nav button\[data-view="ref"\]/.test(t)) throw new Error("reading the answer still jumps to the Reference tab");
+  if(t.indexOf('querySelector(".rb")')<0) throw new Error("the row does not pull the section's body in");
+  if(!/refHits\(text\)\.length/.test(source)) throw new Error("a short reference question is still swallowed by the length gate");
+  report("PASS the Board box pulls the reference answer up where you are");
+})();
+(function(){
+  // the fields that never crossed between devices
+  var mf = source.match(/const MERGE_FIELDS\s*=\s*\[([\s\S]*?)\];/)[1];
+  var as = source.match(/const AUTO_STAMP\s*=\s*\[([\s\S]*?)\];/)[1];
+  ["sxMigrated","sxReadAt","autoWoundDate","procLegacyWork"].forEach(function(k){
+    if(mf.indexOf('"'+k+'"')<0) throw new Error(k+" still cannot cross between devices");
+    if(as.indexOf('"'+k+'"')<0) throw new Error(k+" changes without a stamp, so an older device can win");
+  });
+  ["reviewAt","reviewDueISO"].forEach(function(k){
+    if(mf.indexOf('"'+k+'"')<0) throw new Error(k+" does not merge");
+    if(as.indexOf('"'+k+'"')>=0) throw new Error(k+" is a clock: auto-stamping it would mark the record dirty every tick");
+  });
+  var rc = source.match(/function resetReviewClock\([\s\S]*?\n\}/)[0];
+  if(!/if\(force\)\{stampF\(c,"reviewAt"\);stampF\(c,"reviewDueISO"\)\}/.test(rc))
+    throw new Error("a review you re-armed by hand is not stamped");
+  report("PASS six more record fields survive the trip between devices");
+})();
+(function(){
+  // the last chance to push before a phone freezes the tab
+  var f = source.match(/async function doSync\(([^)]*)\)/)[1];
+  if(f.indexOf("urgent")<0) throw new Error("doSync has no urgent mode");
+  if(!/if\(gap>0\)\{if\(auto&&!urgent\)\{schedulePush\(gap\);return\}/.test(source))
+    throw new Error("a hide-time push still gives up inside the rate floor");
+  if(!/if\(auto&&!urgent&&!shouldPullSync\(\)\)return;/.test(source))
+    throw new Error("a hide-time push can still be skipped as nothing-to-do");
+  if(!/pagehide[\s\S]{0,90}doSync\(true,true\)/.test(source)) throw new Error("pagehide is not urgent");
+  if(!/document\.hidden\)\{flushAutosave\(\);if\(hasSyncDirty\(\)\)doSync\(true,true\)\}/.test(source))
+    throw new Error("hiding the tab is not urgent");
+  report("PASS the phone pushes on its way out instead of leaving a frozen timer");
+})();
+
+// ---- v0.0.361: the EVD level box, and a reset that clears yesterday's numbers ----
+(function(){
+  var d = source.match(/\{k:"drain",l:"EVD \/ drain"[\s\S]*?\n  \}\},/)[0];
+  if(d.indexOf('["level","EVD @ (cm)"]')<0) throw new Error("the drain level is not its own box");
+  if(d.indexOf('v.level')<0) throw new Error("the sign-out line does not carry the level");
+  // it is drawn with the exam, not buried in the sign-out editor
+  if(source.indexOf("function evdLevelHtml(")<0) throw new Error("there is no EVD box");
+  var ex = source.match(/function roundExamHtml\(r\)\{[\s\S]*?return evdLevelHtml\(r\)\+/);
+  if(!ex) throw new Error("the EVD box is not above the exam");
+  var h = source.match(/function hasDrain\(r\)\{[\s\S]*?\n\}/)[0];
+  if(h.indexOf('slotActiveKeys(r).indexOf("drain")')<0)
+    throw new Error("a patient with an EVD but an empty box would not get one");
+  var set = source.match(/function setEvdLevel\(id,v\)\{[\s\S]*?\n\}/)[0];
+  if(set.indexOf('slotSet(id,"drain","level"')<0) throw new Error("the box does not save through the stamped path");
+  if(!/if\(next===cur\)return;/.test(set)) throw new Error("the box rewrites the record when nothing changed");
+  if(!/\.evdfld \.evdrow \.evdin\{/.test(source)) throw new Error("the box style is not specific enough to beat .fld input");
+  // a handoff line that says where it sits fills the box
+  if(source.indexOf('{k:"drain",f:"level",re:')<0) throw new Error("nothing reads the level out of the handoff line");
+  report("PASS the EVD level has its own box beside the exam");
+})();
+(function(){
+  // a reset clears the values that are only true for a day
+  var dv = source.match(/const DAILY_VALUES=\[([\s\S]*?)\];/)[1];
+  [['"na","cur"','sodium value'],['"heme","hb"','Hb value'],['"icp","goal"','ICP max']].forEach(function(p){
+    if(dv.indexOf("["+p[0]+"]")<0) throw new Error("a reset does not clear the "+p[1]);
+  });
+  // ...and leaves the goals, which are standing orders
+  ['"na","goal"','"heme","hbGoal"'].forEach(function(k){
+    if(dv.indexOf("["+k+"]")>=0) throw new Error("a reset must not wipe a goal: "+k);
+  });
+  var c = source.match(/function clearDailyValues\(r,now\)\{[\s\S]*?\n\}/)[0];
+  if(c.indexOf("slotCaptureChange(")<0) throw new Error("clearing a value must be visible as a change");
+  if(c.indexOf('stampF(r,"slots")')<0) throw new Error("a cleared value is not stamped, so an older device would win");
+  var cs = source.match(/function clearSeen\(\)\{[\s\S]*?\n\}\n/)[0];
+  if(cs.indexOf("clearDailyValues(r,nowV)")<0) throw new Error("the Reset button does not clear the values");
+  if(cs.indexOf("restoreDailyValues(")<0) throw new Error("Undo does not bring the values back");
+  if(!/!n&&!beforeCC\.length&&!soPts\.length&&!nVals/.test(cs))
+    throw new Error('a reset with only values to clear would say "Nothing to reset"');
+  if(cs.indexOf('nVals+" value"')<0) throw new Error("the toast does not count the values");
+  report("PASS a reset clears Na, Hb and ICP max, keeps the goals, and undoes");
+})();
+
+// ---- v0.0.362: the rounds card buttons were all dead ----
+(function(){
+  var f = source.match(/function roundCardActionsHtml\(r\)\{[\s\S]*?\n\}/)[0];
+  // The onclick strings are arguments to btn(), so they are delimited by
+  // double quotes. Writing \' inside one is just a quote - the id never
+  // broke out of the string and every button rendered togWorry(''+r.id+'').
+  var deadLines = f.split("\n").filter(function(l){ return /^\s*btn\(/.test(l) && /"\w+\(\\'/.test(l) });
+  if(deadLines.length) throw new Error(deadLines.length+" button(s) escape a quote inside a double-quoted argument, so the id stays literal");
+  ["togWorry","toggleRoundFloor","roundEdit","roundMarkSO","roundAddWoundAndRemove",
+   "roundAddChartAndRemove","toggleRoundSend"].forEach(function(fn){
+    if(f.indexOf('"'+fn+"('\"+r.id+\"')\"")<0) throw new Error(fn+" does not get the patient's id");
+  });
+  // the send row below it builds inside a single-quoted string, where \' is right
+  if(f.indexOf("roundSendPick(\\''+r.id+'\\'")<0) throw new Error("the send row lost its id");
+  report("PASS every button on a rounds card carries the patient's id");
+})();
+(function(){
+  // the same mistake anywhere else: a double-quoted JS string holding an
+  // onclick body that tries to escape its way out to a concatenation
+  // a line that passes a handler as an argument (fn(..., "handler(...)", ...))
+  // must not try to escape a quote: inside a double-quoted argument \' is
+  // just a quote, so the concatenation never happens.
+  var bad = source.split("\n").filter(function(l){
+    return /^\s*\w+\([^'\n]*"[A-Za-z_$][\w$]*\(\\'/.test(l);
+  });
+  if(bad.length) throw new Error("still "+bad.length+" dead handler line(s): "+bad[0].trim().slice(0,70));
+  report("PASS no other handler escapes a quote out of a double-quoted string");
+})();
+(function(){
+  // which list a patient belongs on comes first on a wound card
+  if(source.indexOf("'<div class=\"wounddetail\">'+patientMoveButtons(r)+patientSavedInfo(r)+")<0)
+    throw new Error("the list-move row is not at the top of the wound card");
+  if(source.indexOf("woundLogHtml(r,former)+patientMoveButtons(r)+")>=0)
+    throw new Error("the wound card still has the move row at the bottom too");
+  if(source.indexOf("woundLogHtml(r,former)+'</div>'")<0)
+    throw new Error("the wound card lost its log");
+  // the chart-check card keeps its own, where it was
+  if(source.indexOf("chartCheckNoteHtml(c)+(chartCheckRound(c)?patientMoveButtons(chartCheckRound(c)):\"\")+")<0)
+    throw new Error("the chart-check card lost its list-move row");
+  report("PASS the wound card opens on the list-move row");
+})();
+(function(){
+  // typing MRI finds the numbers, not just the pages
+  if(!/if\(!bookCue\)phoneSuggestFor\(text\)\.forEach/.test(source))
+    throw new Error("the box only searches the phone directory when booking");
+  var i = source.indexOf("if(!bookCue)phoneSuggestFor(text)");
+  var j = source.indexOf("refHits(text).forEach(h=>{\n    capActions.push");
+  if(!(i>0&&j>i)) throw new Error("the numbers should come before the reference pages");
+  report("PASS typing MRI turns up the MRI numbers");
 })();
