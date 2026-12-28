@@ -693,6 +693,8 @@ button.alarmbtn:hover{border-color:var(--acc);color:var(--acc)}
 .bg.tc-TODO{border-color:var(--ok);color:var(--ok)}
 /* a box this patient should have but has not got yet: quiet, never loud */
 .pl.state.blank{cursor:pointer;opacity:.62;border-radius:6px;padding:1px 4px;margin-left:-4px}
+.pl.state.blank.haschips{opacity:1}
+.pl.state.blank.haschips .plab{color:#7fa0cc}
 .pl.state.blank:hover{opacity:1;background:var(--card2)}
 .pl.state.blank .plab{color:var(--mut);font-weight:700}
 .blankmark{color:var(--mut);font-weight:800}
@@ -1443,7 +1445,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.362 · 2026-12-27</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.363 · 2026-12-27</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -13933,7 +13935,7 @@ function slotLines(r){
     // It is flagged empty so it stays out of the copied sign-out.
     if(!b&&tier!=="parent"){
       out.push({k:k,group:d.group,label:d.k==="exam"?d.l:d.l,body:"",tier:tier,
-        empty:true,hint:slotEmptyHint(r,k),text:""});
+        empty:true,hint:slotEmptyHint(r,k),blanks:slotAllBlankFields(r,k),text:""});
       return;
     }
     out.push({k:k,group:d.group,label:d.k==="exam"?"":d.l,body:b,tier:tier,
@@ -13949,6 +13951,9 @@ function slotFieldShort(f){
 // the boxes on a row that are still blank while the row itself has something
 // in it. A blank Anti Xa under a running heparin drip is information, and it
 // used to vanish from the card completely.
+function slotAllBlankFields(r,k){
+  return (slotVisibleFields(r,k)||[]).map(x=>({f:x[0],l:slotFieldShort(x)}));
+}
 function slotBlankFields(r,k){
   const f=slotVisibleFields(r,k)||[];
   if(!f.some(x=>String(slotVal(r,k,x[0])||"").trim()))return [];
@@ -14778,11 +14783,15 @@ function sxPreviewHtml(r,open){
   const lines=sxAssemble(r);
   if(lines.length<=1&&!sxHasContent(r))return "";
   return '<div class="sxpreview">'+lines.map(l=>{
-    if(l.empty)return '<div class="pl state blank'+(l.tier?" "+l.tier:"")+'" '+
-      'onclick="event.stopPropagation();openSlotBox(\''+r.id+'\',\''+esc(l.slotKey)+'\')" '+
-      'title="Relevant to this patient and still blank — tap to fill it in">'+
-      '<b class="plab">'+esc(l.label)+':</b> <span class="blankmark">—</span>'+
-      (l.hint?'<span class="blankhint">'+esc(l.hint)+'</span>':"")+'</div>';
+    if(l.empty){
+      const chips=sxBlankFieldsHtml(r,l);
+      return '<div class="pl state blank'+(chips?" haschips":"")+(l.tier?" "+l.tier:"")+'" '+
+        'onclick="event.stopPropagation();openSlotBox(\''+r.id+'\',\''+esc(l.slotKey)+'\')" '+
+        'title="Relevant to this patient and still blank — tap to fill it in">'+
+        '<b class="plab">'+esc(l.label)+':</b>'+
+        (chips||' <span class="blankmark">—</span>'+
+          (l.hint?'<span class="blankhint">'+esc(l.hint)+'</span>':""))+'</div>';
+    }
     return '<div class="pl '+l.cls+(l.tier?" "+l.tier:"")+'">'+
       (l.cls==="head"?esc(soTextShort(r,l.text,open!==false)):sxReadableLineHtml(r,l))+
       sxBlankFieldsHtml(r,l)+'</div>';

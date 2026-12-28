@@ -2381,3 +2381,30 @@ const slotShutResult=(function(){
   if(!(i>0&&j>i)) throw new Error("the numbers should come before the reference pages");
   report("PASS typing MRI turns up the MRI numbers");
 })();
+
+// ---- v0.0.363: a wholly blank row is marked like a half-blank one ----
+(function(){
+  if(source.indexOf("function slotAllBlankFields(")<0) throw new Error("a blank row has no field list");
+  var a = source.match(/function slotAllBlankFields\(r,k\)\{[\s\S]*?\n\}/)[0];
+  if(a.indexOf("slotVisibleFields(r,k)")<0) throw new Error("it should list the boxes that row actually shows");
+  if(a.indexOf("slotFieldShort(")<0) throw new Error("the names should read short, as on a filled row");
+  // the empty row carries them
+  if(source.indexOf("empty:true,hint:slotEmptyHint(r,k),blanks:slotAllBlankFields(r,k),text:\"\"")<0)
+    throw new Error("the empty row does not carry its blanks");
+  // ...and the preview draws them with the same marker
+  var p = source.match(/function sxPreviewHtml\(r,open\)\{[\s\S]*?\n\}/)[0];
+  if(p.indexOf("const chips=sxBlankFieldsHtml(r,l);")<0)
+    throw new Error("the empty row still prints a grey dash instead of the markers");
+  if(p.indexOf('(chips?" haschips":"")')<0) throw new Error("the row is not told it has markers");
+  if(p.indexOf("chips||' <span class=\"blankmark\">")<0)
+    throw new Error("a row with no boxes at all should still fall back to the dash");
+  // a row that needs filling in must not read as switched off
+  if(!/\.pl\.state\.blank\.haschips\{opacity:1\}/.test(source))
+    throw new Error("the markers are still dimmed by the row's opacity");
+  if(!/\.pl\.state\.blank\.haschips \.plab\{color:#7fa0cc\}/.test(source))
+    throw new Error("the label still reads as a disabled row");
+  // and none of this reaches the copied sign-out
+  if(/sxBlankFieldsHtml/.test(source.match(/function soClipboardText[\s\S]*?\n\}/)[0]))
+    throw new Error("the markers must not go into the copy");
+  report("PASS a wholly blank row marks what is missing, like a half-blank one");
+})();
