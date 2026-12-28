@@ -167,6 +167,13 @@ section.view.active{display:block}
 .cardbtns{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
 .cardbtns button{font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer;font-family:var(--font)}
 .cardbtns button.finaldone,button.rdone.finaldone{border-color:var(--ok);color:var(--ok);background:#123527}
+.quietbtns{gap:2px}
+.quietbtns button{border-color:transparent;background:transparent;color:var(--mut);font-weight:600;padding:5px 9px}
+.quietbtns button:hover{border-color:var(--line);background:var(--card2);color:var(--text)}
+.quietbtns button.on{background:var(--card2)}
+.quietbtns button.on.w-e2{border-color:var(--e2);color:var(--e2)}
+.quietbtns button.on.w-e3{border-color:var(--e3);color:var(--e3)}
+.quietbtns button.on.w-acc{border-color:var(--acc);color:var(--acc)}
 .webtrash{display:block;position:absolute;right:10px;top:9px;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--mut);cursor:pointer;font-family:var(--font);font-size:15px;font-weight:800;line-height:1}
 .webtrash:hover{border-color:var(--e3);color:var(--e3)}
 .card.hastrash{padding-right:46px}
@@ -390,7 +397,8 @@ button,.tab,label,summary,.chip,.dsblock,.chartdotbtn,.rcheck,.xbtn,.eqmode,.eqd
 .lastdone{cursor:pointer}
 .sendto{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
 .sendto select{flex:1 1 132px;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:var(--font);font-size:12.5px;padding:5px 6px}
-.sendto input[type="date"]{flex:1 1 118px;min-width:0}
+.sendto input[type="date"]{flex:1 1 118px;min-width:0;background:var(--card2);border:1px solid var(--line);
+  border-radius:8px;color:var(--text);font-family:var(--font);font-size:12.5px;padding:5px 6px}
 .sendto button{flex:0 0 auto}
 .sendto button{background:var(--card2);border:1px solid var(--acc);color:var(--acc);border-radius:8px;font-size:12px;font-weight:700;padding:5px 10px;cursor:pointer;font-family:var(--font);white-space:nowrap}
 .roundsugg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
@@ -1397,7 +1405,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.356 · 2026-12-27</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.357 · 2026-12-27</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1425,7 +1433,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <input id="cap" class="capin capin-hero" placeholder="Type anything — a consult, a to-do, a question…" autocomplete="off">
   <div id="capsugg"></div>
   <details class="addmenu scratchmenu" id="scratchpad" ontoggle="scratchToggleOpen(this.open)">
-    <summary>✎ Scratch pad ▾ <span id="scratchcount" class="sxcount"></span></summary>
+    <summary>Scratch pad <span id="scratchcount" class="sxcount"></span></summary>
     <div id="scratchbody"></div>
   </details>
   <div class="boardtools">
@@ -7058,10 +7066,9 @@ function scratchListHtml(){
   const nTask=items.filter(x=>x.task).length,nDone=items.filter(x=>x.task&&x.done).length;
   return (rows.length?'<div class="scratchlist">'+rows.join("")+'</div>':"")+
     '<div class="qbtns">'+
-      '<button type="button" class="primary" onclick="scratchSaveNow()">Save scratch pad</button>'+
-      (nDone?'<button type="button" onclick="scratchClearDone()">✕ Clear '+nDone+' finished</button>':"")+
-      '<span class="sxcount" id="scratchsaved">'+
-        (nTask?nDone+'/'+nTask+' done':'Indent a line with Tab to make it a task')+'</span>'+
+      '<button type="button" class="primary" onclick="scratchSaveNow()">Save</button>'+
+      (nDone?'<button type="button" onclick="scratchClearDone()">Clear '+nDone+' done</button>':"")+
+      '<span class="sxcount" id="scratchsaved">'+(nTask?nDone+'/'+nTask+' done':"")+'</span>'+
     '</div>';
 }
 function scratchRenderList(){
@@ -7075,7 +7082,7 @@ function scratchRender(){
   const pad=document.getElementById("scratchpad");
   if(pad&&open&&!pad.hasAttribute("open"))pad.setAttribute("open","");
   if(!host.dataset.built){
-    host.innerHTML='<textarea class="evta" id="scratchtext" placeholder="Anything — lists, numbers, who to call.&#10;Indent a line with Tab to make it a task." '+
+    host.innerHTML='<textarea class="evta" id="scratchtext" placeholder="Lists, numbers, who to call.&#10;Tab-indent a line to make it a task." '+
       'style="width:100%;min-height:120px;resize:vertical" oninput="scratchSave(this)"></textarea>'+
       '<div id="scratchlist"></div>';
     host.dataset.built="1";
@@ -10363,18 +10370,27 @@ function patientSavedInfo(r){
 // The actions you reach for on a round — worry, floor, edit, SO, and the two
 // moves — now sit at the top of the card with the send row under them, instead
 // of at the bottom behind the exam and the notes.
+// One row, and it stays quiet. A card's actions are always available but
+// almost never what you are reading the card for, so they sit back until you
+// look at them; only a state that is ON gets colour. The send controls - a
+// list, a date and a button that were open on every card showing an empty
+// mm/dd/yyyy - wait behind "Send to" until you want them.
 function roundCardActionsHtml(r){
-  return '<div class="cardbtns cardbtns-top">'+
-      '<button onclick="togWorry(\''+r.id+'\')" '+(r.worry?'style="border-color:var(--e2);color:var(--e2)"':"")+'>!</button>'+
-      '<button onclick="toggleRoundFloor(\''+r.id+'\')" '+(roundIsFloor(r)?'style="border-color:#5aa7ff;color:#8fc1ff"':"")+'>Floor</button>'+
-      '<button onclick="roundEdit(\''+r.id+'\')">✎ Edit</button>'+
-      '<button onclick="roundMarkSO(\''+r.id+'\')" '+(r.soCcResp?'style="border-color:var(--e3);color:var(--e3)"':"")+'>SO</button>'+
-      '<button onclick="roundAddWoundAndRemove(\''+r.id+'\')">＋ Wound list</button>'+
-      '<button onclick="roundAddChartAndRemove(\''+r.id+'\')">▤ Chart check</button>'+
+  const open=!!roundSendOpen[r.id];
+  const btn=(on,cls,act,label,title)=>'<button type="button" class="'+(on?"on "+cls:"")+'" '+
+    (title?'title="'+esc(title)+'" ':"")+'onclick="'+act+'">'+label+'</button>';
+  return '<div class="cardbtns cardbtns-top quietbtns">'+
+      btn(r.worry,"w-e2","togWorry(\''+r.id+'\')","!","Worry about this patient")+
+      btn(roundIsFloor(r),"w-acc","toggleRoundFloor(\''+r.id+'\')","Floor","On the floor list")+
+      btn(false,"","roundEdit(\''+r.id+'\')","Edit")+
+      btn(r.soCcResp,"w-e3","roundMarkSO(\''+r.id+'\')","SO","Sign-out responsibility")+
+      btn(false,"","roundAddWoundAndRemove(\''+r.id+'\')","Wound list")+
+      btn(false,"","roundAddChartAndRemove(\''+r.id+'\')","Chart check")+
+      btn(open,"w-acc","toggleRoundSend(\''+r.id+'\')","Send to","Send this patient to another list")+
      '</div>'+
-     '<div class="sendto"><select id="st_'+r.id+'" onchange="roundSendPick(\''+r.id+'\',this.value)">'+roundSendOpts(r)+'</select>'+
-       '<input type="date" id="sd_'+r.id+'" value="'+esc((roundSendSel[r.id]||{}).date||"")+'" onchange="roundSendDate(\''+r.id+'\',this.value)" style="background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:var(--font);font-size:12px;padding:4px 6px">'+
-       '<button onclick="roundSend(\''+r.id+'\')">→ Send</button></div>';
+     (open?'<div class="sendto"><select id="st_'+r.id+'" onchange="roundSendPick(\''+r.id+'\',this.value)">'+roundSendOpts(r)+'</select>'+
+       '<input type="date" id="sd_'+r.id+'" value="'+esc((roundSendSel[r.id]||{}).date||"")+'" onchange="roundSendDate(\''+r.id+'\',this.value)">'+
+       '<button onclick="roundSend(\''+r.id+'\')">Send</button></div>':"");
 }
 function patientMoveButtons(r){
   return '<div class="cardbtns"><button onclick="movePatientList(\''+r.id+'\',\'rounds\')">→ Rounds</button><button onclick="movePatientList(\''+r.id+'\',\'chart\')">→ Chart check</button><button onclick="movePatientList(\''+r.id+'\',\'wound\')">＋ Wound check</button></div>';
@@ -17737,10 +17753,15 @@ function sendRoundTo(id,type){
 function sendRoundToSel(id){const sel=document.getElementById("st_"+id);if(sel)sendRoundTo(id,sel.value)}
 // Send button: with a date → silent dated task on the calendar; without → open the form
 // transient per-card UI state; deliberately not persisted or synced
-const roundSendSel={};
+const roundSendSel={},roundSendOpen={};
+function toggleRoundSend(id){
+  roundSendOpen[id]=!roundSendOpen[id];
+  renderRounds();
+  if(roundSendOpen[id]){const el=document.getElementById("st_"+id);if(el)el.focus()}
+}
 function roundSendPick(id,v){roundSendSel[id]=Object.assign({},roundSendSel[id],{type:v})}
 function roundSendDate(id,v){roundSendSel[id]=Object.assign({},roundSendSel[id],{date:v})}
-function roundSendClear(id){delete roundSendSel[id]}
+function roundSendClear(id){delete roundSendSel[id];delete roundSendOpen[id]}
 function plainIcon(i){return String(i||"").replace(/<[^>]*>/g,"").trim()}
 function typeOptionsHtml(sel,withNccu){
   const opts=withNccu?[["NCCU","● SO board view"]]:[];

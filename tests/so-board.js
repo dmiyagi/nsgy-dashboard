@@ -2021,3 +2021,44 @@ const slotShutResult=(function(){
   if(!/\.nccucard \.sxpreview mark\.chg\{/.test(source)) throw new Error("the change mark went too");
   report("PASS the sign-out boxes are plain; acuity and changes keep their colour");
 })();
+
+// ---- v0.0.357: the card's chrome gets out of the way ----
+(function(){
+  var a = source.match(/function roundCardActionsHtml\(r\)\{[\s\S]*?\n\}/)[0];
+  // one row of actions, and the send controls only when asked for
+  if(!/quietbtns/.test(a)) throw new Error("the action row is still loud");
+  if(!/const open=!!roundSendOpen\[r\.id\]/.test(a)) throw new Error("the send row is not on a toggle");
+  if(!/\(open\?'<div class="sendto">/.test(a)) throw new Error("the send row is still always drawn");
+  if(!/Send to/.test(a)) throw new Error("there is no way to open the send row");
+  // the words that said nothing
+  ["\u270e Edit","\uff0b Wound list","\u25a4 Chart check","\u2192 Send"].forEach(function(t){
+    if(a.indexOf(t)>=0) throw new Error("still wordy: "+t);
+  });
+  // only an ON state carries colour
+  if(!/\.quietbtns button\{border-color:transparent/.test(source))
+    throw new Error("an idle action still has a box around it");
+  ["w-e2","w-e3","w-acc"].forEach(function(c){
+    if(!new RegExp("\\.quietbtns button\\.on\\."+c+"\\{").test(source))
+      throw new Error("an ON state lost its colour: "+c);
+  });
+  if(!/\.quietbtns button:hover\{border-color:var\(--line\)/.test(source))
+    throw new Error("an action should find its edge on hover");
+  // toggling redraws and is never saved to the record
+  var tg = source.match(/function toggleRoundSend\(id\)\{[\s\S]*?\n\}/)[0];
+  if(!/renderRounds\(\)/.test(tg)) throw new Error("the toggle does not redraw");
+  if(/stampF|touch\(|save\(\)/.test(tg)) throw new Error("opening a row must not write to the record");
+  if(!/delete roundSendOpen\[id\]/.test(source.match(/function roundSendClear\(id\)\{[^}]*\}/)[0]))
+    throw new Error("sending should close the row again");
+  report("PASS the card's actions sit back until you look at them");
+})();
+
+// ---- v0.0.357: the scratch pad stops repeating itself ----
+(function(){
+  var n = (source.match(/Indent a line with Tab to make it a task/g)||[]).length;
+  if(n) throw new Error("the Tab hint is still said "+n+" time(s) in the old wording");
+  if(!/Tab-indent a line to make it a task/.test(source)) throw new Error("the hint should still be in the empty box");
+  if((source.match(/Tab-indent a line to make it a task/g)||[]).length!==1)
+    throw new Error("the hint is said more than once again");
+  if(/>Save scratch pad</.test(source)) throw new Error("the Save button still repeats the panel's name");
+  report("PASS the scratch pad says each thing once");
+})();
