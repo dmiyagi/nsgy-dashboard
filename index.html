@@ -266,7 +266,19 @@ details.closedsec>summary{color:var(--mut);font-size:13px;cursor:pointer}
 .capin::placeholder{color:var(--mut);font-size:13px}
 .capin-hero{font-size:18px;font-weight:600;padding:18px 16px;border-width:2.5px;box-shadow:0 6px 22px rgba(90,162,255,.28)}
 .capin-hero::placeholder{font-size:16px;font-weight:400}
+/* The box you use once a morning should not be the whole top of the view.
+   It folds away, and opens itself while the list is still empty. */
+.roundadd{margin-bottom:10px}
+.roundadd>summary{list-style:none;cursor:pointer;font-size:12px;font-weight:700;color:var(--mut);
+  background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 9px;
+  user-select:none;display:inline-block}
+.roundadd>summary::-webkit-details-marker{display:none}
+.roundadd>summary::after{content:" \25be"}
+.roundadd[open]>summary::after{content:" \25b4"}
+.roundadd>summary:hover{border-color:var(--line);background:var(--card2);color:var(--text)}
+.roundadd[open]>summary{border-color:var(--line);background:var(--card2);color:var(--text);margin-bottom:8px}
 .roundentry{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:10px;align-items:stretch;margin-bottom:10px}
+.roundentry .dropwrap{min-width:0;display:flex;flex-direction:column}
 .roundentry .evta{margin-bottom:0}
 .roundentrytools{display:flex;flex-direction:column;gap:8px}
 .roundentrytools .btn{width:100%;min-height:42px}
@@ -1445,7 +1457,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.363 · 2026-12-27</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.364 · 2026-12-27</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1556,16 +1568,21 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
 
 <!-- ============ ROUNDS ============ -->
 <section class="view" id="view-rounds">
-  <div class="roundentry">
-    <textarea id="dropbox" class="evta" style="min-height:110px;width:100%" placeholder="Room, Name (only three letters), Handoff"></textarea>
-    <div class="dropinfo">One patient a line.<span id="dropboxInfo"></span></div>
-    <div class="roundentrytools" aria-label="Rounds input actions">
-      <button class="btn" onclick="parseRounds()">Sort into patients</button>
-      <button class="btn sec" onclick="addFloorCardsFromRoundsInput()">＋ Floor cards</button>
-      <button class="btn sec" onclick="addChartChecksFromRoundsInput()">＋ Chart check</button>
-      <button class="btn sec" onclick="addWoundChecksFromRoundsInput()">＋ Wound check</button>
+  <details class="roundadd" id="roundadd" ontoggle="roundAddToggled(this.open)">
+    <summary>Add patients</summary>
+    <div class="roundentry">
+      <div class="dropwrap">
+        <textarea id="dropbox" class="evta" style="min-height:110px;width:100%" placeholder="Room, Name (only three letters), Handoff"></textarea>
+        <div class="dropinfo">One patient a line.<span id="dropboxInfo"></span></div>
+      </div>
+      <div class="roundentrytools" aria-label="Rounds input actions">
+        <button class="btn" onclick="parseRounds()">Sort into patients</button>
+        <button class="btn sec" onclick="addFloorCardsFromRoundsInput()">＋ Floor cards</button>
+        <button class="btn sec" onclick="addChartChecksFromRoundsInput()">＋ Chart check</button>
+        <button class="btn sec" onclick="addWoundChecksFromRoundsInput()">＋ Wound check</button>
+      </div>
     </div>
-  </div>
+  </details>
   <div class="roundtoolbar" aria-label="Rounds tools">
     <span class="hpill" id="roundcount">0 patients</span>
     <div class="toolgrp">
@@ -9722,6 +9739,10 @@ function roundRowCard(r){
     (nx?roundStepBox(r,nxi)+'<span class="ract">'+esc(nx.t)+'</span>':'<span class="ract"></span>')+
     '<span class="car">▸</span></div>'+roundCtxHtml(r)+'</div>';
 }
+// opening it ourselves must not read as the user making a choice: the
+// toggle event fires either way, so the automatic ones are counted out
+let roundAddTouched=false,roundAddAuto=0;
+function roundAddToggled(){if(roundAddAuto>0){roundAddAuto--;return}roundAddTouched=true}
 function renderRounds(){
   if(redrawHeldIn(document.getElementById("rcards"))){_pendingRender=true;deferPendingRender();return}
   renderPace();
@@ -9749,6 +9770,11 @@ function renderRounds(){
   let chartItems=(S.consults||[]).filter(c=>!c.closed&&!c.listHidden&&c.type==="CHART"&&matchSearch(c)).map(c=>Object.assign(chartCheckRoundProxy(c),{_chartCard:c})).filter(r=>!soCcOnly||r.soCcResp);
   // a chart check is a patient you are responsible for, so it counts as one
   const total=list.length+chartItems.length;
+  // an empty list with the box folded away would just look broken, so it
+  // opens itself until there is something to round on - and once you have
+  // opened or closed it yourself, it stays the way you left it
+  const ra=document.getElementById("roundadd");
+  if(ra&&!roundAddTouched&&ra.open!==!total){roundAddAuto++;ra.open=!total}
   const rc=document.getElementById("roundcount");
   if(rc)rc.textContent=total+" patient"+(total===1?"":"s")+
     (chartItems.length?" · incl "+chartItems.length+" chart check"+(chartItems.length===1?"":"s"):"")+

@@ -2408,3 +2408,30 @@ const slotShutResult=(function(){
     throw new Error("the markers must not go into the copy");
   report("PASS a wholly blank row marks what is missing, like a half-blank one");
 })();
+
+// ---- v0.0.364: the rounds entry block folds away ----
+(function(){
+  if(!/<details class="roundadd" id="roundadd" ontoggle="roundAddToggled\(this\.open\)">/.test(source))
+    throw new Error("the entry block is not foldable");
+  if(source.indexOf("<summary>Add patients</summary>")<0) throw new Error("the fold has no label");
+  // the four buttons and the box are inside it
+  var d = source.slice(source.indexOf('<details class="roundadd"'), source.indexOf('<div class="roundtoolbar"'));
+  ["parseRounds()","addFloorCardsFromRoundsInput()","addChartChecksFromRoundsInput()",
+   "addWoundChecksFromRoundsInput()",'id="dropbox"'].forEach(function(x){
+    if(d.indexOf(x)<0) throw new Error(x+" is outside the fold");
+  });
+  // v0.0.360 put the hint line in as a second grid column, which pushed the
+  // button column onto its own full-width row
+  if(d.indexOf('<div class="dropwrap">')<0) throw new Error("the hint line is still a grid column of its own");
+  if(!/\.roundentry \.dropwrap\{min-width:0/.test(source)) throw new Error("the box column can overflow");
+  if(!/\.roundentry\{display:grid;grid-template-columns:minmax\(0,1fr\) 172px/.test(source))
+    throw new Error("the two-column entry layout is gone");
+  // it opens itself while there is nothing to round on
+  var rr = source.match(/function renderRounds\(\)\{[\s\S]*?const rc=document\.getElementById\("roundcount"\)/)[0];
+  if(!/if\(ra&&!roundAddTouched&&ra\.open!==!total\)\{roundAddAuto\+\+;ra\.open=!total\}/.test(rr))
+    throw new Error("it does not open itself on an empty list, or fights the user");
+  var t = source.match(/function roundAddToggled\(\)\{[\s\S]*?\}/)[0];
+  if(!/if\(roundAddAuto>0\)\{roundAddAuto--;return\}/.test(t))
+    throw new Error("opening it ourselves is counted as the user choosing, so it would never fold again");
+  report("PASS the rounds entry block folds away and opens itself when empty");
+})();
