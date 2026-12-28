@@ -269,7 +269,19 @@ details.closedsec>summary{color:var(--mut);font-size:13px;cursor:pointer}
 .roundentry .evta{margin-bottom:0}
 .roundentrytools{display:flex;flex-direction:column;gap:8px}
 .roundentrytools .btn{width:100%;min-height:42px}
+.roundentrytools .btn.sec{font-weight:600}
 .roundtoolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+/* the controls you reach for a few times a day, out of the way but one tap
+   off. Closed it is a word; open it is the row it always was. */
+.moretools{flex:0 0 auto}
+.moretools>summary{list-style:none;cursor:pointer;font-size:12px;font-weight:700;color:var(--mut);
+  background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 9px;user-select:none}
+.moretools>summary::-webkit-details-marker{display:none}
+.moretools>summary:hover{border-color:var(--line);background:var(--card2);color:var(--text)}
+.moretools[open]>summary{border-color:var(--line);background:var(--card2);color:var(--text)}
+.moretools[open]{flex:1 1 100%}
+.moretools .toolgrp{margin-top:7px}
+.sortlab{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.04em;margin-left:auto}
 .roundtoolbar .toolgrp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 @media(max-width:620px){.roundentry{grid-template-columns:1fr}.roundentrytools{display:grid;grid-template-columns:1fr 1fr}.roundentrytools .btn:first-child{grid-column:1/-1}.roundtoolbar{gap:6px}.roundtoolbar .toolgrp{gap:5px}}
 .caprow{display:flex;gap:9px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px;color:var(--text);font-family:var(--font);font-size:13.5px;cursor:pointer}
@@ -350,7 +362,7 @@ button.rdone.finaldone{background:#123527}
 .filterctrl select option{background:var(--card);color:var(--text)}
 .caremeta{font-size:12px;color:var(--mut);margin:3px 0}
 .caregrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-@media(max-width:520px){.chartdotbtn.big{padding:11px 5px!important}.crow .bg.sodone{font-size:9px;padding:1px 5px}.boardtools{gap:6px}.filterctrl{padding:4px 5px;font-size:9.5px}.filterctrl select{font-size:10px;max-width:84px}.caregrid{grid-template-columns:1fr}.crow{gap:5px;padding:7px 8px}.crow .rdl{font-size:10.5px;padding:2px 5px}.crow .rwho{font-size:13px}.crow .rprob{display:none}.crow .ract{font-size:12px}.rtags .bg{max-width:86px}}
+@media(max-width:520px){.chartdotbtn.big{padding:11px 5px!important}.nccucard.compact .crow .bg.primarydx,.nccucard.compact .crow .bg.c,.nccucard.compact .crow .bg.noexam{display:none}.nccucard.compact .rprob{flex:1 1 auto!important;min-width:56px!important}.crow .bg.sodone{font-size:9px;padding:1px 5px}.boardtools{gap:6px}.filterctrl{padding:4px 5px;font-size:9.5px}.filterctrl select{font-size:10px;max-width:84px}.caregrid{grid-template-columns:1fr}.crow{gap:5px;padding:7px 8px}.crow .rdl{font-size:10.5px;padding:2px 5px}.crow .rwho{font-size:13px}.crow .rprob{display:none}.crow .ract{font-size:12px}.rtags .bg{max-width:86px}}
 .wf.mini button{font-size:9.5px;padding:2px 7px}
 .crowwrap{padding:7px 10px}
 .crowwrap .crow{padding:0;background:none;border:none;margin:0}
@@ -582,12 +594,12 @@ button.rdone.rdemote{border-color:var(--e0);color:var(--mut)}
 .qbtns button.xbtn:hover,.qbtns button.tcclear:hover{border-color:var(--mut);color:var(--text)}
 .nccutodo .xbtn:hover{border-color:var(--e3);color:var(--e3)}
 mark.chg{background:rgba(242,211,75,.20);color:#ffe987;border-radius:3px;padding:0 2px;font-weight:700}
-.neg{color:var(--ok);font-weight:700}
-mark.chg .neg{color:#7ef0b6}
+.neg{color:inherit;font-weight:inherit}
+mark.chg .neg{color:inherit}
 .nccuplanrow mark.chg{background:rgba(242,211,75,.16)}
 .nccucard .sxpreview mark.chg{background:transparent;color:#f0dc8e;font-weight:600;padding:0;
   border-radius:0;box-shadow:inset 0 -1.5px 0 rgba(242,211,75,.5)}
-.nccucard .sxpreview mark.chg .neg{color:#7ef0b6}
+.nccucard .sxpreview mark.chg .neg{color:inherit}
 .nccucard .sxpreview .pl.parent .plab{color:#7fa0cc;font-size:1em;letter-spacing:0;font-weight:700}
 .nccucard .sxpreview .pl.sub{border-left-color:var(--line)}
 .nccucard .sxpreview .pl.sub .plab{color:#78879d;font-weight:700}
@@ -802,9 +814,10 @@ button.dsblock:hover{opacity:.95}
 .dshere{position:absolute;top:-2px;width:9px;height:20px;border-radius:5px;background:var(--text);
   border:2px solid var(--card);box-sizing:border-box;transform:translateX(-50%);pointer-events:none;
   transition:left 30s linear}
-button.dsend{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:999px;
-  font-family:var(--font);font-size:9.5px;font-weight:900;padding:2px 7px;cursor:pointer;white-space:nowrap}
-button.dsend.done{color:var(--ok);border-color:var(--ok)}
+button.dsend{border:0;background:transparent;color:var(--mut);border-radius:6px;
+  font-family:var(--font);font-size:13px;line-height:1;font-weight:400;padding:2px 4px;cursor:pointer;white-space:nowrap}
+button.dsend:hover{color:var(--text)}
+button.dsend.done{color:var(--text)}
 .dssay{font-size:10px;font-weight:900;letter-spacing:.03em;color:var(--mut);white-space:nowrap;
   max-width:30%;overflow:hidden;text-overflow:ellipsis}
 .dssay.prot{color:var(--acc)}
@@ -1065,7 +1078,7 @@ select.sxrole{min-width:92px;max-width:132px;padding-right:4px}
   margin-bottom:6px;padding:6px 7px;background:var(--card);border:1px solid var(--line);border-radius:11px}
 .slotrow:focus-within{border-color:rgba(90,162,255,.55)}
 .slotrow.empty{background:transparent;border-style:dashed;border-color:rgba(139,167,214,.18)}
-.slotrow em{font-style:normal;font-size:12px;font-weight:800;color:#b7c7de;line-height:1.2;text-align:left;
+.slotrow em{font-style:normal;font-size:12px;font-weight:700;color:#9fb0c8;line-height:1.2;text-align:left;
   overflow:hidden;text-overflow:ellipsis}
 .slotrow.empty em{color:var(--mut);font-weight:700}
 /* the boxes flow, so the "＋ box" chip sits at the end of them, never below */
@@ -1083,13 +1096,13 @@ textarea.slotin.examta{resize:vertical;min-height:52px;line-height:1.45;white-sp
 .slotsection{border:1px solid rgba(90,162,255,.26);background:rgba(90,162,255,.05);
   border-radius:14px;padding:5px 7px 6px;margin-bottom:8px}
 .slotrow.parent{background:transparent;border:0;padding:2px 1px 3px;margin-bottom:3px}
-.slotrow.parent em{font-size:13.5px;font-weight:800;color:var(--acc);letter-spacing:.2px}
+.slotrow.parent em{font-size:12.5px;font-weight:700;color:#7fa0cc;letter-spacing:0}
 .slotrow.parent.empty em{color:#7f93b4}
 .slotrow.sub{margin-left:13px;margin-bottom:5px;position:relative}
 .slotrow.sub:last-child{margin-bottom:0}
 .slotrow.sub::before{content:"";position:absolute;left:-9px;top:9px;bottom:9px;
   width:2px;border-radius:2px;background:rgba(90,162,255,.22)}
-.slotrow.sub em{font-size:11.5px;font-weight:700;color:#93a6c2}
+.slotrow.sub em{font-size:12px;font-weight:700;color:#8a9bb6}
 /* add another box to this section, where the section is */
 .slotmore{flex:0 0 auto;align-self:stretch;min-height:28px;border:1px dashed rgba(139,167,214,.28);background:transparent;
   color:var(--mut);border-radius:8px;font-family:var(--font);font-size:11px;font-weight:700;cursor:pointer;padding:0 6px}
@@ -1103,7 +1116,7 @@ textarea.slotin.examta{resize:vertical;min-height:52px;line-height:1.45;white-sp
 /* a value nobody has touched in a day: still there, plainly older */
 .slotin.stale{color:var(--mut);border-style:dashed;opacity:.85}
 .slotin.stale:focus{color:var(--text);border-style:solid;opacity:1}
-.slotsum.stale{color:var(--mut);font-style:italic}
+.slotsum.stale{color:var(--mut)}
 button.slotstale{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:8px;
   font-family:var(--font);font-size:10.5px;font-weight:800;padding:3px 9px;cursor:pointer;
   display:inline-flex;align-items:center;gap:6px;margin-left:6px}
@@ -1150,9 +1163,9 @@ button.slotstale:hover{border-color:var(--e2);color:var(--e2)}
 .slotin.live{border-style:dashed;color:#c8d3e4}
 /* an empty box should look empty, not just quiet */
 .slotin.blank{border-style:dashed;border-color:rgba(242,211,75,.42);background:rgba(242,211,75,.05)}
-.slotin.blank::placeholder{color:#c9b65a;font-weight:700;opacity:1}
+.slotin.blank::placeholder{color:#b9a85c;font-weight:400;font-size:11.5px;opacity:1}
 .slotin.blank:focus{border-style:solid;border-color:var(--acc);background:var(--card2)}
-.slotwas{font-size:9.5px;color:#606c7e;font-style:italic;padding:1px 3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slotwas{font-size:9.5px;color:#606c7e;padding:1px 3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plab{color:#778395;font-weight:800}
 .slotx{border:none;background:transparent;color:var(--mut);font-size:14px;cursor:pointer;font-family:var(--font);line-height:1;padding:0}
 .slotx:hover{color:var(--e3)}
@@ -1405,7 +1418,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.357 · 2026-12-27</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.358 · 2026-12-27</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1416,20 +1429,18 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
 <div class="daystrip" id="daystrip" title="The day at a glance — tap an hour when it is done"></div>
 
 <nav>
-  <button data-view="todos" class="active"><span class="ico">✓</span>To-dos</button>
-  <button data-view="board"><span class="ico">▣</span>Board</button>
+  <button data-view="board" class="active"><span class="ico">▣</span>Board</button>
+  <button data-view="todos"><span class="ico">✓</span>To-dos</button>
   <button data-view="rounds"><span class="ico">▤</span>Rounds</button>
   <button data-view="nccu"><span class="ico">●</span>SO Board</button>
   <button data-view="cal"><span class="ico">◷</span>Cal</button>
-  <button data-view="day"><span class="ico">◴</span>Day</button>
-  <button data-view="booking"><span class="ico">⊞</span>Booking</button>
   <button data-view="ref"><span class="ico">≡</span>Reference</button>
 </nav>
 
 <main>
 
 <!-- ============ BOARD ============ -->
-<section class="view" id="view-board">
+<section class="view active" id="view-board">
   <input id="cap" class="capin capin-hero" placeholder="Type anything — a consult, a to-do, a question…" autocomplete="off">
   <div id="capsugg"></div>
   <details class="addmenu scratchmenu" id="scratchpad" ontoggle="scratchToggleOpen(this.open)">
@@ -1515,20 +1526,6 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div id="calcards"></div>
 </section>
 
-<!-- ============ BOOKING ============ -->
-<section class="view" id="view-booking">
-  <div class="rowflex">
-    <button class="btn" onclick="openForm(null,false,'BOOK')">＋ OR booking to-do</button>
-    <button class="btn sec sm" onclick="openForm(null,false,'CONSENT')">＋ Consent</button>
-    <button class="btn sec sm" onclick="openForm(null,false,'CHART')">＋ Pre-op checklist</button>
-  </div>
-  <details class="ref" open><summary>▤ Booking templates (tap to copy)</summary><div class="rb"><div id="bookinglist2"></div></div></details>
-  <details class="ref" open><summary>✓ Pre-op reminders</summary><div class="rb">
-    <h4>Inpatient</h4><p>Consent · DVT ppx held · Booking · Coags · NPO · H&P note · Pre-op note · EKG · Pregnancy test if applicable · MRSA screen.</p>
-    <h4>Outpatient</h4><p>Booking · Consent · Coags + MRSA + UA · H&P · Pre-op note · PAT appointment/instructions · Hibiclens.</p>
-    <h4>Emergent / same-day</h4><p>Confirm attending, exact procedure name, laterality, booking classification, ICU postop destination, anesthesia/special equipment, OR front desk, Teams Booking chat, whiteboard, family update.</p>
-  </div></details>
-</section>
 
 <!-- ============ ROUNDS ============ -->
 <section class="view" id="view-rounds">
@@ -1538,53 +1535,53 @@ B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
 	Call MRI
 	Pre-op labs"></textarea>
     <div class="roundentrytools" aria-label="Rounds input actions">
-      <button class="btn" onclick="parseRounds()">⇣ Sort into patients</button>
-      <button class="btn" onclick="addFloorCardsFromRoundsInput()">＋ Floor cards</button>
-      <button class="btn" onclick="addChartChecksFromRoundsInput()">＋ Chart check</button>
-      <button class="btn" onclick="addWoundChecksFromRoundsInput()">＋ Wound check</button>
+      <button class="btn" onclick="parseRounds()">Sort into patients</button>
+      <button class="btn sec" onclick="addFloorCardsFromRoundsInput()">＋ Floor cards</button>
+      <button class="btn sec" onclick="addChartChecksFromRoundsInput()">＋ Chart check</button>
+      <button class="btn sec" onclick="addWoundChecksFromRoundsInput()">＋ Wound check</button>
     </div>
   </div>
   <div class="roundtoolbar" aria-label="Rounds tools">
     <span class="hpill" id="roundcount">0 patients</span>
     <div class="toolgrp">
-      <button class="btn sec sm" onclick="copyRounds()">Copy list</button>
-      <button class="btn sec sm" onclick="copyRoundsTable()" title="Every patient as columns — letters, room, one-liner, latest exam, morning notes, open to-dos — a blank line between patients">Copy table</button>
-      <button class="btn sec sm" onclick="clearSeen()" title="Start a new day: clears every checkmark/dot, any manual archives, and the SO board's change highlights">Reset ✓</button>
-    </div>
-    <div class="toolgrp">
-      <button class="btn sec sm" onclick="collapseRounds(true)">⊟ Compact</button>
-      <button class="btn sec sm" onclick="collapseRounds(false)">⊞ Expand</button>
-      <button class="btn sec sm" id="round24Btn" onclick="toggleRound24()" title="Show AM Seen, Chart Day, Seen PM, and Chart Night">◑ 24 hr</button>
+      <button class="btn sec sm" onclick="collapseRounds(true)">Compact</button>
+      <button class="btn sec sm" onclick="collapseRounds(false)">Expand</button>
       <button class="btn sec sm" id="soCcFilterBtn" onclick="toggleSoCcFilter()">SO only</button>
       <button class="btn sec sm" id="noWoundBtn" onclick="toggleRoundWounds()" title="Rounds patients and chart checks only — hide the wound-check list">No wound list</button>
-      <button class="btn sec sm" id="soAllBtn" onclick="toggleSoAll()" title="Put every rounds patient and chart check on the SO board">● SO all</button>
       <button class="btn sec sm autotimer" id="roundTimersBtn" onclick="setRoundAutoTimers(!roundAutoTimersOff())">Auto timers</button>
-      <button class="btn sec sm" id="floorGroupBtn" onclick="toggleFloorGroup()">Floors</button>
-      <input class="nccuhighlight" id="roundCtxInput" placeholder="Find in context — cardene…" title="Type a word and each card shows the clause it sits in" onkeydown="roundCtxKey(event)">
-      <div class="nccuhchips" id="roundCtxChips"></div>
-      <select class="btn sec sm" id="roundGroupTagSel" onchange="setRoundGroupTag(this.value)" title="Break the rounds list into sections by tag — a floor, a service, anything you tag"><option value="">Group by tag…</option></select>
+      <button class="btn sec sm" onclick="clearSeen()" title="Start a new day: clears every checkmark/dot, any manual archives, and the SO board's change highlights">Reset ✓</button>
     </div>
-    <div class="toolgrp">
-      <button class="btn sec sm" onclick="exportRoundsToSel()">⇉ Export chart checks</button>
-      <button class="btn sec sm" onclick="purgeChartChecks()">Clear chart checks</button>
-    </div>
+    <input class="nccuhighlight" id="roundCtxInput" placeholder="Find in context — cardene…" title="Type a word and each card shows the clause it sits in" onkeydown="roundCtxKey(event)">
+    <div class="nccuhchips" id="roundCtxChips"></div>
+    <details class="moretools"><summary>More</summary>
+      <div class="toolgrp">
+        <button class="btn sec sm" onclick="copyRounds()">Copy list</button>
+        <button class="btn sec sm" onclick="copyRoundsTable()" title="Every patient as columns — letters, room, one-liner, latest exam, morning notes, open to-dos — a blank line between patients">Copy table</button>
+        <button class="btn sec sm" id="round24Btn" onclick="toggleRound24()" title="Show AM Seen, Chart Day, Seen PM, and Chart Night">24 hr</button>
+        <button class="btn sec sm" id="soAllBtn" onclick="toggleSoAll()" title="Put every rounds patient and chart check on the SO board">SO all</button>
+        <button class="btn sec sm" id="floorGroupBtn" onclick="toggleFloorGroup()">Floors</button>
+        <select class="btn sec sm" id="roundGroupTagSel" onchange="setRoundGroupTag(this.value)" title="Break the rounds list into sections by tag — a floor, a service, anything you tag"><option value="">Group by tag…</option></select>
+        <button class="btn sec sm" onclick="exportRoundsToSel()" title="Export all creates one linked chart-check card per patient">Export chart checks</button>
+        <button class="btn sec sm" onclick="purgeChartChecks()">Clear chart checks</button>
+      </div>
+    </details>
   </div>
   <div class="bulkexport">
-    <span style="font-size:12px;color:var(--mut)">Export all creates one linked chart-check card per patient.</span>
     <select id="bulkExportType" style="display:none"></select>
-    <span class="sortbtns" id="rsort" style="margin-left:auto">
-      <button data-m="room" onclick="setRoundSort('room')">Sort: room</button>
-      <button data-m="initials" onclick="setRoundSort('initials')">Sort: patient</button>
-      <button data-m="team" onclick="setRoundSort('team')">Sort: team</button>
-      <button data-m="team-room" onclick="setRoundSort('team-room')">Sort: team → room</button>
-      <button data-m="attg" onclick="setRoundSort('attg')">Sort: attending</button>
+    <span class="sortlab">Sort</span>
+    <span class="sortbtns" id="rsort">
+      <button data-m="room" onclick="setRoundSort('room')">Room</button>
+      <button data-m="initials" onclick="setRoundSort('initials')">Patient</button>
+      <button data-m="team" onclick="setRoundSort('team')">Team</button>
+      <button data-m="team-room" onclick="setRoundSort('team-room')">Team → room</button>
+      <button data-m="attg" onclick="setRoundSort('attg')">Attending</button>
     </span>
   </div>
   <div id="rcards"></div>
 </section>
 
 <!-- ============ TO-DOS ============ -->
-<section class="view active" id="view-todos">
+<section class="view" id="view-todos">
   <div class="roundtoolbar" aria-label="To-do tools">
     <span class="hpill" id="todocount">0 open</span>
     <div class="toolgrp">
@@ -1604,14 +1601,30 @@ B707 - MIYA BLUE (KS) r/o too tired, collapsed 7/31
   <div id="todolist"></div>
 </section>
 
-<!-- ============ DAY ============ -->
-<section class="view" id="view-day">
-  <div id="daymarks"></div>
-  <div id="blocks"></div>
-</section>
 
 <!-- ============ REFERENCE ============ -->
 <section class="view" id="view-ref">
+
+<h3 class="secgroup">The day</h3>
+<details class="ref" id="ref-day"><summary>Day — blocks and milestones</summary><div class="rb">
+  <div id="daymarks"></div>
+  <div id="blocks"></div>
+</div></details>
+<details class="ref" id="ref-booking"><summary>Booking — OR, consent and pre-op</summary><div class="rb">
+  <div class="rowflex">
+    <button class="btn" onclick="openForm(null,false,'BOOK')">＋ OR booking to-do</button>
+    <button class="btn sec sm" onclick="openForm(null,false,'CONSENT')">＋ Consent</button>
+    <button class="btn sec sm" onclick="openForm(null,false,'CHART')">＋ Pre-op checklist</button>
+  </div>
+  <details class="ref" open><summary>▤ Booking templates (tap to copy)</summary><div class="rb"><div id="bookinglist2"></div></div></details>
+  <details class="ref" open><summary>✓ Pre-op reminders</summary><div class="rb">
+    <h4>Inpatient</h4><p>Consent · DVT ppx held · Booking · Coags · NPO · H&P note · Pre-op note · EKG · Pregnancy test if applicable · MRSA screen.</p>
+    <h4>Outpatient</h4><p>Booking · Consent · Coags + MRSA + UA · H&P · Pre-op note · PAT appointment/instructions · Hibiclens.</p>
+    <h4>Emergent / same-day</h4><p>Confirm attending, exact procedure name, laterality, booking classification, ICU postop destination, anesthesia/special equipment, OR front desk, Teams Booking chat, whiteboard, family update.</p>
+  </div></details>
+</div></details>
+
+<h3 class="secgroup">Scripts</h3>
 
 <details class="ref" open><summary>SO Spanish exam script</summary><div class="rb"><div class="pre">Soy de neurocirugía. Estoy aquí para hacerte un examen físico.
 ¿Cuál es tu nombre? · ¿Dónde estamos ahora? ¿La biblioteca? ¿El hospital? · ¿Qué año es?
@@ -4435,7 +4448,7 @@ function refTerms(q){
 function filterRefs(){
   const q=globalSearch.trim().toLowerCase();
   const terms=refTerms(q);
-  document.querySelectorAll("#view-ref details.ref,#view-booking details.ref").forEach(d=>{
+  document.querySelectorAll("#view-ref details.ref").forEach(d=>{
     if(!q){d.style.display="";d.classList.remove("searchhit");return}
     const blob=d.textContent.toLowerCase();
     const hit=blob.includes(q)||terms.every(w=>blob.includes(w));
@@ -6284,17 +6297,7 @@ function dayMarkTitle(m){
 // three or four words that name it, and the count that is still outstanding.
 function dayMarksHtml(){
   ensureDay();
-  return '<div class="daymarks">'+DAY_MARKS.map((m,i)=>{
-    const st=dayMarkState(m),hint=(st==="done"?"":(m.hint?m.hint():""))||"";
-    const n=(hint.match(/^(\d+)/)||[])[1];
-    return '<button type="button" class="daymark '+st+(i?"":" first")+(i===DAY_MARKS.length-1?" last":"")+'" '+
-      'title="'+esc(dayMarkTitle(m))+'" onclick="togDayMark(\''+m.id+'\')">'+
-      '<span class="dmdot"></span>'+
-      '<span class="dmtime">'+esc(m.t)+'</span>'+
-      '<span class="dmlabel">'+esc(m.s||m.l)+'</span>'+
-      (n?'<span class="dmhint">'+esc(n)+'</span>':"")+
-    '</button>';
-  }).join("")+'</div>'+protectLineHtml();
+  return protectLineHtml();
 }
 // The same day, smaller still, for the top of every view: the dot, the hour,
 // and nothing else. It is there to be glanced at, not read.
@@ -6352,8 +6355,8 @@ function dayStripHtml(){
       (live?'<span class="dshere" style="left:'+pct.toFixed(2)+'%"></span>':"")+
     '</div>'+
     (sign?'<button type="button" class="dsend'+(dayMarkDone(sign)?" done":"")+'" '+
-      'title="'+esc(dayMarkTitle(sign))+'" onclick="togDayMark(\'signout\')">'+
-      (dayMarkDone(sign)?"\u2713":"\u25cb")+' 6 PM</button>':"")+
+      'aria-label="6 PM sign-out" title="'+esc(dayMarkTitle(sign))+'" onclick="togDayMark(\'signout\')">'+
+      (dayMarkDone(sign)?"\u2691":"\u2690")+'</button>':"")+
     '<span class="dssay'+(protectLeftMs()?" prot":"")+'">'+esc(say)+'</span>'+
     '<span class="dsclock">'+esc(hhmm(n))+'</span>';
 }
@@ -9675,9 +9678,9 @@ function renderRounds(){
     sa.textContent=on?"● SO all off":"● SO all";
     sa.title=on?"Take every rounds patient and chart check off the SO board":"Put every rounds patient and chart check on the SO board";
   }
-  const rt=document.getElementById("roundTimersBtn");if(rt){const off=roundAutoTimersOff();rt.classList.toggle("off",off);rt.classList.toggle("on",!off);rt.setAttribute("aria-pressed",String(!off));rt.innerHTML='<span class="sw"></span> Auto timers '+(off?"off":"on")+" for rounds"}
+  const rt=document.getElementById("roundTimersBtn");if(rt){const off=roundAutoTimersOff();rt.classList.toggle("off",off);rt.classList.toggle("on",!off);rt.setAttribute("aria-pressed",String(!off));rt.innerHTML='<span class="sw"></span> Auto timers '+(off?"off":"on")}
   const fg=document.getElementById("floorGroupBtn");if(fg){fg.classList.toggle("on",!!S.roundGroupFloor);fg.textContent=S.roundGroupFloor?"Floors grouped":"Floors"}
-  const r24=document.getElementById("round24Btn");if(r24){r24.classList.toggle("on",!!S.round24);r24.textContent=S.round24?"◑ 24 hr on":"◑ 24 hr"}
+  const r24=document.getElementById("round24Btn");if(r24){r24.classList.toggle("on",!!S.round24);r24.textContent=S.round24?"24 hr on":"24 hr"}
   const cmp=roundSortComparator();
   const visible=roundsOnScreen().visible;
   const archived=visible.filter(roundArchived).slice().sort((a,b)=>(a.archiveUntil||0)-(b.archiveUntil||0));
@@ -12952,10 +12955,10 @@ const SO_SLOTS=[
   fields:[["goal","drain + level (EVD at 10)"]],fmt:v=>v.goal||""},
  {k:"icp",l:"ICP",order:15,group:"",
   re:/\bevd\b|ventriculostom|\bbolt\b|licox|\bicp\b|intracranial pressure|ventricular drain/i,
-  fields:[["goal","ICP goal (<20)"],["cur","current ICP range + waveform"]],
+  fields:[["goal","ICP max"],["cur","current ICP range + waveform"]],
   fmt:v=>{
     if(!v.goal&&!v.cur)return "";
-    const g=v.goal?("goal "+v.goal.replace(/^goal\s*/i,"")):"";
+    const g=v.goal?("max "+v.goal.replace(/^(?:goal|max)\s*/i,"")):"";
     return [v.cur,g].filter(Boolean).join(", ");
   }},
  {k:"drainOutput",l:"EVD / drain output",order:16,group:"",re:/\bevd\b|ventriculostom|lumbar drain|\bld\b|\bjp\b|blake|hemovac|\bseps\b|\bdrain\b|subgaleal/i,
@@ -14177,6 +14180,7 @@ const SLOT_SEED=[
  {k:"drain",f:"shift",re:/\b(\d{1,4})\s*(?:ml\s*)?(?:last|this)\s*shift/i},
  {k:"icp",f:"cur",re:/\bicps?\s*(?:max|of|were|was|are|is|=|:|up to)?\s*(\d{1,2}\s*(?:-\s*\d{1,2})?)\b/i,
   fmt:m=>m[1].replace(/\s+/g,"")},
+ {k:"icp",f:"goal",re:/\bicps?\s*max(?:imum)?\s*(?:of|was|were|is|are|=|:)?\s*(\d{1,2})\b/i,fmt:m=>m[1]},
  {k:"icp",f:"goal",re:/\bicp\s*(?:goal\s*)?([<≤]\s*\d{1,2})/i,fmt:m=>m[1].replace(/\s+/g,"")},
  // ---- drug lines ----
  // A note names more than one drug on the same line: "Cefepime 2 g IV q8h …
@@ -15371,9 +15375,15 @@ function nccuChartRowHtml(r,compact){
       '<span class="chartprog'+(done===checks.length?" all":"")+'">'+done+'/'+checks.length+'</span></div>';
   }
   if(compact){
+    // A closed card said the milestones three times over, in words, under
+    // every patient - forty-five bordered pills down a list of fifteen. The
+    // Rounds list has always said the same thing with three lights, so the
+    // closed card uses them too, on the line it already had. The words come
+    // back the moment you open it.
     const left=cc.filter(i=>!ccCheckedToday(list[i])).length;
-    const flag=cc.length?'<span class="cclabel ccmini" title="'+(left?left+" standing chart check"+(left===1?"":"s")+" still to look at":"every standing chart check is done")+'">\u21bb '+(left?"<b>"+left+"</b>":"\u2713")+'</span>':"";
-    return (tabs||flag)?'<div class="nccuchart compact">'+tabs+flag+'</div>':"";
+    const flag=cc.length?'<span class="cclabel ccmini'+(left?"":" alldone")+'" title="'+(left?left+" standing chart check"+(left===1?"":"s")+" still to look at":"every standing chart check is done")+'">\u21bb '+(left?"<b>"+left+"</b>":"\u2713")+'</span>':"";
+    const dots=own?chartDotsHtml(own,true):"";
+    return (dots||flag)?dots+flag:"";
   }
   return '<div class="nccuchart">'+tabs+ccLineHtml(r,list,true)+'</div>';
 }
@@ -15440,12 +15450,12 @@ function nccuCardHtml(r){
       '<button class="webtrash" title="Remove from SO board" aria-label="Remove from SO board" onclick="event.stopPropagation();nccuRemove(\''+r.id+'\')">✕</button>'+
       '<div class="crow" onclick="toggleOneNccuCompact(\''+r.id+'\')">'+
         (S.rounds&&S.rounds.includes(r)?roundIdentityBadges(r,true):'<span class="bg t">'+esc(maskLocName(r,false))+'</span>'+soReadyBadge(r))+
+        nccuChartRowHtml(r,true)+
         (dx?'<span class="bg primarydx">'+esc(dx)+'</span>':cond)+
         ready+roundBaselineChip(r)+
         '<span class="rprob">'+esc(soTextShort(r,one,false))+'</span>'+
         '<span class="car">▸</span>'+
       '</div>'+
-      nccuChartRowHtml(r,true)+
       nccuCompactTodoHtml(r)+
     '</div>';
   }
@@ -16605,7 +16615,13 @@ function capBooking(text,match){
 }
 function capOE(text){document.getElementById("cap").value="";document.getElementById("capsugg").innerHTML="";askOE(text)}
 function capRounds(){document.querySelector('nav button[data-view="rounds"]').click()}
-function capBookingTab(){document.getElementById("cap").value="";document.getElementById("capsugg").innerHTML="";document.querySelector('nav button[data-view="booking"]').click()}
+function capBookingTab(){document.getElementById("cap").value="";document.getElementById("capsugg").innerHTML="";openRefSection("ref-booking")}
+// Day and Booking are reference now, so going to one means opening it there
+function openRefSection(id){
+  document.querySelector('nav button[data-view="ref"]').click();
+  const d=document.getElementById(id);
+  if(d){d.open=true;d.scrollIntoView({block:"start"})}
+}
 const SCORE_SHORTCUTS=[
   {re:/\bgcs\b|glasgow/i,label:"GCS",ref:"GCS calculator",tmpl:"GCS E__ V__ M__ = __"},
   {re:/hunt.?hess|\bhh\b/i,label:"Hunt-Hess",ref:"Hunt-Hess score",tmpl:"Hunt-Hess __"},

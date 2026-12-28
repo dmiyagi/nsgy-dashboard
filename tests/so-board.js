@@ -582,17 +582,13 @@ const paceResult=(function(){
   if(tog.indexOf("S.day.checks")<0)throw new Error('a tick is not stored with the rest of the day');
   if(tog.indexOf("S.day.at")<0)throw new Error('a tick carries no time, so it cannot merge between devices');
   if(tog.indexOf("ensureDay")<0)throw new Error('a tick could land on yesterday');
-  // every dot has a state to draw
-  ["done","missed","now","soon","past"].forEach(k=>{
-    if(source.indexOf(".daymark."+k+" .dmdot")<0&&source.indexOf(".daymark."+k)<0)throw new Error('no styling for a '+k+' dot');
-  });
-  // the Day strip is one line: short labels, the long wording in the tooltip
+  // v0.0.358 retired the hour-by-hour strip: it said the same day as the bar
+  // at the top of every view, in twice the words, and it overlapped itself.
+  // The marks themselves still exist - the blocks and the bar both read them.
   const dm=source.match(/function dayMarksHtml\(\)\{[\s\S]*?\n\}/)[0];
-  if(dm.indexOf("m.s||m.l")<0)throw new Error('the strip still prints the long wording on the page');
-  if(dm.indexOf("dmsub")>=0)throw new Error('the strip still carries a second line of text');
-  if(dm.indexOf("dayMarkTitle")<0)throw new Error('the full wording is not kept in the tooltip');
-  if(!/\.daymarks\{[^}]*overflow-x:auto/.test(source))throw new Error('the strip would wrap onto a second row');
-  if(!/button\.daymark\{[^}]*white-space:nowrap/.test(source))throw new Error('a milestone can still break across lines');
+  if(dm.indexOf('class="daymarks"')>=0)throw new Error('the crowded hour strip is back');
+  if(dm.indexOf("protectLineHtml()")<0)throw new Error('the sit-down line was lost with it');
+  if(source.indexOf("function dayMarkTitle")<0)throw new Error('the full wording is gone from the tooltips');
   [["am","Plans out"],["rest","Everyone seen"],["chart10","Chart if able"],
    ["charts","Protected hour"],["pm","NCCU"]].forEach(([id,short])=>{
     if(marks.indexOf(short)<0)throw new Error('no short label for the '+id+' mark');
@@ -669,14 +665,13 @@ return 'To-do board acuity checks PASS';`)();report(todoBoardResult);
 
 const todoBoardWiring=(function(){
   if(source.indexOf('data-view="todos"')<0)throw new Error('there is no To-dos tab');
-  if(source.indexOf('<section class="view active" id="view-todos">')<0)throw new Error('the To-dos view is not the one that opens');
-  // it is the first tab, and the only one marked active
+  // v0.0.358 put Board first and made it the default; To-dos sits beside it
   const nav=source.match(/<nav>[\s\S]*?<\/nav>/)[0];
   const order=[...nav.matchAll(/data-view="([a-z]+)"/g)].map(m=>m[1]);
-  if(order[0]!=="todos")throw new Error('To-dos is not the first tab: '+order.join(","));
+  if(order.indexOf("todos")!==1)throw new Error('To-dos is not the second tab: '+order.join(","));
   const actives=[...nav.matchAll(/data-view="([a-z]+)" class="active"/g)].map(m=>m[1]);
-  if(actives.length!==1||actives[0]!=="todos")throw new Error('the active tab is '+actives.join(",")+', not just To-dos');
-  if(/<section class="view active" id="view-board">/.test(source))throw new Error('the Board view is still marked active too');
+  if(actives.length!==1||actives[0]!=="board")throw new Error('the active tab is '+actives.join(",")+', not just Board');
+  if(/<section class="view active" id="view-todos">/.test(source))throw new Error('To-dos is still marked active too');
   if(source.indexOf('if(b.dataset.view==="todos")renderTodos()')<0)throw new Error('the tab never draws itself');
   // the to-do is the headline, the patient the footnote
   const row=source.match(/function todoRowHtml\(row\)\{[\s\S]*?\n\}\n/)[0];
@@ -2061,4 +2056,123 @@ const slotShutResult=(function(){
     throw new Error("the hint is said more than once again");
   if(/>Save scratch pad</.test(source)) throw new Error("the Save button still repeats the panel's name");
   report("PASS the scratch pad says each thing once");
+})();
+
+// ---- v0.0.358: six tabs, Board first, Day and Booking under Reference ----
+(function(){
+  var nav = source.match(/<nav>[\s\S]*?<\/nav>/)[0];
+  var order = (nav.match(/data-view="([a-z]+)"/g)||[]).map(function(x){return x.slice(11,-1)});
+  if(order[0]!=="board") throw new Error("Board is not the first tab: "+order.join(","));
+  if(order.indexOf("day")>=0||order.indexOf("booking")>=0) throw new Error("Day/Booking are still tabs");
+  if(order.length!==6) throw new Error("expected six tabs, got "+order.length);
+  if(!/data-view="board" class="active"/.test(nav)) throw new Error("Board is not the default tab");
+  if(!/<section class="view active" id="view-board">/.test(source)) throw new Error("Board is not the default view");
+  if(/<section class="view active" id="view-todos">/.test(source)) throw new Error("To-dos is still the default view");
+  // the two old sections live inside Reference now, with their guts intact
+  if(/id="view-day"|id="view-booking"/.test(source)) throw new Error("an old section was left behind");
+  ["ref-day","ref-booking"].forEach(function(id){
+    if(!new RegExp('<details class="ref" id="'+id+'">').test(source)) throw new Error(id+" is missing from Reference");
+  });
+  ['id="daymarks"','id="blocks"','id="bookinglist2"'].forEach(function(h){
+    if(source.indexOf(h)<0) throw new Error("content lost in the move: "+h);
+  });
+  if(/#view-booking details\.ref/.test(source)) throw new Error("the search still looks in the old section");
+  if(!/function openRefSection\(id\)\{/.test(source)) throw new Error("nothing opens a nested section any more");
+  report("PASS Board leads, and Day and Booking are reference");
+})();
+
+// ---- v0.0.358: the rounds toolbar and the day strip calm down ----
+(function(){
+  var bar = source.match(/<div class="roundtoolbar" aria-label="Rounds tools">[\s\S]*?\n  <\/div>/)[0];
+  if(!/<details class="moretools">/.test(bar)) throw new Error("there is no More for the rare controls");
+  ["copyRounds()","copyRoundsTable()","toggleRound24()","toggleSoAll()","toggleFloorGroup()",
+   "exportRoundsToSel()","purgeChartChecks()","roundGroupTagSel"].forEach(function(x){
+    var more = bar.match(/<details class="moretools">[\s\S]*?<\/details>/)[0];
+    if(more.indexOf(x)<0) throw new Error("should be behind More: "+x);
+  });
+  ["toggleSoCcFilter()","toggleRoundWounds()","clearSeen()","collapseRounds(true)"].forEach(function(x){
+    var more = bar.match(/<details class="moretools">[\s\S]*?<\/details>/)[0];
+    if(more.indexOf(x)>=0) throw new Error("should have stayed out: "+x);
+  });
+  // one primary action, not four
+  var entry = source.match(/<div class="roundentrytools"[\s\S]*?<\/div>/)[0];
+  if((entry.match(/class="btn"/g)||[]).length!==1) throw new Error("there should be exactly one solid button");
+  if((entry.match(/class="btn sec"/g)||[]).length!==3) throw new Error("the three adds should step back");
+  // the word Sort said once, not five times
+  if(/>Sort: room</.test(source)) throw new Error("the sort buttons still repeat the word");
+  if(!/<span class="sortlab">Sort<\/span>/.test(source)) throw new Error("the sort group lost its label");
+  // the crowded hour strip is gone; the bar at the top still says the day
+  var dm = source.match(/function dayMarksHtml\(\)\{[\s\S]*?\n\}/)[0];
+  if(/class="daymarks"/.test(dm)) throw new Error("the crowded hour strip is still drawn");
+  if(!/protectLineHtml\(\)/.test(dm)) throw new Error("the sit-down line went with it");
+  if(!/function dayStripHtml\(\)\{/.test(source)) throw new Error("the day bar itself must stay");
+  // 6 PM is one monochrome glyph
+  var ds = source.match(/function dayStripHtml\(\)\{[\s\S]*?\n\}/)[0];
+  if(/' 6 PM<\/button>'/.test(ds)) throw new Error("6 PM is still spelled out");
+  if(!/\\u2691/.test(ds)||!/\\u2690/.test(ds)) throw new Error("6 PM is not a flag");
+  if(!/aria-label="6 PM sign-out"/.test(ds)) throw new Error("the flag must still say what it is");
+  var css = source.match(/button\.dsend\.done\{[^}]*\}/)[0];
+  if(/var\(--ok\)/.test(css)) throw new Error("the flag should be monochrome");
+  report("PASS the rounds toolbar and the day strip are quieter");
+})();
+
+// ---- v0.0.358: a closed SO card says the milestones with lights ----
+(function(){
+  var m = source.match(/function nccuChartRowHtml\(r,compact\)\{[\s\S]*?\n\}/)[0];
+  var comp = m.match(/if\(compact\)\{[\s\S]*?\n  \}/)[0];
+  if(!/chartDotsHtml\(own,true\)/.test(comp)) throw new Error("the closed card is not using the lights");
+  if(/nccuwf/.test(comp)) throw new Error("the worded tabs are still on the closed card");
+  // and the open card still spells them out
+  if(!/nccuwf/.test(m)) throw new Error("the open card lost its worded milestones");
+  if(!/ccLineHtml\(r,list,true\)/.test(m)) throw new Error("the open card lost its standing checks");
+  // it rides on the line the card already had
+  var card = source.match(/function nccuCardHtml\(r\)\{[\s\S]*?\n\}/)[0];
+  var crow = card.match(/'<div class="crow"[\s\S]*?'<\/div>'/)[0];
+  if(crow.indexOf("nccuChartRowHtml(r,true)")<0) throw new Error("the lights are not on the card's own row");
+  report("PASS a closed SO card says the milestones with lights, on one line");
+})();
+
+// ---- v0.0.358: ICP is the max, not the goal ----
+(function(){
+  var def = source.slice(source.indexOf('{k:"icp",l:"ICP"'), source.indexOf('{k:"drainOutput"'));
+  if(/ICP goal \(<20\)/.test(def)) throw new Error("the ICP box still asks for a goal");
+  if(!/\["goal","ICP max"\]/.test(def)) throw new Error("the ICP box does not ask for the max");
+  if(!/"max "\+v\.goal/.test(def)) throw new Error("the sign-out line still says goal");
+  // and a note that says "ICP max 24" lands in it
+  if(!/\{k:"icp",f:"goal",re:\/\\bicps\?\\s\*max/.test(source))
+    throw new Error("a note saying ICP max does not fill the box");
+  report("PASS ICP asks for the max");
+})();
+
+// ---- v0.0.358: internal absence markers are not highlighted ----
+(function(){
+  var neg = source.match(/\n\.neg\{[^}]*\}/)[0];
+  if(/var\(--ok\)/.test(neg)) throw new Error('"no" and "neg" are still painted green');
+  if(!/color:inherit/.test(neg)) throw new Error("the absence marker should read as ordinary text");
+  if(/mark\.chg \.neg\{color:#7ef0b6\}/.test(source)) throw new Error("still highlighted inside a change mark");
+  if(/\.nccucard \.sxpreview mark\.chg \.neg\{color:#7ef0b6\}/.test(source))
+    throw new Error("still highlighted on the SO card");
+  // NEG_RE itself stays: it is how the app finds an absence
+  if(!/const NEG_RE=/.test(source)) throw new Error("the matcher itself should not have been removed");
+  report("PASS no, neg and denies read as plain words");
+})();
+
+// ---- v0.0.358: one type scale in the parameter editor ----
+(function(){
+  [".slotsum.stale",".slotwas"].forEach(function(sel){
+    var m = source.match(new RegExp("\\"+sel.replace(/\./g,"\\.")+"\\{[^}]*\\}"));
+    if(m&&/font-style:italic/.test(m[0])) throw new Error("still italic: "+sel);
+  });
+  var weights = [".slotrow em",".slotrow.parent em",".slotrow.sub em"].map(function(sel){
+    var m = source.match(new RegExp(sel.replace(/\./g,"\\.").replace(/ /g," ")+"\\{[^}]*\\}"));
+    if(!m) throw new Error("rule went missing: "+sel);
+    if(/font-weight:800/.test(m[0])) throw new Error("a third weight is still in play: "+sel);
+    return (m[0].match(/font-size:([\d.]+)px/)||[])[1];
+  });
+  weights.forEach(function(w){
+    if(w && (Number(w)<11.5||Number(w)>12.5)) throw new Error("a label is off the scale: "+w+"px");
+  });
+  var ph = source.match(/\.slotin\.blank::placeholder\{[^}]*\}/)[0];
+  if(/font-weight:700/.test(ph)) throw new Error("a blank box still shouts louder than a filled one");
+  report("PASS the parameter editor runs one type scale");
 })();
