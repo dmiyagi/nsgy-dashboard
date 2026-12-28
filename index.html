@@ -627,6 +627,9 @@ button.bg.chgreset:hover{background:var(--e1);color:#231d00}
 .todosec{margin-bottom:10px}
 .todosec>summary{font-weight:800;font-size:13px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
 .todosechint{font-size:10.5px;font-weight:600;color:var(--mut);text-transform:none;letter-spacing:0}
+.evdfld>label{display:flex;align-items:center;gap:6px}
+.evdfld .evdx{position:static;margin-left:2px;flex:0 0 auto;position:relative;touch-action:manipulation}
+.evdfld .evdx::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%)}
 .evdfld .evdrow{display:flex;align-items:center;gap:7px}
 .evdat{font:800 17px var(--font);color:var(--mut)}
 .evdunit{font:700 12px var(--font);color:var(--mut)}
@@ -1457,7 +1460,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.364 · 2026-12-27</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.365 · 2026-12-27</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -8883,13 +8886,28 @@ function examQuickSave(id,sameAsBefore){
 // its own box beside the exam instead of living inside a sentence.
 function hasDrain(r){
   if(!r)return false;
+  if((r.slotsOff||{}).drain)return false;   // you have said this patient has none
   if(String(slotVal(r,"drain","level")||"").trim()||String(slotVal(r,"drain","goal")||"").trim())return true;
   return slotActiveKeys(r).indexOf("drain")>=0;
+}
+// the detectors read "drain" out of a one-liner that never meant one, so the
+// box has to be dismissable. It is the same switch the sign-out editor uses,
+// so the whole EVD row goes with it and comes back the same way.
+function dropEvdBox(id){
+  const r=findAny(id);if(!r)return;
+  slotToggle(id,"drain");
+  renderRounds();
+  showToast("No drain on this patient",()=>{
+    const rr=findAny(id);if(!rr)return;
+    slotToggle(id,"drain");renderRounds();
+  },"Undo");
 }
 function evdLevelHtml(r){
   if(!hasDrain(r))return "";
   const v=String(slotVal(r,"drain","level")||"").trim();
-  return '<div class="fld evdfld"><label>EVD / drain level</label>'+
+  return '<div class="fld evdfld"><label>EVD / drain level'+
+    '<button type="button" class="xf evdx" title="No drain on this patient — hide this box" '+
+    'aria-label="No drain on this patient" onclick="dropEvdBox(\''+r.id+'\')">✕</button></label>'+
     '<div class="evdrow"><span class="evdat">@</span>'+
     '<input type="text" class="evdin'+(v?"":" blank")+'" id="evd_'+r.id+'" value="'+esc(v)+'" '+
       'inputmode="text" autocomplete="off" placeholder="set the level" '+

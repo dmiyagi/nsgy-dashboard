@@ -2435,3 +2435,27 @@ const slotShutResult=(function(){
     throw new Error("opening it ourselves is counted as the user choosing, so it would never fold again");
   report("PASS the rounds entry block folds away and opens itself when empty");
 })();
+
+// ---- v0.0.365: the EVD box can be dismissed ----
+(function(){
+  var h = source.match(/function hasDrain\(r\)\{[\s\S]*?\n\}/)[0];
+  if(h.indexOf('if((r.slotsOff||{}).drain)return false;')<0)
+    throw new Error("saying there is no drain does not hide the box");
+  // ...and it has to be the first check, or a stray value keeps it on screen
+  if(h.indexOf('slotsOff')>h.indexOf('slotVal(r,"drain","level")'))
+    throw new Error("a value left in the box would override the dismissal");
+  var d = source.match(/function dropEvdBox\(id\)\{[\s\S]*?\n\}/)[0];
+  if(d.indexOf('slotToggle(id,"drain")')<0)
+    throw new Error("the dismissal should use the same switch the sign-out editor uses");
+  if(d.indexOf('"Undo"')<0) throw new Error("dismissing it cannot be undone");
+  if(/delete .*slots\[.*drain/.test(d)||/slots\.drain=/.test(d))
+    throw new Error("dismissing the box must not throw away what was typed in it");
+  // the button is on the box
+  if(source.indexOf("dropEvdBox(")<0) throw new Error("there is no way to dismiss it");
+  var e = source.match(/function evdLevelHtml\(r\)\{[\s\S]*?\n\}/)[0];
+  if(e.indexOf("dropEvdBox(")<0) throw new Error("the dismiss button is not on the box");
+  if(source.indexOf('class="xf evdx"')<0) throw new Error("the dismiss button is not the standard one");
+  if(!/\.evdfld \.evdx::after\{content:"";position:absolute/.test(source))
+    throw new Error("the dismiss button has no thumb-sized hit area");
+  report("PASS the EVD box can be dismissed on a patient who has no drain");
+})();
