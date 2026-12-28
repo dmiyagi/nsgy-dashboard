@@ -1964,3 +1964,29 @@ const slotShutResult=(function(){
   if(!/\.slice\(0,1\)\.map/.test(rc)) throw new Error("the row is still stacking two spare tags");
   report("PASS the collapsed rounds row is tighter and reads evenly");
 })();
+
+// ---- v0.0.354: the team is a swatch when closed, the word when open ----
+(function(){
+  if(!/function teamBadgeHtml\(team,square\)\{/.test(source)) throw new Error("teamBadgeHtml is missing");
+  var tb = source.match(/function teamBadgeHtml\(team,square\)\{[\s\S]*?\n\}/)[0];
+  if(!/square\?' teamsq':''/.test(tb)) throw new Error("the swatch class is never applied");
+  if(!/aria-label=/.test(tb)) throw new Error("the swatch must still say which team it is");
+  if(!/title="'\+esc\(team\)\+' team"/.test(tb)) throw new Error("the swatch needs a tooltip");
+  // the closed rounds row asks for the swatch; the open card does not
+  var rc = source.match(/function roundRowCard\(r\)\{[\s\S]*?\n\}/)[0];
+  if(!/teamBadgeHtml\(team,true\)/.test(rc)) throw new Error("the closed rounds row still spells the team out");
+  // the SO board follows the same rule: compact is masked, expanded is not
+  var ib = source.match(/function roundIdentityBadges\(r,mask\)\{[\s\S]*?\n\}/)[0];
+  if(!/teamBadgeHtml\(team,!!mask\)/.test(ib)) throw new Error("the compact SO row does not use the swatch");
+  // and the wound row only when compact
+  var wb = source.match(/function woundRowBadges\(r,former,latest,kind,compact\)\{[\s\S]*?\n\}/)[0];
+  if(!/teamBadgeHtml\(team,!!compact\)/.test(wb)) throw new Error("the wound row does not follow the same rule");
+  // nothing should be building a team badge by hand on a closed row any more
+  if(/teamBadgeClass\(team\)\+'">'\+esc\(team\)/.test(rc)) throw new Error("roundRowCard still hand-builds the badge");
+  // the swatch is a filled square in the team's own colour
+  var css = source.match(/\.bg\.teamsq,[^{]*\{[^}]*\}/)[0];
+  if(!/background:currentColor/.test(css)) throw new Error("the swatch is not filled with the team colour");
+  if(!/text-indent:-999px/.test(css)) throw new Error("the word is still taking up room in the swatch");
+  if(!/width:13px/.test(css)||!/height:13px/.test(css)) throw new Error("the swatch is not square");
+  report("PASS the team reads as a swatch when closed and a word when open");
+})();

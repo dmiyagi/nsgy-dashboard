@@ -851,6 +851,9 @@ button.acupick.on{box-shadow:0 0 0 2px rgba(90,162,255,.22);border-color:var(--a
 .bg.team-pink{background:#3b1732;color:#ff8ad8;border:1px solid #ff8ad8}
 .bg.team-blue{background:#12304c;color:#6db7ff;border:1px solid #6db7ff}
 .bg.team-purple{background:#2b1d45;color:#b48bff;border:1px solid #b48bff}
+.bg.teamsq,.rtags .bg.teamsq{width:13px;height:13px;min-width:13px;padding:0;border-radius:4px;
+  background:currentColor;overflow:hidden;text-indent:-999px;flex:0 0 auto;
+  display:inline-block;vertical-align:middle;letter-spacing:0}
 .bg.primarydx{background:#173a3c;color:var(--teal);border:1px solid var(--teal);font-weight:900}
 .woundrow{display:flex;align-items:center;gap:8px;padding:8px 10px;flex-wrap:nowrap;overflow:hidden;cursor:pointer}
 .woundrow .rwho{font-weight:900;white-space:nowrap;color:var(--text)}
@@ -1393,7 +1396,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.353 · 2026-12-27</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.354 · 2026-12-27</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -9435,9 +9438,16 @@ function teamBadgeClass(t){
   if(x==="PURPLE")return "team-purple";
   return "mod";
 }
-function roundCareBadges(r){
+// On a closed row the team is a colour, and the word is only that colour's
+// name - so it is a swatch there and the word on the open card.
+function teamBadgeHtml(team,square){
+  if(!team)return "";
+  return '<span class="bg '+teamBadgeClass(team)+(square?' teamsq':'')+'" title="'+esc(team)+' team"'+
+    (square?' aria-label="'+esc(team)+' team"':"")+'>'+esc(team)+'</span>';
+}
+function roundCareBadges(r,square){
   const team=roundTeam(r),attg=roundAttg(r);
-  return (team?'<span class="bg '+teamBadgeClass(team)+'">'+esc(team)+'</span>':"")+
+  return teamBadgeHtml(team,square)+
     (attg?'<span class="bg mod">'+esc(attg)+'</span>':"");
 }
 function noExamBadge(r){
@@ -9455,7 +9465,7 @@ function toggleNoExamNow(id){
 function roundIdentityBadges(r,mask){
   const room=roundRoom(r),team=roundTeam(r),pt=maskPt(roundPatient3(r),!mask),attg=roundAttg(r);
   return (room?'<span class="bg t">'+esc(room)+'</span>':"")+
-    (team?'<span class="bg '+teamBadgeClass(team)+'">'+esc(team)+'</span>':"")+
+    teamBadgeHtml(team,!!mask)+
     (pt?'<span class="bg mod">'+esc(pt)+'</span>':"")+
     (attg?'<span class="bg mod">'+esc(attg)+'</span>':"")+
     (roundIsFloor(r)?'<span class="bg floor">Floor</span>':"")+soReadyBadge(r)+noExamBadge(r);
@@ -9619,7 +9629,7 @@ function roundRowCard(r){
   const team=roundTeam(r);
   const otherTags=(r.tags||[]).filter(t=>t!==dx).slice(0,1).map(t=>'<span class="bg mod">'+esc(t)+'</span>').join("");
   const tags=[
-    team?'<span class="bg '+teamBadgeClass(team)+'">'+esc(team)+'</span>':"",
+    teamBadgeHtml(team,true),
     dx?'<span class="bg primarydx">'+esc(dx)+'</span>':"",
     roundAttg(r)?'<span class="bg mod">'+esc(roundAttg(r))+'</span>':"",
     roundIsFloor(r)?'<span class="bg floor">Floor</span>':"",
@@ -9837,7 +9847,7 @@ function chartCheckListRow(c){
         (worry?'<span class="bg warn">!</span>':"")+
         (roundRoom(r)?'<span class="rwho">'+esc(roundRoom(r))+'</span>':"")+
         (roundPatient3(r)?'<span class="rwho" title="initial only on the list — open the card for the name">'+esc(maskPt(roundPatient3(r),false))+'</span>':"")+
-        '<span class="rtags">'+roundCareBadges(r)+nccu+tags+'</span>'+
+        '<span class="rtags">'+roundCareBadges(r,true)+nccu+tags+'</span>'+
         '<span class="rprob">'+oneLinerKeyHtml(title)+'</span>'+
         chartCheckMiniButtons(c)+
         '<span class="car">▸</span></div></div>';
@@ -10305,7 +10315,7 @@ function woundRowBadges(r,former,latest,kind,compact){
   const team=roundTeam(r),attg=roundAttg(r),target=woundTargetTag(r),removeDate=woundDateFromText(r);
   const showTarget=!/^(?:incision|wound)$/i.test(target);
   const tags=[
-    team?'<span class="bg '+teamBadgeClass(team)+'">'+esc(team)+'</span>':"",
+    teamBadgeHtml(team,!!compact),
     showTarget?'<span class="bg wtarget">'+esc(target)+'</span>':"",
     attg?'<span class="bg mod">'+esc(attg)+'</span>':""
   ].filter(Boolean).join("");
