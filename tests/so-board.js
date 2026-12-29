@@ -2141,7 +2141,7 @@ const slotShutResult=(function(){
 (function(){
   var def = source.slice(source.indexOf('{k:"icp",l:"ICP"'), source.indexOf('{k:"drainOutput"'));
   if(/ICP goal \(<20\)/.test(def)) throw new Error("the ICP box still asks for a goal");
-  if(!/\["goal","ICP max"\]/.test(def)) throw new Error("the ICP box does not ask for the max");
+  if(!/\["goal","ICP max"(?:,"d")?\]/.test(def)) throw new Error("the ICP box does not ask for the max");
   if(!/"max "\+v\.goal/.test(def)) throw new Error("the sign-out line still says goal");
   // and a note that says "ICP max 24" lands in it
   if(!/\{k:"icp",f:"goal",re:\/\\bicps\?\\s\*max/.test(source))
@@ -2310,14 +2310,21 @@ const slotShutResult=(function(){
   report("PASS the EVD level has its own box beside the exam");
 })();
 (function(){
-  // a reset clears the values that are only true for a day
-  var dv = source.match(/const DAILY_VALUES=\[([\s\S]*?)\];/)[1];
-  [['"na","cur"','sodium value'],['"heme","hb"','Hb value'],['"icp","goal"','ICP max']].forEach(function(p){
-    if(dv.indexOf("["+p[0]+"]")<0) throw new Error("a reset does not clear the "+p[1]);
+  // a reset clears the values that are only true for a day. The list of three
+  // became a mark on each field in v0.0.369; the three still clear.
+  function fieldOf(slot,f){
+    var def = source.slice(source.indexOf('{k:"'+slot+'",l:'));
+    def = def.slice(0, def.indexOf("\n {k:\""));
+    var m = def.match(new RegExp('\\["'+f+'","[^"]*"(,"d")?\\]'));
+    if(!m) throw new Error("no field "+slot+"."+f+" to check");
+    return !!m[1];
+  }
+  [['na','cur','sodium value'],['heme','hb','Hb value'],['icp','goal','ICP max']].forEach(function(p){
+    if(!fieldOf(p[0],p[1])) throw new Error("a reset does not clear the "+p[2]);
   });
   // ...and leaves the goals, which are standing orders
-  ['"na","goal"','"heme","hbGoal"'].forEach(function(k){
-    if(dv.indexOf("["+k+"]")>=0) throw new Error("a reset must not wipe a goal: "+k);
+  [['na','goal'],['heme','hbGoal']].forEach(function(p){
+    if(fieldOf(p[0],p[1])) throw new Error("a reset must not wipe a goal: "+p.join("."));
   });
   var c = source.match(/function clearDailyValues\(r,now\)\{[\s\S]*?\n\}/)[0];
   if(c.indexOf("slotCaptureChange(")<0) throw new Error("clearing a value must be visible as a change");
@@ -2610,4 +2617,58 @@ const slotShutResult=(function(){
   need(/\.schedrow \.schednum\{/, "the number is the emphasised part of the row");
   no(/const SCHED_ASOF/, "no unread constant left behind");
   need(/\.schedrow \.schedcover\{[^}]*color:var\(--e2\)/, "coverage is flagged amber — red stays for what is urgent");
+})();
+
+// ---- v0.0.369: the parameter editor on a phone, and goals vs today's values ----
+(function(){
+  const need=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" "+msg);
+  const no=(re,msg)=>report((re.test(source)?"FAIL":"PASS")+" "+msg);
+
+  // --- the layout ---
+  // the .slotin rule was never closed, so the browser threw away three rules
+  no(/\.slotin\{[^}]*\n\.slotcell-exam/, "the .slotin rule is closed before the next one starts");
+  need(/\.slotin\{[^}]*font-family:var\(--font\);font-size:12\.5px;padding:5px 8px\}/, "the parameter box keeps its own font and padding");
+  need(/\n\.slotfields \.slotcell-exam\{flex:1 1 100%\}/, "the exam box is a rule again, and specific enough to get the full width");
+  need(/\ntextarea\.slotin\.examta\{resize:vertical;min-height:52px/, "the exam textarea is a rule again, so it keeps its line breaks");
+  // every child of the row has a place at phone width
+  const ph=(source.match(/@media\(max-width:620px\)\{\.slotrow\{grid-template-columns:15px[\s\S]*?align-items:center\}\}/)||[""])[0];
+  report((/grid-template-areas:"g lab x" "v v v"/.test(ph)?"PASS":"FAIL")+" the phone row is grip · label · controls, then the value on its own line");
+  ["\\.slotgrip\\{grid-area:g","\\.slotrow em\\{grid-area:lab","\\.slotctl\\{grid-area:x","\\.slotfields,\\.slotsum\\{grid-area:v"]
+    .forEach(sel=>report((new RegExp(sel).test(ph)?"PASS":"FAIL")+" "+sel.replace(/\\\\/g,"")+" is placed, not left to auto-flow"));
+  no(/grid-template-areas:"lab x" "f f"/, "the old two-column phone grid is gone");
+
+  // --- goals vs values ---
+  no(/const DAILY_VALUES=/, "the hardcoded three-field list is gone");
+  need(/function slotFieldIsDaily\(k,f\)\{/, "whether a box holds today's value is asked of the field itself");
+  need(/return !!\(row&&row\[2\]==="d"\)/, "a third \"d\" in the field definition marks it");
+  need(/function dailyValuesOn\(r\)\{[\s\S]{0,300}SO_SLOTS\.forEach/, "the clear walks the definitions rather than a separate list");
+  // the pair the user named
+  need(/\["goal","SBP goal"\],\["cur","what holds it · rhythm","d"\]/, "SBP goal stays, the BP value clears");
+  need(/\["goal","sodium goal"\],\["cur","last sodium value","d"\]/, "the sodium goal stays, the sodium value clears");
+  need(/\["hbGoal","Hb goal"\],\["hb","Hb value","d"\]/, "the Hb goal stays, the Hb value clears");
+  need(/\["goal","ICP max","d"\],\["cur","current ICP range \+ waveform","d"\]/, "ICP max is an observed value, so it clears");
+  need(/\["out24","output last 24 h","d"\],\["shift","output last shift","d"\]/, "drain output clears");
+  need(/\["tmax","Tmax","d"\],\["cur","cultures","d"\]/, "Tmax and cultures clear, the antibiotic course stays");
+  need(/\["cur","what happened, in the order it happened","d"\]/, "overnight events clear");
+  need(/\["cur","Tmax · HR · SBP · SpO2","d"\]/, "vitals clear");
+  // the standing orders the user did NOT ask to lose
+  no(/\["cur","EVD · a-line · CVL · Foley · drains","d"\]/, "lines are a standing order and stay");
+  no(/\["cur","code status","d"\]/, "code status stays");
+  no(/\["cur","who to call","d"\]/, "who to call stays");
+  no(/\["cur","NPO · clears · regular · TF at goal","d"\]/, "the diet order stays");
+  no(/\["cur","weight \(kg\)","d"\]/, "the weight stays");
+  no(/\["level","EVD @ \(cm\)","d"\]/, "the EVD level stays");
+
+  // --- the clear has to survive a sync ---
+  need(/if\(r\.slots\[row\]\)r\.slots\[row\]\[f\]="";/, "clearing empties the box in place so its stamp can travel");
+  no(/if\(r\.slots\[row\]\)delete r\.slots\[row\]\[f\];/, "the key is no longer deleted, which left the sync nothing to carry");
+  need(/if\(pHas&&!!sStamp&&ss>ps\)\{[\s\S]{0,160}primary\.slots\[k\]\[f\]="";/, "a stamped, newer emptying clears the other device's value");
+  need(/const row=\(k==="drainOutput"\)\?"drain":k;[\s\S]{0,200}r\.slots\[row\]/, "the drain output row clears where it is actually stored");
+
+  // --- saying which is which, once ---
+  need(/const daily=slotFieldIsDaily\(k,fk\);/, "the row knows which of its boxes clear");
+  need(/\(daily\?" daily":""\)/, "and marks them");
+  need(/\.slotin\.daily\{border-left:2px solid var\(--teal\)\}/, "with a teal edge, not a word beside every box");
+  need(/today\\'s value — Reset \\u2713 clears it/, "hovering one says so");
+  need(/infoDot\("A box with a teal edge holds today's value/, "and the rule is stated once on the panel");
 })();

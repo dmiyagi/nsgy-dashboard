@@ -1155,10 +1155,12 @@ select.sxrole{min-width:92px;max-width:132px;padding-right:4px}
 .slotfields .slotcell{flex:1 1 calc(50% - 30px);min-width:110px}
 .slotfields.three .slotcell{flex:1 1 calc(33.3% - 24px)}
 .slotin{min-width:0;background:var(--card2);border:1px solid rgba(139,167,214,.20);border-radius:8px;color:var(--text);
-/* the exam box is the long form: it keeps the lines it was written with */
-.slotcell-exam{flex:1 1 100%}
-textarea.slotin.examta{resize:vertical;min-height:52px;line-height:1.45;white-space:pre-wrap;font-family:var(--font)}
   font-family:var(--font);font-size:12.5px;padding:5px 8px}
+/* the exam box is the long form: it keeps the lines it was written with.
+   Scoped to .slotfields or the half-width rule beside it wins on specificity
+   and the exam shares a line with whatever follows it. */
+.slotfields .slotcell-exam{flex:1 1 100%}
+textarea.slotin.examta{resize:vertical;min-height:52px;line-height:1.45;white-space:pre-wrap;font-family:var(--font)}
 .slotin::placeholder{color:#5d6a7e;font-weight:400;font-size:11.5px}
 .slotin:focus{outline:none;border-color:var(--acc)}
 /* a heading and its detail, drawn as one section */
@@ -1229,6 +1231,11 @@ button.slotstale:hover{border-color:var(--e2);color:var(--e2)}
   .slotmore{flex:1 1 100%;min-height:24px}}
 .slotcell .slotin{padding-right:30px}
 .slotcell > .slotx{position:absolute;right:5px;top:3px;width:24px;min-height:24px;background:transparent;border:0;color:var(--mut);cursor:pointer}
+/* today's value, not a standing instruction: this is the box Reset ✓ empties.
+   Marked on the few that go rather than the many that stay, because what
+   disappears overnight is the thing worth knowing before you type in it. */
+.slotin.daily{border-left:2px solid var(--teal)}
+.slotin.daily:focus{border-left-color:var(--teal)}
 .slotin.live{border-style:dashed;color:#c8d3e4}
 /* an empty box should look empty, not just quiet */
 .slotin.blank{border-style:dashed;border-color:rgba(242,211,75,.42);background:rgba(242,211,75,.05)}
@@ -1264,8 +1271,15 @@ button.slotopt.own{color:var(--mut);border-top:1px solid var(--line);border-radi
 }
 .slotadd .slotseed{border:1px solid var(--teal);background:transparent;color:var(--teal);border-radius:7px;
   font-size:11.5px;font-weight:700;padding:4px 10px;cursor:pointer;font-family:var(--font);white-space:nowrap}
-@media(max-width:620px){.slotrow{grid-template-columns:1fr 50px;grid-template-areas:"lab x" "f f";gap:5px}
-  .slotrow em{grid-area:lab}.slotctl{grid-area:x;justify-content:flex-end}.slotfields{grid-area:f}}
+@media(max-width:620px){.slotrow{grid-template-columns:15px minmax(0,1fr) 50px;grid-template-areas:"g lab x" "v v v";gap:5px 8px}
+  /* a long label ran straight into the move arrows */
+  .slotrow em{grid-area:lab;padding-right:3px}.slotctl{grid-area:x;justify-content:flex-end}
+  .slotgrip{grid-area:g;align-self:center}
+  /* closed or open, what you came to read or type gets the whole width on its
+     own line rather than a 50px column shared with the move buttons */
+  .slotfields,.slotsum{grid-area:v;min-width:0}
+  .slotsum{-webkit-line-clamp:3}
+  .slotrow.open{align-items:center}}
 .exchips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 4px}
 .exchips button{font-size:11px;font-weight:700;padding:3px 8px;border-radius:7px;cursor:pointer;
   font-family:var(--font);border:1px solid var(--line);background:var(--card2);color:var(--acc)}
@@ -1487,7 +1501,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.368 · 2026-12-28</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.369 · 2026-12-28</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -13142,34 +13156,34 @@ const SO_SLOTS=[
   }},
  {k:"icp",l:"ICP",order:15,group:"",
   re:/\bevd\b|ventriculostom|\bbolt\b|licox|\bicp\b|intracranial pressure|ventricular drain/i,
-  fields:[["goal","ICP max"],["cur","current ICP range + waveform"]],
+  fields:[["goal","ICP max","d"],["cur","current ICP range + waveform","d"]],
   fmt:v=>{
     if(!v.goal&&!v.cur)return "";
     const g=v.goal?("max "+v.goal.replace(/^(?:goal|max)\s*/i,"")):"";
     return [v.cur,g].filter(Boolean).join(", ");
   }},
  {k:"drainOutput",l:"EVD / drain output",order:16,group:"",re:/\bevd\b|ventriculostom|lumbar drain|\bld\b|\bjp\b|blake|hemovac|\bseps\b|\bdrain\b|subgaleal/i,
-  fields:[["out24","output last 24 h"],["shift","output last shift"]],fmt:v=>[v.out24?"output "+v.out24+" (24h)":"",v.shift?v.shift+" this shift":""].filter(Boolean).join(", ")},
+  fields:[["out24","output last 24 h","d"],["shift","output last shift","d"]],fmt:v=>[v.out24?"output "+v.out24+" (24h)":"",v.shift?v.shift+" this shift":""].filter(Boolean).join(", ")},
  // ---- neuro block, in the order it is spoken ----
  {k:"ac",l:"Anticoagulation",order:27,group:"Neuro",
   re:/warfarin|coumadin|eliquis|apixaban|xarelto|rivaroxaban|edoxaban|pradaxa|dabigatran|heparin|lovenox|enoxaparin|plavix|clopidogrel|brilinta|ticagrelor|aspirin|\basa\b|\bdapt\b|\bdoac\b|anticoag|antiplatelet|dvt ppx/i,
   fields:[["goal","hold / restart plan"],["cur","agent + last dose"]],
   fmt:v=>v.goal||v.cur?[v.cur,v.goal].filter(Boolean).join(" — "):""},
  {k:"na",l:"Sodium",order:21,group:"Neuro",when:slotIsCranial,
-  fields:[["goal","sodium goal"],["cur","last sodium value"]],
+  fields:[["goal","sodium goal"],["cur","last sodium value","d"]],
   fmt:v=>{
     if(!v.goal&&!v.cur)return "";
     const g=v.goal?("Goal "+v.goal):"Na";
     return v.cur?(g+", currently "+v.cur):g;
   }},
- {k:"diWatch",l:"DI watch",order:22,group:"Neuro",re:/di watch|\bdi\b|tssh|transsphenoid|pituitary|suprasellar/i,fields:[["na","sodium"],["uop","urine output (mL/h)"],["urineOsm","urine osmolality"],["sg","urine specific gravity"]],fmt:v=>[["Na",v.na],["UOP",v.uop],["urine osm",v.urineOsm],["specific gravity",v.sg]].filter(x=>x[1]).map(x=>x.join(" ")).join(", ")},
- {k:"sodiumStudies",l:"Sodium concern / studies",order:23,group:"Neuro",re:/\bsiadh\b|urine osm|urine sodium/i,fields:[["concern","daytime sodium concern"],["urineOsm","urine osmolality"],["urineNa","urine sodium"],["serumOsm","serum osmolality"]],fmt:v=>[v.concern,v.urineOsm?"urine osm "+v.urineOsm:"",v.urineNa?"urine Na "+v.urineNa:"",v.serumOsm?"serum osm "+v.serumOsm:""].filter(Boolean).join(", ")},
+ {k:"diWatch",l:"DI watch",order:22,group:"Neuro",re:/di watch|\bdi\b|tssh|transsphenoid|pituitary|suprasellar/i,fields:[["na","sodium","d"],["uop","urine output (mL/h)","d"],["urineOsm","urine osmolality","d"],["sg","urine specific gravity","d"]],fmt:v=>[["Na",v.na],["UOP",v.uop],["urine osm",v.urineOsm],["specific gravity",v.sg]].filter(x=>x[1]).map(x=>x.join(" ")).join(", ")},
+ {k:"sodiumStudies",l:"Sodium concern / studies",order:23,group:"Neuro",re:/\bsiadh\b|urine osm|urine sodium/i,fields:[["concern","daytime sodium concern","d"],["urineOsm","urine osmolality","d"],["urineNa","urine sodium","d"],["serumOsm","serum osmolality","d"]],fmt:v=>[v.concern,v.urineOsm?"urine osm "+v.urineOsm:"",v.urineNa?"urine Na "+v.urineNa:"",v.serumOsm?"serum osm "+v.serumOsm:""].filter(Boolean).join(", ")},
  {k:"asm",l:"Seizure meds",order:24,group:"Neuro",
   re:/keppra|levetiracetam|dilantin|phenytoin|vimpat|lacosamide|depakote|valproate|\basm\b|\baed\b|seizure|epilep|\bceeg\b|\bltm\b/i,
-  fields:[["goal","drug, dose + duration"],["cur","day of course / events"]],
+  fields:[["goal","drug, dose + duration"],["cur","day of course / events","d"]],
   fmt:v=>[v.goal,v.cur].filter(Boolean).join(", ")},
  {k:"bp",l:"Cards / BP",order:28,group:"Neuro",when:r=>slotIsCranial(r)||/\bsbp\b|\bmap\b|cardene|nicardipine|labetalol|pressor|norepi|hypertens/i.test(slotText(r)),
-  fields:[["goal","SBP goal"],["cur","what holds it · rhythm"]],
+  fields:[["goal","SBP goal"],["cur","what holds it · rhythm","d"]],
   fmt:v=>[v.goal,v.cur].filter(Boolean).join(", ")},
  // ---- other systems ----
  {k:"imaging",l:"Imaging pending",order:30,group:"Neuro",
@@ -13197,7 +13211,7 @@ const SO_SLOTS=[
   fields:[["goal","Foley / voiding plan"],["cur","voiding status + PVR"]],
   fmt:v=>[v.goal,v.cur].filter(Boolean).join(", ")},
  {k:"heme",l:"Heme",order:45,group:"Systems",re:/\bheme\b|\bhb\b|hemoglobin|haemoglobin|\bplt\b|platelets?|\binr\b|coagulopathy|transfus/i,
-  fields:[["hbGoal","Hb goal"],["hb","Hb value"],["pltGoal","Plt goal"],["plt","Plt value"],["inrGoal","INR goal"],["inr","INR value"],["note","transfusion threshold · DVT ppx"]],
+  fields:[["hbGoal","Hb goal"],["hb","Hb value","d"],["pltGoal","Plt goal"],["plt","Plt value","d"],["inrGoal","INR goal"],["inr","INR value","d"],["note","transfusion threshold · DVT ppx"]],
   fmt:v=>{
     const parts=[["Hb",v.hbGoal,v.hb],["Plt",v.pltGoal,v.plt],["INR",v.inrGoal,v.inr]]
       .filter(x=>x[1]||x[2])
@@ -13207,7 +13221,7 @@ const SO_SLOTS=[
   }},
  {k:"id",l:"ID",order:47,group:"Systems",
   re:/fever|febrile|tmax|infect|abscess|culture|\bcx\b|\babx\b|antibiotic|vanc|ceftriax|cefepime|zosyn|ventriculit|meningit/i,
-  fields:[["goal","antibiotic + day of course"],["tmax","Tmax"],["cur","cultures"]],
+  fields:[["goal","antibiotic + day of course"],["tmax","Tmax","d"],["cur","cultures","d"]],
   fmt:v=>[v.tmax?("Tmax "+v.tmax.replace(/^tmax\s*/i,"")):"",v.cur,v.goal].filter(Boolean).join(", ")},
  {k:"resp",l:"Pulm",order:40,group:"Systems",
   re:/intubat|extubat|\bett\b|vent\b|trach|\bpeep\b|fio2|\bsbt\b|oxygen|\bbipap\b|room air|\bra\b|\bnc\b|nasal cannula|copd|inhaler/i,
@@ -13239,10 +13253,10 @@ const SO_SLOTS=[
   fields:[["goal","steroid + taper"],["cur","current dose / day of course"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
  {k:"vasospasm",l:"Vasospasm / TCD",order:26,group:"Neuro",pick:/vasospasm|\btcds?\b|velocit|nimodipine|triple-?h|angiogram/i,
-  fields:[["goal","TCD / angio plan"],["cur","last velocities + exam"]],
+  fields:[["goal","TCD / angio plan"],["cur","last velocities + exam","d"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
  {k:"renal",l:"Renal",order:44,group:"Systems",pick:/\bcrrt\b|dialysis|\baki\b|creatinine|nephrolog|\besrd\b/i,
-  fields:[["goal","renal plan / CRRT"],["cur","Cr + trend"]],
+  fields:[["goal","renal plan / CRRT"],["cur","Cr + trend","d"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(", ")},
  {k:"skin",l:"Skin / wound",order:48,group:"Systems",pick:/dressing|incision|staining|\bwound\b|dehisc|erythema|suture|staple|steri-?strip|decub|pressure (?:ulcer|injury)|sacral|skin breakdown|\bprs\b|plastics/i,
   fields:[["goal","wound care / turn plan"],["cur","site + stage"]],
@@ -13259,17 +13273,17 @@ const SO_SLOTS=[
  // ---- the ICU parameters an NCCU sign-out reads out, in its own order ----
  {k:"events",l:"Overnight events",order:6,group:"",
   pick:/overnight|events?\b|since sign-?out|last night/i,
-  fields:[["cur","what happened, in the order it happened"]],fmt:v=>v.cur||""},
+  fields:[["cur","what happened, in the order it happened","d"]],fmt:v=>v.cur||""},
  {k:"last24",l:"Last 24 hrs",order:7,group:"",
   pick:/last 24|past 24|yesterday|24 ?h(?:rs?)?\b/i,
-  fields:[["cur","events, imaging, procedures, exam change"]],fmt:v=>v.cur||""},
+  fields:[["cur","events, imaging, procedures, exam change","d"]],fmt:v=>v.cur||""},
  {k:"vitals",l:"Vitals",order:60,group:"",
   pick:/vitals?|tmax|afebrile|heart rate|\bhr\b|spo2|sats?\b/i,
-  fields:[["cur","Tmax · HR · SBP · SpO2"],["goal","what to hold them at"]],
+  fields:[["cur","Tmax · HR · SBP · SpO2","d"],["goal","what to hold them at"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(" · ")},
  {k:"ios",l:"I/Os",order:62,group:"",
   pick:/\bi\/?os?\b|intake|\buop\b|urine output|net ?[+-]|fluid balance/i,
-  fields:[["cur","in / out · UOP · net"],["goal","fluid goal"]],
+  fields:[["cur","in / out · UOP · net","d"],["goal","fluid goal"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(" · ")},
  {k:"drips",l:"Drips / rates",order:61,group:"",
   pick:/\bdrips?\b|gtt\b|nicardipine|propofol|precedex|fentanyl|levophed|norepi|hts\b|\b3%\b/i,
@@ -13281,7 +13295,7 @@ const SO_SLOTS=[
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(" · ")},
  {k:"labs",l:"Labs",order:63,group:"Systems",
   pick:/\blabs?\b|\bcbc\b|\bbmp\b|\bwbc\b|\bhgb\b|\bplt\b|\binr\b|\bcr\b\s*\d/i,
-  fields:[["cur","Na · WBC · Hgb · Plt · INR"],["goal","what to recheck, when"]],
+  fields:[["cur","Na · WBC · Hgb · Plt · INR","d"],["goal","what to recheck, when"]],
   fmt:v=>[v.cur,v.goal].filter(Boolean).join(" · ")},
  {k:"meds",l:"Daily meds",order:65,group:"Systems",
   pick:/daily meds|nimodipine|home meds|med list/i,
@@ -13918,19 +13932,38 @@ function soClearStale(id){
 // Yesterday's sodium is worse than no sodium: you read it as today's. A
 // reset clears the values that are only true for one day and leaves the
 // goals alone, because a goal is a standing order, not a measurement.
-const DAILY_VALUES=[["na","cur"],["heme","hb"],["icp","goal"]];
+// A goal is a standing instruction: SBP < 160 holds until somebody changes it.
+// A value is what the patient was today: an SBP of 143 is true for an afternoon
+// and actively misleading by morning. Reset ✓ starts a new day, so the values go
+// and the goals stay. Which is which is written at the field itself (a third
+// "d" in its definition) rather than in a list kept somewhere else, because a
+// list drifts the moment a box is added and nobody remembers to update it.
+function slotFieldIsDaily(k,f){
+  const d=slotDef(k);if(!d)return false;
+  const row=(d.fields||[]).find(x=>x[0]===f);
+  return !!(row&&row[2]==="d");
+}
+// A box you named yourself is never cleared: nothing here knows whether it is a
+// number or an instruction, and keeping it is the answer that loses no work.
 function dailyValuesOn(r){
-  return DAILY_VALUES.filter(([k,f])=>String(slotVal(r,k,f)||"").trim());
+  const out=[];
+  if(!r)return out;
+  SO_SLOTS.forEach(d=>(d.fields||[]).forEach(x=>{
+    if(x[2]!=="d")return;
+    if(String(slotVal(r,d.k,x[0])||"").trim())out.push([d.k,x[0]]);
+  }));
+  return out;
 }
 function clearDailyValues(r,now){
   const was=[];
   if(!r)return was;
   r.slots=r.slots||{};r.slotAt=r.slotAt||{};
   dailyValuesOn(r).forEach(([k,f])=>{
-    was.push([k,f,slotVal(r,k,f),((r.slotAt||{})[k+"."+f]||0)]);
-    slotCaptureChange(r,k,f);
-    if(r.slots[k])delete r.slots[k][f];
-    r.slotAt[k+"."+f]=now;
+    const row=(k==="drainOutput")?"drain":k;
+    was.push([row,f,slotVal(r,k,f),((r.slotAt||{})[row+"."+f]||0)]);
+    slotCaptureChange(r,row,f);
+    if(r.slots[row])r.slots[row][f]="";
+    r.slotAt[row+"."+f]=now;
   });
   if(was.length){stampF(r,"slots");r.updatedAt=Date.now()}
   return was;
@@ -14243,16 +14276,20 @@ function slotRowHtml(r,k,first,last,tier){
     const live=slotIsLive(r,k,fk),was=slotPrev(r,k,fk);
     const old=slotStale(r,k,fk),age=old?slotStaleAgeHtml(r,k,fk):"";
     const blank=!String(slotVal(r,k,fk)||"").trim();
-    const tip=live?' title="from the Rounds exam — type to take over"':(old?' title="'+esc(age)+' — type over it or sweep the card"':"");
+    // today's number, not a standing instruction: it is the one that goes at Reset
+    const daily=slotFieldIsDaily(k,fk);
+    const tip=live?' title="from the Rounds exam — type to take over"'
+      :(old?' title="'+esc(age)+' — type over it or sweep the card"'
+      :(daily?' title="today\'s value — Reset \u2713 clears it; the goal beside it stays"':""));
     // The exam is written a line per finding. A one-line <input> cannot show a
     // line break, so the lines ran into each other — "gastrocRLE 4-/4/4/4/4".
     // The exam box is the long form: a box that keeps its lines.
     const multi=(k==="exam");
     const ctl=multi
-      ? '<textarea class="slotin examta'+(live?" live":"")+(old?" stale":"")+(blank?" blank":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" rows="2" '+
+      ? '<textarea class="slotin examta'+(live?" live":"")+(old?" stale":"")+(blank?" blank":"")+(daily?" daily":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" rows="2" '+
         'placeholder="'+esc(ph)+'"'+tip+' onclick="event.stopPropagation()" '+
         'oninput="examGrow(this);slotSet(\''+r.id+'\',\''+k+'\',\''+fk+'\',this.value)">'+esc(slotVal(r,k,fk))+'</textarea>'
-      : '<input class="slotin'+(live?" live":"")+(old?" stale":"")+(blank?" blank":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" value="'+esc(slotVal(r,k,fk))+'" '+
+      : '<input class="slotin'+(live?" live":"")+(old?" stale":"")+(blank?" blank":"")+(daily?" daily":"")+'" id="sl_'+r.id+'_'+k+'_'+fk+'" value="'+esc(slotVal(r,k,fk))+'" '+
         'placeholder="'+esc(ph)+'"'+tip+' onclick="event.stopPropagation()" '+
         'oninput="slotSet(\''+r.id+'\',\''+k+'\',\''+fk+'\',this.value)">';
     return '<div class="slotcell'+(multi?" slotcell-exam":"")+'">'+ctl+
@@ -14311,7 +14348,8 @@ function slotBoardHtml(r){
   }
   let html='<div class="slotboard">'+
     '<button type="button" class="slotedit on" onclick="event.stopPropagation();toggleSlotBoard(\''+r.id+'\')">'+
-    '⊟ Done editing</button>'+slotStaleBtn(r),group=null;
+    '⊟ Done editing</button>'+slotStaleBtn(r)+
+    infoDot("A box with a teal edge holds today's value — Reset ✓ clears it so tomorrow starts empty. Everything else is a standing goal and stays until you change it.","What the teal edge means"),group=null;
   // a template with its own walk supplies the order; the Neuro/Systems
   // headings would only cut across it
   const walking=!!soProfileKeys(r);
@@ -17511,13 +17549,23 @@ function mergeFields(primary,secondary){
       primary.slots[k]=primary.slots[k]||{};
       Object.keys(sv).forEach(f=>{
         const val=sv[f];
-        if(val===undefined||val===null||val==="")return;
         const key=k+"."+f;
         const pStamp=ownSlotAt[key];
         const sStamp=(secondary.slotAt||{})[key];
         const ps=pStamp||primary.updatedAt||0;
         const ss=sStamp||secondary.updatedAt||0;
         const pHas=primary.slots[k][f]!==undefined&&primary.slots[k][f]!==null&&primary.slots[k][f]!=="";
+        if(val===undefined||val===null||val===""){
+          // Reset ✓ empties today's values, and that emptying is a change like
+          // any other: it has to reach the other device or the number you
+          // cleared this morning is back by the time you open your laptop.
+          // Stamped and newer only — a box nobody has touched stays harmless.
+          if(pHas&&!!sStamp&&ss>ps){
+            primary.slots[k][f]="";
+            primary.slotAt=primary.slotAt||{};primary.slotAt[key]=ss;
+          }
+          return;
+        }
         // a box someone filled beats one nobody touched, whichever side we
         // happen to be merging from
         if((!pHas&&!pStamp)||(!!sStamp&&!pStamp)||(ss>ps&&!!sStamp===!!pStamp)){
