@@ -473,6 +473,16 @@ button,.tab,label,summary,.chip,.dsblock,.chartdotbtn,.rcheck,.xbtn,.eqmode,.eqd
 .calrow .csub{display:block;color:var(--acc);font-size:11.5px;font-weight:700;margin-top:3px}
 .calrow .ctime{font-size:11px;color:var(--mut);white-space:nowrap}
 .calrow button{margin-left:4px}
+/* a directory row answers one question, so the answer is what is emphasised:
+   the number, not the name of the person who owns it */
+.schedrow .cprob{white-space:normal}
+.schedrow .schednum{color:var(--text);font-weight:800;white-space:nowrap}
+/* coverage changes who you call, so it is flagged — but red is kept for what
+   is urgent, and knowing Lisa is out is not an emergency */
+.schedrow .schedcover{display:block;font-size:11px;color:var(--e2);font-weight:700;margin-top:2px}
+.schedrow .cwho{min-width:84px}
+h4.schedh{margin:10px 0 5px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+@media(max-width:700px){.schedrow .cwho{min-width:0;flex:0 0 auto}}
 .nccucard{border-left-color:var(--e0)}
 .nccucard .badges .primarydx{flex:0 0 auto}
 .nccucard .state{overflow:hidden;text-overflow:ellipsis}
@@ -532,6 +542,23 @@ button,.tab,label,summary,.chip,.dsblock,.chartdotbtn,.rcheck,.xbtn,.eqmode,.eqd
 .ccown button{border:0;background:transparent;color:var(--acc);font-family:var(--font);font-size:11px;
   font-weight:900;padding:2px 5px;cursor:pointer}
 .ccown button.ccx{color:var(--mut)}
+/* adding a to-do from the sign-out card itself: one word until it is wanted,
+   so a board of fifteen patients is not fifteen open text boxes */
+.sotodoadd{display:flex;align-items:center;gap:4px;margin-top:6px}
+.sotodoadd.open{border:1px dashed var(--acc);border-radius:999px;padding:1px 3px 1px 9px}
+.sotodoadd input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);
+  font-family:var(--font);font-size:12.5px;font-weight:700;padding:5px 0;outline:none}
+.sotodoadd input::placeholder{color:var(--mut);font-weight:600}
+.sotodoadd button{border:0;background:transparent;color:var(--acc);font-family:var(--font);
+  font-size:13px;font-weight:900;padding:4px 7px;cursor:pointer;flex:0 0 auto;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.sotodoadd button.ccx{color:var(--mut)}
+button.sotodopick{border:1px dashed var(--line);background:transparent;color:var(--mut);border-radius:999px;
+  font-family:var(--font);font-size:10.5px;font-weight:800;padding:3px 10px;cursor:pointer;flex:0 0 auto}
+button.sotodopick:hover,button.sotodopick:focus-visible{color:var(--acc);border-color:var(--acc);outline:none}
+/* thumb-sized without changing the layout, the way the other small controls do it */
+.sotodoadd button{position:relative}
+.sotodoadd button::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 button.ccpick{border:1px dashed var(--line);background:transparent;color:var(--mut);border-radius:999px;
   font-family:var(--font);font-size:10.5px;font-weight:800;padding:3px 9px;cursor:pointer;max-width:200px}
 button.ccpick:hover{color:var(--acc);border-color:var(--acc)}
@@ -1460,7 +1487,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.365 · 2026-12-27</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.368 · 2026-12-28</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -2016,6 +2043,13 @@ ICP mgmt (mannitol, sedation) · BP goal · seizure meds/LTM · active medical i
 <details class="ref"><summary>Phone directory (searchable)</summary><div class="rb">
 <input class="refsearch" id="phoneq" placeholder="Search… e.g. MRI, NCCU, blood bank" oninput="renderPhones()">
 <div class="pre" id="phonelist"></div>
+</div></details>
+
+<details class="ref"><summary>Scheduler &amp; APP directory</summary><div class="rb">
+<input class="refsearch" id="schedq" placeholder="Search… surgeon, scheduler, APP or number" oninput="renderSchedulers()">
+<div id="schedlist"></div>
+<p class="note">Numbers as printed on the directory, no area code added. Coverage as of <b>12/10/2026</b> — confirm it still holds.</p>
+<p class="howtokeys">who schedules · scheduler · schedulers · referral specialist · office number · booking · APP · advanced practice · coverage · covering · attending · fellow · surgeon · who do I call</p>
 </div></details>
 
 <details class="ref"><summary>Room codes</summary><div class="rb"><div class="pre">5ISC wkrm 0305# · 5ISC supply 5678#
@@ -4203,6 +4237,22 @@ function migrate(d){
       r.examHist=out.slice(-3);
     });
   }
+  // Deletions from the exam trend used to be recorded as bare text, with no
+  // time, which made them a permanent blacklist: an exam re-read later was
+  // deleted all over again by the other device's copy. Date the ones already
+  // on file from the record itself, so they still bury the readings they were
+  // made over while anything read from now on survives. updatedAt travels with
+  // the record, so both devices date a given deletion identically.
+  if(!d.examHistGoneDated){
+    d.examHistGoneDated=true;
+    (d.rounds||[]).concat(d.consults||[],d.formerWounds||[]).forEach(r=>{
+      if(!r||!Array.isArray(r.examHistGone)||!r.examHistGone.length)return;
+      const at=(r.examHistGoneAt&&typeof r.examHistGoneAt==="object")?r.examHistGoneAt:{};
+      const when=r.updatedAt||r.created||0;
+      r.examHistGone.forEach(k=>{if(k&&at[k]===undefined&&when)at[k]=when});
+      r.examHistGoneAt=at;
+    });
+  }
   slotCustomScan(d);                 // patient-named rows have to exist before anything renders
   d.round24=!!d.round24;
   d.round24At=d.round24At||0;
@@ -4481,7 +4531,7 @@ function compactBoardForStartup(){
   (S.rounds||[]).forEach(r=>{r.collapsed=true});
   startupCompactBoard=false;
 }
-function renderAll(){renderDayMarks();render();renderRounds();renderNccu();renderTodos();renderHowTos();renderPhones();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);filterRefs();examGrowAll()}
+function renderAll(){renderDayMarks();render();renderRounds();renderNccu();renderTodos();renderHowTos();renderPhones();renderSchedulers();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);filterRefs();examGrowAll()}
 // "how to epic WICU" is three filler-ish words and two that matter; matching the
 // whole string as one substring found nothing, so match word by word instead
 const REF_FILLER=["how","to","do","i","a","an","the","for","from","in","on","of","at","my","me","is","it","and","with","get","got"];
@@ -9033,16 +9083,38 @@ function examTextKey(t){return String(t||"").replace(/\s+/g," ").trim().toLowerC
 // The trend merges as a union, so without this a deleted exam simply came back
 // from the other device. A deletion is remembered by text, and forgotten again
 // the moment that exam is genuinely re-read and recorded.
+//
+// Each deletion carries WHEN it happened, for the same reason a deleted card's
+// tombstone does. Without that stamp the list was a permanent blacklist of
+// exam texts: clearing a key on the device that re-read the exam meant nothing,
+// because the other device's copy came straight back through the union below
+// and deleted the new entry again. Neuro exams repeat verbatim all day
+// ("follows commands, MAE 5/5"), so writing one on the phone that had once
+// been deleted on the laptop left the exam itself syncing fine while its trend
+// entry vanished — the exam arriving, but not completely.
+function examHistGoneStamps(r){
+  if(!r)return {};
+  if(!r.examHistGoneAt||typeof r.examHistGoneAt!=="object")r.examHistGoneAt={};
+  return r.examHistGoneAt;
+}
 function examHistForget(r,texts){
   if(!r)return;
-  const gone=(r.examHistGone||[]).slice();
-  (texts||[]).forEach(t=>{const k=examTextKey(t);if(k&&gone.indexOf(k)<0)gone.push(k)});
+  const gone=(r.examHistGone||[]).slice(),at=examHistGoneStamps(r),now=sxNow();
+  (texts||[]).forEach(t=>{
+    const k=examTextKey(t);if(!k)return;
+    if(gone.indexOf(k)<0)gone.push(k);
+    at[k]=now;
+  });
   r.examHistGone=gone.slice(-40);
+  // keep the stamps to the keys still being carried
+  const live={};r.examHistGone.forEach(k=>{if(at[k])live[k]=at[k]});
+  r.examHistGoneAt=live;
 }
 function examHistRemember(r,text){
   const k=examTextKey(text);
-  if(!r||!k||!Array.isArray(r.examHistGone))return;
-  r.examHistGone=r.examHistGone.filter(x=>x!==k);
+  if(!r||!k)return;
+  if(Array.isArray(r.examHistGone))r.examHistGone=r.examHistGone.filter(x=>x!==k);
+  if(r.examHistGoneAt&&r.examHistGoneAt[k]!==undefined)delete r.examHistGoneAt[k];
 }
 // One exam per change: an identical re-read only re-times the entry it matches.
 function examHistRecord(r,text,ts){
@@ -15432,20 +15504,62 @@ function nccuTodoToggle(id,i){
   r.updatedAt=Date.now();
   renderNccu();renderRounds();render();renderTodos();flushAutosave();
 }
-function nccuTodoAdd(id){
-  const r=findAny(id);if(!r)return;
-  const el=document.getElementById("nccutodoin_"+id);if(!el)return;
-  const v=el.value.trim();if(!v){el.focus();return}
+// One way of putting a to-do on a patient, whichever box it was typed into:
+// the sign-out card, the template panel, anywhere else later. Everything that
+// has to happen for it to reach the other lists and the other device happens
+// here, once.
+function nccuTodoAddText(id,text){
+  const r=findAny(id);if(!r)return false;
+  const v=String(text==null?"":text).trim();if(!v)return false;
   const list=nccuTodoArr(r);
-  if(list.some(x=>String(x.t||"").toLowerCase()===v.toLowerCase())){showToast("Already on the list");el.value="";return}
+  if(list.some(x=>String(x.t||"").toLowerCase()===v.toLowerCase())){showToast("Already on the list");return true}
   list.push({t:v,done:false,ts:sxNow()});
-  el.value="";
   r.updatedAt=Date.now();
   if(nccuIsRound(r))syncRoundTodosToBoard(r,[v]);
   else syncBoardTodoToRounds(r);
-  renderNccu();renderRounds();render();flushAutosave();
-  const nx=document.getElementById("nccutodoin_"+id);if(nx)nx.focus();
+  renderNccu();renderRounds();render();renderTodos();flushAutosave();
   showToast("To-do added — "+soLabel(r));
+  return true;
+}
+function nccuTodoAdd(id){
+  const el=document.getElementById("nccutodoin_"+id);if(!el)return;
+  const v=el.value.trim();if(!v){el.focus();return}
+  if(!nccuTodoAddText(id,v))return;
+  el.value="";
+  const nx=document.getElementById("nccutodoin_"+id);if(nx)nx.focus();
+}
+// Adding a to-do from the sign-out view itself. Sign-out is when the work you
+// are handing over gets named, so it was the one list you could not add to
+// without leaving the view for the template panel. Folded behind one word so a
+// board of fifteen patients does not become fifteen text boxes.
+let soTodoTyping={};
+function soTodoOpen(id,on){
+  if(on)soTodoTyping={};              // only ever one open at a time
+  soTodoTyping[id]=!!on;
+  renderNccu();
+  if(on){const el=document.getElementById("sotodoin_"+id);if(el)el.focus()}
+}
+function soTodoAddFromCard(id){
+  const el=document.getElementById("sotodoin_"+id);if(!el)return;
+  const v=el.value.trim();if(!v){el.focus();return}
+  if(!nccuTodoAddText(id,v))return;
+  // stay open: at sign-out they come in threes
+  const nx=document.getElementById("sotodoin_"+id);
+  if(nx){nx.value="";nx.focus()}
+}
+function soTodoAddHtml(r){
+  if(!r||!r.id)return "";
+  if(!soTodoTyping[r.id])
+    return '<div class="sotodoadd"><button type="button" class="sotodopick" '+
+      'title="Add a to-do for this patient" '+
+      'onclick="event.stopPropagation();soTodoOpen(\''+r.id+'\',true)">+ to-do\u2026</button></div>';
+  return '<div class="sotodoadd open" onclick="event.stopPropagation()">'+
+    '<input type="text" id="sotodoin_'+r.id+'" placeholder="What needs doing\u2026" '+
+      'autocomplete="off" '+
+      'onkeydown="if(event.key===\'Enter\'){event.preventDefault();soTodoAddFromCard(\''+r.id+'\')}'+
+      'else if(event.key===\'Escape\'){soTodoOpen(\''+r.id+'\',false)}">'+
+    '<button type="button" title="Add it" onclick="event.stopPropagation();soTodoAddFromCard(\''+r.id+'\')">\uff0b</button>'+
+    '<button type="button" class="ccx" title="Done adding" onclick="event.stopPropagation();soTodoOpen(\''+r.id+'\',false)">\u00d7</button></div>';
 }
 function nccuTodoRemove(id,i){
   const r=findAny(id);if(!r)return;
@@ -15614,7 +15728,7 @@ function nccuCardHtml(r){
         '<span class="rprob">'+esc(soTextShort(r,one,false))+'</span>'+
         '<span class="car">▸</span>'+
       '</div>'+
-      nccuCompactTodoHtml(r)+
+      nccuCompactTodoHtml(r)+soTodoAddHtml(r)+
     '</div>';
   }
   return '<div class="card nccucard hastrash'+(compact?' compact':'')+'" data-id="'+r.id+'">'+
@@ -15624,7 +15738,7 @@ function nccuCardHtml(r){
     ready+roundBaselineChip(r)+'</div>'+
     '<button type="button" class="btn sec sm nccucompacttoggle" onclick="event.stopPropagation();toggleOneNccuCompact(\''+r.id+'\')">'+(compact?'Expand':'Compact')+'</button></div>'+
     '<div class="state" style="color:#c8d3e4">'+esc(one)+'</div>'+
-    nccuChartRowHtml(r)+
+    nccuChartRowHtml(r)+soTodoAddHtml(r)+
     roundBaselineDiffHtml(r)+
     body+
     '<div class="cardbtns" style="display:flex;align-items:center">'+
@@ -17465,11 +17579,20 @@ function mergeWorkRecord(primary,secondary){
   primary.tasks=mergeWorkArray(primary.tasks,secondary.tasks,primary,secondary);
   ["workDeleted","workRestored"].forEach(field=>{const a=primary[field]||{},b=secondary[field]||{};primary[field]={};Object.keys(Object.assign({},a,b)).forEach(k=>primary[field][k]=Math.max(a[k]||0,b[k]||0))});
   primary.doneKeys=mergeDoneList(primary,secondary).filter(k=>!workRemoved(primary,k));
-  if(Array.isArray(primary.examHistGone)||Array.isArray(secondary.examHistGone)){
+  if(Array.isArray(primary.examHistGone)||Array.isArray(secondary.examHistGone)
+     ||primary.examHistGoneAt||secondary.examHistGoneAt){
     const g=(primary.examHistGone||[]).concat(secondary.examHistGone||[]);
     primary.examHistGone=g.filter((x,i,a)=>a.indexOf(x)===i).slice(-40);
+    // the latest deletion of a given exam text wins, and an exam re-read after
+    // it is newer than the deletion, so it is not swept away a second time
+    const pa=primary.examHistGoneAt||{},sa=secondary.examHistGoneAt||{},at={};
+    primary.examHistGone.forEach(k=>{
+      const t=Math.max(pa[k]||0,sa[k]||0);
+      if(t)at[k]=t;
+    });
+    primary.examHistGoneAt=at;
   }
-  primary.examHist=mergeExamHist(primary.examHist,secondary.examHist,primary.examHistGone);
+  primary.examHist=mergeExamHist(primary.examHist,secondary.examHist,primary.examHistGone,primary.examHistGoneAt);
   primary.sx=mergeSxArray(primary.sx,secondary.sx,primary,secondary);
   mergeRoundCheckState(primary,secondary);
   (primary.steps||[]).concat(primary.tasks||[]).forEach(t=>{if(t&&wasDone(primary,t.t)){t.done=true;t.dueISO=null}});
@@ -17478,14 +17601,20 @@ function mergeWorkRecord(primary,secondary){
 // The last three exams are a log, not a value: an exam written on the phone
 // and one written on the computer are both true, so take the union and keep
 // the three most recent rather than letting one device's list win outright.
-function mergeExamHist(a,b,gone){
+function mergeExamHist(a,b,gone,goneAt){
   if(!Array.isArray(a)&&!Array.isArray(b))return a||b;
   const dead=Array.isArray(gone)?gone:[];
+  const deadAt=(goneAt&&typeof goneAt==="object")?goneAt:{};
   const out=[],seen={};
   (Array.isArray(a)?a:[]).concat(Array.isArray(b)?b:[]).forEach(h=>{
     const t=String(h&&h.text||"").trim();if(!t)return;
     const k=examTextKey(t),ts=h.ts||0;
-    if(dead.indexOf(k)>=0)return;
+    // A deletion only buries the readings it was made over. An exam read again
+    // afterwards is a new reading of the same words, not the one that was
+    // deleted, so it stays. A tombstone with no stamp is older data and still
+    // buries the text outright, or every exam deleted before this version
+    // would come back on the next sync.
+    if(dead.indexOf(k)>=0&&(deadAt[k]===undefined||deadAt[k]>=ts))return;
     if(seen[k]!==undefined){const at=out[seen[k]];if(ts>(at.ts||0)){at.ts=ts;at.text=t}return}
     seen[k]=out.length;out.push({ts:ts,text:t});
   });
@@ -18255,6 +18384,71 @@ W&I BABY LOGISTICS — Express care new chart 43000 · OR own chart 45119 · NIC
 Medicine consult 350-2365 · Nursing admin (beds) 255-0707 · Ortho consult/spine 350-1326 · Ortho known/trauma 350-1675 · Path 45169 (cytology on site 45231, rush 45441)
 Pedi sedation 46091 (same day 42035) · Pharmacy 44119,2 · Rad onc 43600 · Safety net 47233 · Discharge delay XR 45182
 Surg1 thoracic 350-0693 · Surg2 CR 350-0732 · Surg3 surg onc 350-0950 · Trauma intern 350-2634 · Trauma senior 350-2727 · Vascular neurology 350-0795 · Vascular surgery 350-1006`;
+// Who books for whom. The wall directory answers one question from one
+// direction; this answers it from any — type a surgeon, a scheduler, an APP, or
+// a number, and the whole row comes back. Coverage sits on the row it affects
+// rather than in a footnote you have to cross-reference while the phone rings.
+// [surgeon, referral specialist / scheduler, office number, APP, coverage note, lead override]
+const SCHEDULERS=[
+ ["Wael Asaad","Deimi Batres","606-3343","Sarah Bibeault",""],
+ ["Clark Chen","Elisabeth (Lisa) Pellegrino","793-9175","Marcus Weimar","Lisa out — Evelyn Alves covering"],
+ ["Deus Cielo","Mariana Thompson","793-9158","Eva Belanger","Eva has not started — Julia Britto covering"],
+ ["Curtis Doberstein","Cindy Policelli","793-9169","Stephanie Brown",""],
+ ["Ziya Gokaslan","Evelyn Alves","793-9160","Sharonda Keith",""],
+ ["Maria Guglielmo","Michelle Santos","606-6360","Martina Schulz",""],
+ ["Petra Klinge","Reina Douyon","793-9123","Sarah Richardson","Sarah Richardson out — Paula Reisler covering"],
+ ["David Kurland","Tara Gilmete","606-6365","Gabriella Scarcella",""],
+ ["Christine Lee","Jocelyn Garcia de la Cruz","444-8522","Tara Rodrigues",""],
+ ["Athar Malik","Deimi Batres","606-3343","Sarah Bibeault",""],
+ ["Krisztina Moldovan","Nicole Barber","606-8380","Paula Reisler",""],
+ ["Tianyi Niu","Leah Kunzmann","444-5195","Emanuela Antonellis",""],
+ ["Adetokunbo Oyelese","Nikole Tavares","793-9129","Sara Armstrong",""],
+ ["Prakash Sampath","Sheri Dutra","606-5891","","No assigned APP — David Coletta covering"],
+ ["Rahul Sastry","Nikole Tavares","793-9129","Lindsey Maroney","Lindsey Maroney has not started"],
+ ["Elias Shaaya","Yamilete Reynoso","793-9134","Julia Britto",""],
+ ["Patricia Sullivan","Daisy Martinez-Johnson","444-8534","Kevin Santilli",""],
+ ["Konstantina Svokos","Jessica Martins","793-9153","Natalie Stiles",""],
+ ["Radmehr Torabi","Nicole Barber","606-8380","Paula Reisler",""],
+ ["Theresa Williamson","Jahlyne Ilarraza","444-5201","David Coletta",""]
+];
+const SCHED_FELLOWS=[
+ ["Yaw Tachie-Baffour","Alexis Pennington","444-8567","",""],
+ ["Yohannes Ghenbot","Alexis Pennington","444-8567","",""],
+ ["Rasha Elbady Ahmed","Alexis Pennington","444-8567","","","Elbady Ahmed"],
+ ["Daniel Biro","Deimi Batres","606-3343","",""]
+];
+function schedSurname(n){const p=String(n||"").trim().split(/\s+/);return p[p.length-1]||String(n||"")}
+function schedLead(row){return row[5]||schedSurname(row[0])}
+function schedLineText(row){
+  return schedLead(row)+" — "+row[1]+" "+row[2]+(row[3]?" · APP "+row[3]:"")+(row[4]?" ("+row[4]+")":"");
+}
+function schedCopy(kind,i){
+  const row=(kind==="f"?SCHED_FELLOWS:SCHEDULERS)[i];if(!row)return;
+  toClip(schedLineText(row));
+  showToast("Copied — "+schedLead(row));
+}
+function schedRowHtml(row,kind,i){
+  return '<div class="calrow schedrow" onclick="schedCopy(\''+kind+'\','+i+')">'+
+    '<span class="cwho" title="'+esc(row[0])+'">'+esc(schedLead(row))+'</span>'+
+    '<span class="cprob">'+esc(row[1])+' <b class="schednum">'+esc(row[2])+'</b>'+
+      (row[3]?'<span class="csub">APP '+esc(row[3])+'</span>':"")+
+      (row[4]?'<span class="schedcover">'+esc(row[4])+'</span>':"")+
+    '</span><span class="ctime">⧉</span></div>';
+}
+function renderSchedulers(){
+  const el=document.getElementById("schedlist");if(!el)return;
+  const box=document.getElementById("schedq");
+  const local=(box?box.value:"").trim().toLowerCase();
+  const terms=[local,globalSearch.trim().toLowerCase()].filter(Boolean).join(" ").split(/\s+/).filter(Boolean);
+  // the first name is searchable even though the row leads with the surname
+  const keep=row=>!terms.length||terms.every(q=>row.join(" ").toLowerCase().includes(q));
+  const att=SCHEDULERS.map((r,i)=>[r,i]).filter(([r])=>keep(r));
+  const fel=SCHED_FELLOWS.map((r,i)=>[r,i]).filter(([r])=>keep(r));
+  let html="";
+  if(att.length)html+=att.map(([r,i])=>schedRowHtml(r,"a",i)).join("");
+  if(fel.length)html+='<h4 class="schedh">Fellows</h4>'+fel.map(([r,i])=>schedRowHtml(r,"f",i)).join("");
+  el.innerHTML=html||'<div class="empty" style="padding:12px">No match.</div>';
+}
 function renderPhones(){
   const el=document.getElementById("phonelist");if(!el)return;
   const local=(document.getElementById("phoneq")?document.getElementById("phoneq").value:"").trim().toLowerCase();

@@ -2459,3 +2459,155 @@ const slotShutResult=(function(){
     throw new Error("the dismiss button has no thumb-sized hit area");
   report("PASS the EVD box can be dismissed on a patient who has no drain");
 })();
+
+// v0.0.366 — an exam re-read after it was once deleted from the trend has to
+// survive the merge. The deletion list was bare text with no time, so it was a
+// permanent blacklist: the device that re-read the exam cleared its own copy of
+// the key, and the other device's copy came straight back through the union and
+// deleted the new entry again. Neuro exams repeat verbatim, so this showed up
+// as the exam syncing but its trend entry never arriving.
+(function(){
+  var f = source.match(/function examHistForget\(r,texts\)\{[\s\S]*?\n\}/)[0];
+  if(f.indexOf("examHistGoneAt")<0&&f.indexOf("examHistGoneStamps")<0)
+    throw new Error("a deletion from the trend is still recorded with no time");
+  if(f.indexOf("sxNow()")<0)
+    throw new Error("the deletion is not dated from the shared clock");
+  var rm = source.match(/function examHistRemember\(r,text\)\{[\s\S]*?\n\}/)[0];
+  if(rm.indexOf("examHistGoneAt")<0)
+    throw new Error("re-reading an exam leaves the deletion's date behind");
+  // the merge has to compare the deletion's time against the reading's time
+  var m = source.match(/function mergeExamHist\(([^)]*)\)\{[\s\S]*?\n\}/);
+  if(m[1].indexOf("goneAt")<0)
+    throw new Error("the trend merge is not given the deletion dates");
+  if(!/deadAt\[k\]===undefined\|\|deadAt\[k\]>=ts/.test(m[0]))
+    throw new Error("a deletion still buries a reading made after it");
+  // an undated deletion is older data and must still bury the text outright,
+  // or every exam deleted before this version comes back on the next sync
+  if(m[0].indexOf("deadAt[k]===undefined")<0)
+    throw new Error("deletions already on file would stop holding");
+  // the dates are merged by hand, newest deletion winning, not field-wholesale
+  var w = source.match(/function mergeWorkRecord\(primary,secondary\)\{[\s\S]*?\n\}/)[0];
+  if(!/Math\.max\(pa\[k\]\|\|0,sa\[k\]\|\|0\)/.test(w))
+    throw new Error("the deletion dates do not merge to the latest one");
+  if(w.indexOf("primary.examHistGoneAt")<0)
+    throw new Error("the deletion dates never reach the merged record");
+  if(!/mergeExamHist\(primary\.examHist,secondary\.examHist,primary\.examHistGone,primary\.examHistGoneAt\)/.test(w))
+    throw new Error("the trend merge is called without the dates");
+  // merged by hand, so it must stay out of the wholesale field list
+  var mf = source.match(/const MERGE_FIELDS=\[[\s\S]*?\];/)[0];
+  if(mf.indexOf("examHistGoneAt")>=0)
+    throw new Error("examHistGoneAt would be overwritten wholesale as well");
+  // and the deletions already on file get dated from the record itself
+  if(source.indexOf("examHistGoneDated")<0)
+    throw new Error("deletions already on file are never dated, so the fix misses existing patients");
+  var mig = source.match(/if\(!d\.examHistGoneDated\)\{[\s\S]*?\n  \}/)[0];
+  if(mig.indexOf("r.updatedAt||r.created")<0)
+    throw new Error("both devices have to date a given deletion identically");
+  report("PASS an exam re-read after being deleted from the trend survives the merge");
+})();
+
+// v0.0.367 — to-dos can be added from the sign-out view itself. Sign-out is
+// when the work being handed over gets named, and it was the one list you
+// could not add to without leaving the view for the template panel.
+(function(){
+  // one add path, shared, so a to-do typed anywhere reaches the other lists
+  // and the other device the same way
+  var core = source.match(/function nccuTodoAddText\(id,text\)\{[\s\S]*?\n\}/);
+  if(!core) throw new Error("there is no shared way to put a to-do on a patient");
+  core = core[0];
+  if(core.indexOf("ts:sxNow()")<0)
+    throw new Error("a to-do added this way is not stamped, so it loses the merge");
+  if(core.indexOf("syncRoundTodosToBoard")<0||core.indexOf("syncBoardTodoToRounds")<0)
+    throw new Error("a to-do added this way does not reach the linked card");
+  if(core.indexOf("flushAutosave()")<0)
+    throw new Error("a to-do added this way is not written out at once");
+  if(!/renderTodos\(\)/.test(core))
+    throw new Error("the to-do board is not told about it");
+  if(core.indexOf("Already on the list")<0)
+    throw new Error("the same to-do can be added twice");
+  // the template panel's box now goes through that same path
+  var panel = source.match(/function nccuTodoAdd\(id\)\{[\s\S]*?\n\}/)[0];
+  if(panel.indexOf("nccuTodoAddText(")<0)
+    throw new Error("the template panel still has its own copy of the add");
+  // the card's own box
+  var card = source.match(/function soTodoAddFromCard\(id\)\{[\s\S]*?\n\}/)[0];
+  if(card.indexOf("nccuTodoAddText(")<0)
+    throw new Error("the sign-out card has its own copy of the add");
+  // its input must not collide with the template panel's, which can be open too
+  if(card.indexOf("sotodoin_")<0||card.indexOf("nccutodoin_")>=0)
+    throw new Error("the two to-do boxes would share one element id");
+  if(!/nx\.value="";nx\.focus\(\)/.test(card))
+    throw new Error("the box does not stay ready for the next one");
+  // folded away until wanted: a board of fifteen must not be fifteen text boxes
+  var html = source.match(/function soTodoAddHtml\(r\)\{[\s\S]*?\n\}/)[0];
+  if(html.indexOf("soTodoTyping[r.id]")<0)
+    throw new Error("the box is always open");
+  if(html.indexOf("+ to-do")<0)
+    throw new Error("there is nothing to tap to open it");
+  if(html.indexOf("event.stopPropagation()")<0)
+    throw new Error("tapping it would fold the compact card instead");
+  if(html.indexOf("\\'Escape\\'")<0&&html.indexOf("Escape")<0)
+    throw new Error("there is no way out of the box with the keyboard");
+  var open = source.match(/function soTodoOpen\(id,on\)\{[\s\S]*?\n\}/)[0];
+  if(open.indexOf("soTodoTyping={}")<0)
+    throw new Error("more than one card's box can be open at a time");
+  // on both the compact and the expanded card
+  var c = source.match(/function nccuCardHtml\(r\)\{[\s\S]*?\n\}/)[0];
+  if((c.match(/soTodoAddHtml\(r\)/g)||[]).length<2)
+    throw new Error("the adder is missing from one of the two card states");
+  // thumb-sized on the phone without changing the layout
+  if(!/\.sotodoadd button::after\{content:"";position:absolute/.test(source))
+    throw new Error("the buttons are too small to hit on a phone");
+  report("PASS a to-do can be added from the sign-out card, on both card states");
+})();
+
+// ---- v0.0.368: scheduler & APP directory in the reference guide ----
+(function(){
+  const need=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" "+msg);
+  const no=(re,msg)=>report((re.test(source)?"FAIL":"PASS")+" "+msg);
+
+  need(/const SCHEDULERS=\[/, "the attending/scheduler directory is a data table, not markup");
+  need(/const SCHED_FELLOWS=\[/, "fellows are their own table");
+  // every attending on the printed directory, each with a number
+  const block=(source.match(/const SCHEDULERS=\[([\s\S]*?)\n\];/)||[])[1]||"";
+  const rows=block.split("\n").filter(l=>/^\s*\[/.test(l));
+  report((rows.length===20?"PASS":"FAIL")+" 20 attendings in the directory (got "+rows.length+")");
+  report((rows.every(l=>/"\d{3}-\d{4}"/.test(l))?"PASS":"FAIL")+" every attending row carries an office number");
+  const fblock=(source.match(/const SCHED_FELLOWS=\[([\s\S]*?)\n\];/)||[])[1]||"";
+  const frows=fblock.split("\n").filter(l=>/^\s*\[/.test(l));
+  report((frows.length===4?"PASS":"FAIL")+" 4 fellows in the directory (got "+frows.length+")");
+
+  // coverage sits on the row it affects, not in a footnote
+  need(/Lisa out — Evelyn Alves covering/, "Chen's row carries its own coverage note");
+  need(/Eva has not started — Julia Britto covering/, "Cielo's row carries its own coverage note");
+  need(/Sarah Richardson out — Paula Reisler covering/, "Klinge's row carries its own coverage note");
+  need(/No assigned APP — David Coletta covering/, "Sampath's row says covering, not assigned");
+  no(/"David Coletta","APP coverage by David Coletta"/, "Sampath's row does not say the same thing twice");
+  need(/Lindsey Maroney has not started/, "Sastry's row carries its own coverage note");
+
+  // searching from any direction
+  need(/function renderSchedulers\(\)\{/, "the directory has its own renderer");
+  need(/function renderSchedulers\(\)\{[\s\S]{0,140}const box=document\.getElementById\("schedq"\)/, "the section's own search box feeds it");
+  need(/\[local,globalSearch\.trim\(\)\.toLowerCase\(\)\]/, "the global search reaches the directory too");
+  need(/terms\.every\(q=>row\.join\(" "\)\.toLowerCase\(\)\.includes\(q\)\)/, "a row matches on any of its fields — surgeon, scheduler, APP or number");
+  need(/renderHowTos\(\);renderPhones\(\);renderSchedulers\(\);/, "renderAll draws the directory, so the omnibox can find it");
+  need(/id="schedq"[\s\S]{0,200}id="schedlist"/, "the section markup has both the box and the list");
+  need(/Scheduler &amp; APP directory/, "the section is titled so it can be found");
+
+  // a name whose surname is not its last word still reads right
+  need(/function schedLead\(row\)\{return row\[5\]\|\|schedSurname\(row\[0\]\)\}/, "a row can override the name it leads with");
+  need(/"Rasha Elbady Ahmed",[^\n]*"Elbady Ahmed"/, "Elbady Ahmed leads with both words");
+  need(/class="cwho" title="'\+esc\(row\[0\]\)/, "the row's full name is a press away");
+
+  // tap to copy, the way the booking templates do
+  need(/function schedCopy\(kind,i\)\{/, "a row copies");
+  need(/toClip\(schedLineText\(row\)\);/, "it copies the whole answer, not just the number");
+  need(/showToast\("Copied — "\+schedLead\(row\)\)/, "and says whose row it copied");
+
+  // the caveats the directory was transcribed with
+  need(/Numbers as printed on the directory, no area code added/, "the no-area-code caveat is on the section");
+  need(/Coverage as of <b>12\/10\/2026<\/b>/, "the coverage date is on the section");
+  need(/\.schedrow \.schednum\{/, "the number is the emphasised part of the row");
+  no(/const SCHED_ASOF/, "no unread constant left behind");
+  need(/\.schedrow \.schedcover\{[^}]*color:var\(--e2\)/, "coverage is flagged amber — red stays for what is urgent");
+})();
