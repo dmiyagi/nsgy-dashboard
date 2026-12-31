@@ -12,6 +12,8 @@ const names=['savedContentFingerprint','save','compactBoardForStartup','renderRe
 const optionConstants=(appSource.match(/const EX_[A-Z_]+_OPTS=[^\n]+/g)||[]).join("\n")+"\n"+(appSource.match(/const EX_GRADES=[^\n]+/)||[""])[0];
 const labelConstant=(appSource.match(/const EX_LABELS=[^\n]+/)||[""])[0];
 const setup=`
+const SPINE_UE=["Delt","Bi","Tri","WE","FF","FA"],SPINE_LE=["IP","Quad","AT","EHL","Gastroc"];
+const spineMusclesFor=l=>/ue$/i.test(String(l||""))?SPINE_UE:SPINE_LE;
 ${optionConstants}
 ${labelConstant}
 const assert=(value,message)=>{if(!value)throw new Error(message)};
@@ -268,7 +270,9 @@ const SLOT_SEED=[{k:'drain',f:'goal',re:/\\b(evd\\s*(?:at|@)\\s*[-\\d]+)/i}];
 const slotVal=(r,k,f)=>((r.slots||{})[k]||{})[f]||'';
 // this suite is about sorting notes, not about filing plans or de-duplicating
 // a row; those are covered in so-board.js
-const soFilePlans=()=>0,soFileRemovals=()=>0,slotVisibleFields=()=>[],slotRowSaysAlready=()=>false,slotSaySame=()=>false;
+let slotFilingPm=false;
+const slotClauseSplit=l=>String(l||"").split(/\s*[,;.]\s*/);
+const soFilePlans=()=>0,soFileWhy=()=>0,soFileConsults=()=>0,soFileRemovals=()=>0,slotVisibleFields=()=>[],slotRowSaysAlready=()=>false,slotSaySame=()=>false;
 const slotUpdate=(r,k,f,v)=>{r.slots=r.slots||{};r.slots[k]=r.slots[k]||{};r.slots[k][f]=v};
 `;
 const handoffChecks=`

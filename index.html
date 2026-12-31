@@ -992,6 +992,9 @@ button.acupick.on{box-shadow:0 0 0 2px rgba(90,162,255,.22);border-color:var(--a
 .prockit button{font-size:11px;font-weight:800;padding:4px 10px;border-radius:7px;border:1px solid var(--purp);background:transparent;color:var(--purp);cursor:pointer;font-family:var(--font);margin-right:5px}
 /* reference search */
 .refsearch{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:9px;color:var(--text);font-family:var(--font);font-size:14px;padding:9px 11px;margin-bottom:8px}
+/* what the afternoon added, so it reads as new rather than as baseline */
+mark.pmnew{background:rgba(255,209,102,.16);color:inherit;border-radius:4px;
+  padding:0 3px;box-shadow:inset 0 -1px 0 rgba(255,209,102,.5)}
 .pre{white-space:pre-wrap;font-size:12.5px;color:#c8d3e4;line-height:1.5}
 /* Reference tables. Columns held apart by spaces wrap into nonsense on a
    phone, so a row is a grid that stacks: label above value under 480px. */
@@ -1523,7 +1526,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.380 · 2026-12-30</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.383 · 2026-12-30</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -8545,10 +8548,15 @@ function soRefreshFromText(r,txt,mode){
   // a written plan says where each line goes; the readers below only look at
   // what it did not already claim, or the same text would file twice
   const filed={};
+  // "update" is the daytime pass: what it files is new since this morning
+  const wasPm=slotFilingPm;slotFilingPm=(mode!=="set");
   let n=soFileLabelledLines(r,t,filed);
   SLOT_SEED.forEach(seed=>{if(!filed[seed.k])n+=slotSeedApply(r,seed,t,mode)});
   n+=soFilePlans(r,t,mode);
+  n+=soFileWhy(r,t,mode);
+  n+=soFileConsults(r,t,mode);
   n+=soFileRemovals(r,t);
+  slotFilingPm=wasPm;
   if(n)r.updatedAt=Date.now();
   return n;
 }
@@ -8558,7 +8566,10 @@ function soRefreshFromText(r,txt,mode){
 // — it does not belong in the box that holds where the drain is sitting — but
 // it is the half of the row somebody has to act on. It gets its own box on
 // the row it belongs to, and reads as its own sentence on the card.
-const PLAN_LEAD=/^(?:and |then |so )?(?:we(?:'ll| will)? )?(?:will\b|plan(?:ning|s)?\b|going to\b|hop(?:e|ing) to\b|would like to\b|wants? to\b|aim(?:ing)? to\b|intend(?:ing)? to\b|may\b|might\b|consider(?:ing)?\b|anticipate\b|needs? to\b|awaiting\b|await\b)/i;
+// The second half is the imperative, which is how an instruction is actually
+// written in a sign-out: "Get another MRI in several weeks", "Follow OR
+// cultures", "Recheck Na" — no "will" in front of any of them.
+const PLAN_LEAD=/^(?:and |then |so )?(?:we(?:'ll| will)? )?(?:will\b|plan(?:ning|s)?\b|going to\b|hop(?:e|ing) to\b|would like to\b|wants? to\b|aim(?:ing)? to\b|intend(?:ing)? to\b|may\b|might\b|consider(?:ing)?\b|anticipate\b|needs? to\b|awaiting\b|await\b|get\b|obtain\b|order\b|repeat\b|recheck\b|re-?check\b|follow\b|f\/u\b|check\b|monitor\b|call\b|notify\b|page\b|trend\b|wean\b|advance\b|titrat\w*|arrange\b|book\b|schedule\b)/i;
 // ...and the ones written back to front: "trach/peg planning", "CTH pending"
 const PLAN_TAIL=/\b(?:plann(?:ed|ing)|pending|to follow|tbd)\s*$/i;
 // What was already done about it. "goal euna (140) given fwf q6" is a goal and
@@ -8590,10 +8601,12 @@ function slotPlanKind(t){
   }
   return "";
 }
+const PLAN_NOTHING=/^(?:the\s+)?(?:final\s+)?plans?$|^plan of care$/i;
 const PLAN_EMPTY=/^(?:these|those|this|that|it|they)\s+(?:are|is|was|were)\b/i;
 function slotPlanClause(t){
   const s=String(t||"").trim().replace(/^[\s\-•*·]+/,"");
   if(PLAN_EMPTY.test(s))return "";   // "these are pending" names nothing
+  if(PLAN_NOTHING.test(s))return "";  // "follow ID final plan" left the bare word "plan"
   return slotPlanKind(s)?s:"";
 }
 // A note does not always put a comma in: "goal euna (140) given fwf q6" is two
@@ -8626,7 +8639,14 @@ const SLOT_PLAN_VERBS=[
  [/\bpeg\b|dobhoff|\bswallow|advance (?:the )?diet/i,"gi"],
  [/de-?escalat|narrow (?:the )?(?:abx|antibiotics)/i,"id"],
  [/\bangiogram|\bangio\b|\btcds?\b/i,"vasospasm"],
- [/\bprbcs?\b|\bprbc\b|transfus|units? of blood|\bffp\b|platelets?\b/i,"heme"]
+ [/\bprbcs?\b|\bprbc\b|transfus|units? of blood|\bffp\b|platelets?\b/i,"heme"],
+ // a sign-out writes the order, not a verb: "q1 neurochecks", "DVT prophy
+ // in 24 h", "get another MRI in several weeks"
+ [/\bdvt\s*(?:ppx|prophy\w*)|\bppx\b|prophylax/i,"ppx"],
+ [/\bmri\b|\bct\b|\bcth\b|\bcta\b|\bctv\b|\bmra\b|\bmrv\b|\bxr\b|x-?ray|\bus\b|ultrasound|myelogram|\bangio\w*/i,"imaging"],
+ [/neuro ?checks?|\bq\d+\s*h?\s*neuro/i,"neuroplan"],
+ [/\bincision\b|\bstaples?\b|\bsutures?\b|\bwound\b|\bdressing\b|\bsteri-?strips?\b/i,"skin"],
+ [/\bcultures?\b|\babx\b|antibiotics?\b/i,"id"]
 ];
 function slotClauseTopic(r,clause){
   return slotActiveKeys(r).find(k=>{
@@ -8656,6 +8676,159 @@ function slotPlanBoxOn(r,k){
   r.slotFields=r.slotFields||{};
   r.slotFields[kk]=slotCustom(r,kk).concat([{k:"plan",l:"plan / action"}]);
   stampF(r,"slotFields");
+}
+// A sign-out note is punctuated with dashes and hashes, not commas:
+// "#Right brain abscess -q1 neurochecks -Imaging: CT brain STAT -Eunatremia
+// -sbp<140 for 24 hours". Those are clause boundaries as surely as a comma,
+// and without them the whole tail lands on whichever row matched first.
+function slotClauseSplit(line){
+  return String(line||"")
+    // " -q1" is a bullet. "L4-5", "pre-op" and "SBP 120 - 140" are not: the
+    // marker is whitespace, then a dash, then a letter with no space after
+    .replace(/\s+[-\u2013\u2014](?=[A-Za-z#])/g," , ")
+    .replace(/\s*#(?=\S)/g," , ")
+    // "...if CT brain looks okay Get another MRI in several weeks" — a new
+    // instruction in capitals with nothing in front of it
+    .replace(/([a-z0-9)])\s+(?=(?:Get|Continue|Follow|Check|Start|Stop|Repeat|Hold|Resume|Consider|Monitor|Wean|Advance|Discontinue|Recheck|Obtain|Order|Call|Notify)\b)/g,"$1 , ")
+    .split(/\s*[,;.]\s*/);
+}
+// "ID consult for mycotic aneurysm" is the whole reason that row should
+// exist on this patient, and the board was not reading it at all.
+const CONSULT_SVC=[
+ [/\b(?:ID|infectious disease)\b/,"ID"],
+ [/\b(?:cards|cardiology)\b/i,"Cards / BP"],
+ [/\b(?:neurology|stroke)\b/i,"Neurology"],
+ [/\b(?:GI|gastroenterology)\b/i,"GI"],
+ [/\b(?:renal|nephrology)\b/i,"Renal"],
+ [/\b(?:endo|endocrinology|endocrine)\b/i,"Endo"],
+ [/\b(?:heme|haem|hematology|haematology|onc|oncology)\b/i,"Heme"],
+ [/\b(?:palliative|palliative care)\b/i,"Goals of care"],
+ [/\b(?:PT\/OT|PT|OT|physical therapy|occupational therapy)\b/,"PT / OT"],
+ [/\b(?:psych|psychiatry)\b/i,"Psych"],
+ [/\b(?:ortho|orthopedics|orthopaedics)\b/i,"Ortho"],
+ [/\bENT\b/,"ENT"],[/\b(?:ophtho|ophthalmology)\b/i,"Ophtho"],
+ [/\bOB\/?GYN\b/i,"OBGYN"],[/\bpharmacy\b/i,"Pharmacy"],
+ [/\b(?:trauma|ACS|acute care surgery)\b/,"Trauma"],
+ [/\b(?:vascular|vasc surgery)\b/i,"Vascular"],
+ [/\b(?:urology|uro)\b/i,"Urology"],[/\b(?:plastics|plastic surgery)\b/i,"Plastics"],
+ [/\b(?:IR|interventional radiology)\b/,"IR"],[/\bCT surgery\b/i,"CT surgery"],
+ [/\b(?:SLP|speech)\b/i,"Speech"],[/\b(?:nutrition|dietit\w*)\b/i,"Nutrition"],
+ [/\b(?:social work|SW|case management|CM)\b/,"Social work"],
+ [/\b(?:ethics)\b/i,"Ethics"],[/\b(?:pain|APS|acute pain)\b/i,"Pain"]
+];
+// the word has to be about a consult, not about the service in passing:
+// "vanc per ID" is not a consult, "ID consult" and "consulted ID" are
+const CONSULT_RE=/([A-Za-z\/ ]{2,24}?)\s+(?:consult(?:ed|ation)?|c\/s|was consulted|following|on board)\b|\bconsult(?:ed|ing)?\s+(?:to\s+|with\s+)?([A-Za-z\/ ]{2,24}?)\b/;
+function soFileConsults(r,text,mode){
+  if(!r||!String(text||"").trim())return 0;
+  let n=0;
+  String(text).split(/\r?\n/).forEach(line=>{
+    slotClauseSplit(line).forEach(raw=>{
+      const clause=String(raw||"").trim();
+      if(!clause||!/\b(?:consult|c\/s)\w*\b/i.test(clause))return;
+      const m=clause.match(CONSULT_RE);
+      if(!m)return;
+      const who=String(m[1]||m[2]||"").trim();
+      if(!who)return;
+      const hit=CONSULT_SVC.find(([re])=>re.test(who));
+      if(!hit)return;
+      const label=hit[1];
+      let k=slotKeyForLabel(r,label);
+      if(!k)k=slotAddCustomRow(r,label);
+      if(!k||!slotDef(k))return;
+      // "ID consult for mycotic aneurysm" — keep the reason, it is the point
+      const why=clause.match(/\bfor\s+([^,;.]{2,44})/i);
+      const said="consulted"+(why?" for "+why[1].trim().replace(/[\s.;:,]+$/,""):"");
+      const f=slotFieldForText(r,k,said);
+      if(slotRowSaysAlready(r,k,said))return;
+      const cur=String(slotVal(r,k,f)||"").trim();
+      if(cur.toLowerCase().indexOf("consulted")>=0)return;
+      slotUpdate(r,k,f,cur?(sxPeriod(cur)+" "+said):said);n++;
+    });
+  });
+  if(n)r.updatedAt=Date.now();
+  return n;
+}
+// ---- why a target was set ----
+// "SBP < 130 per OBGYN" kept the number and dropped the reason, and the
+// reason is the half you cannot reconstruct at 3 am. Only unambiguous causal
+// leads are read. "for X" is deliberately not one of them: "ok for toradol"
+// is a permission, not a reason, and guessing there is how a board fills up
+// with things nobody wrote.
+const WHY_RE=/\b(per|as per|2\/2|due to|secondary to|because of|i\/s\/o|in the setting of|at the request of|on the advice of|recommended by)\s+([^,;.]{2,44})/i;
+function slotWhyClause(clause){
+  const m=String(clause||"").match(WHY_RE);
+  if(!m)return "";
+  const lead=m[1].toLowerCase();
+  // "per OBGYN requiring cardene" is a reason followed by a separate fact,
+  // and only the reason belongs in the box
+  let rest=String(m[2]||"")
+    .replace(/\s+\b(?:requiring|requires|require|getting|gets|given|giving|started|starting|continuing|continue|needs?|holding|held|on)\b[\s\S]*$/i,"")
+    // "per ID recommendations for the full fourteen day course" — the reason
+    // ends at "for"; what follows is the plan, and it has its own box
+    .replace(/\s+\b(?:for|with|while|until|and then|so that|now that|now|since|after|before|but|though|although|who|which|that)\b[\s\S]*$/i,"")
+    .replace(/[\s.;:,]+$/,"").trim();
+  if(!rest)return "";
+  if(rest.split(/\s+/).length>6)return "";
+  return lead+" "+rest;
+}
+// the rationale box exists on a row only once that row has one, the same way
+// the plan box does
+function slotWhyBoxOn(r,k){
+  const kk=(k==="drainOutput")?"drain":k;
+  if(slotCustom(r,kk).some(f=>f.k==="why"))return;
+  r.slotFields=r.slotFields||{};
+  r.slotFields[kk]=slotCustom(r,kk).concat([{k:"why",l:"rationale"}]);
+  stampF(r,"slotFields");
+}
+// a reason with no row to sit on is dropped, not parked on Neuro plan: an
+// unattached plan is still a plan, but an unattached "per OBGYN" says nothing
+function slotRowForWhy(r,clause){
+  const topic=slotClauseTopic(r,clause);
+  if(topic)return topic;
+  const verb=SLOT_PLAN_VERBS.find(([re])=>re.test(clause));
+  return verb?verb[1]:"";
+}
+function soFileWhy(r,text,mode){
+  if(!r||!String(text||"").trim())return 0;
+  let n=0;
+  String(text).split(/\r?\n/).forEach(line=>{
+    slotClauseSplit(line).forEach(raw=>{
+      const clause=String(raw||"").trim();
+      if(!clause)return;
+      const why=slotWhyClause(clause);
+      if(why){
+        const k=slotRowForWhy(r,clause);
+        if(k&&slotDef(k)){
+          const kk=(k==="drainOutput")?"drain":k;
+          // the afternoon note overwrites the morning one, like every other
+          // value on the board
+          const had=String(slotVal(r,kk,"why")||"").trim();
+          // "SBP < 130 per OBGYN requiring cardene" — the reason explains the
+          // goal, not the drip, so remember which value it followed
+          const at=clause.toLowerCase().indexOf(why.split(/\s+/)[0].toLowerCase());
+          const before=at>0?clause.slice(0,at).toLowerCase():"";
+          let anchor="",pos=-1;
+          (slotDefFields(r,kk)||[]).forEach(([f])=>{
+            if(f==="why"||f==="plan")return;
+            const v=String(slotVal(r,kk,f)||"").trim();
+            if(!v)return;
+            const i=before.lastIndexOf(v.toLowerCase());
+            if(i>pos){pos=i;anchor=f}
+          });
+          if(had.toLowerCase()!==why.toLowerCase()||String((r.slots&&r.slots[kk]||{}).whyAt||"")!==anchor){
+            slotWhyBoxOn(r,kk);
+            r.slots=r.slots||{};r.slots[kk]=r.slots[kk]||{};
+            r.slots[kk].why=why;r.slots[kk].whyAt=anchor;n++;
+            r.slotsOff=r.slotsOff||{};delete r.slotsOff[kk];
+            r.slotsOn=r.slotsOn||{};r.slotsOn[kk]=true;
+          }
+        }
+      }
+    });
+  });
+  if(n){stampF(r,"slots");r.updatedAt=Date.now()}
+  return n;
 }
 // ---- what the note says is gone ----
 // "evd was at 20, now removed" — the board went on saying the drain was at 20,
@@ -8717,10 +8890,22 @@ function soFilePlans(r,text,mode){
   const found={};
   let carry="";
   String(text).split(/\r?\n/).forEach(line=>{
-    String(line).split(/\s*[,;.]\s*/).forEach(raw=>{
+    slotClauseSplit(line).forEach(raw=>{
       slotSplitClause(String(raw||"").trim()).forEach(clause=>{
         if(!clause)return;
-        const plan=slotPlanClause(clause);
+        let plan=slotPlanClause(clause);
+        // "q1 neurochecks" and "DVT prophy in 24 hours" are instructions with
+        // no verb in front of them. If a clause names a row through one of the
+        // order patterns and says nothing the board already says, it is a plan.
+        if(!plan&&!slotClauseTopic(r,clause)&&SLOT_PLAN_VERBS.some(([re])=>re.test(clause))&&
+           clause.split(/\s+/).length<=10&&!slotTextOnBoard(r,clause))plan=clause;
+        // a plan to continue something the row already records is not news:
+        // "will continue keppra" beside a Seizure meds row that says keppra
+        if(plan&&/^(?:will\s+|to\s+)?(?:continue|cont|resume|keep|remain|stay)\b/i.test(plan)){
+          const rest=plan.replace(/^(?:will\s+|to\s+)?(?:continue|cont|resume|keep|remain|stay)\s+(?:on\s+)?/i,"");
+          const head=rest.split(/\s+(?:for|per|due|because|i\/s\/o|while|until|with)\b/i)[0].trim();
+          if(head&&slotTextOnBoard(r,head))plan="";
+        }
         if(plan&&!slotTextOnBoard(r,plan)){
           const k=slotRowForPlan(r,clause,carry);
           carry="";
@@ -9718,13 +9903,24 @@ function renderExamCards(id){
   if((S.consults||[]).some(c=>c.id===id))render();else renderRounds();
   examGrowAll();
 }
+// The muscles a spine exam records, in the order they are said on rounds.
+// The header line and the count of scores both come from here.
+const SPINE_UE=["Delt","Bi","Tri","WE","FF","FA"];
+const SPINE_LE=["IP","Quad","AT","EHL","Gastroc"];
+function spineMusclesFor(limb){return /ue$/i.test(String(limb||""))?SPINE_UE:SPINE_LE}
+// "RUE" + "4+" -> "RUE: 4+/4+/4+/4+/4+/4+", a score per muscle to edit
+function spineSeries(limb,grade){
+  const g=String(grade||"").replace(/\s*\/\s*5\s*$/,"").trim();
+  if(!g)return "";
+  return limb+": "+spineMusclesFor(limb).map(()=>g).join("/");
+}
 function examIntactText(mode,limbs){
   if(mode==="spine"){
     // written the way it is read on rounds: the muscle order above the scores
-    const upper="5/5/5/5/5/5",lower="5/5/5/5/5";
+    const upper=SPINE_UE.map(()=>"5").join("/"),lower=SPINE_LE.map(()=>"5").join("/");
     const ue=limbs==="bilateral"?["BUE: "+upper]:["RUE: "+upper,"LUE: "+upper];
     const le=limbs==="bilateral"?["BLE: "+lower]:["RLE: "+lower,"LLE: "+lower];
-    return ["Delt/Bi/Tri/WE/FF/FA"].concat(ue,["IP/Quad/AT/EHL/Gastroc"],le,["no hoffmans","no clonus"]).join("\n");
+    return [SPINE_UE.join("/")].concat(ue,[SPINE_LE.join("/")],le,["no hoffmans","no clonus"]).join("\n");
   }
   const motor=limbs==="unilateral"?"RUE 5/5\nLUE 5/5\nRLE 5/5\nLLE 5/5":"BUE 5/5\nBLE 5/5";
   return "AOx3\nPERRL\nEOMI\n"+motor;
@@ -13870,7 +14066,10 @@ function toggleNccuDiff(){nccuDiff=!nccuDiff;renderNccu()}
 // so tracking starts again from a clean slate
 function nccuSnapOf(r){return {snap:(r&&r.soSnap)?JSON.parse(JSON.stringify(r.soSnap)):null,day:r?r.soSnapDay:undefined}}
 function nccuApplySnap(r,st){if(!r||!st)return;if(st.snap)r.soSnap=st.snap;else delete r.soSnap;if(st.day===undefined)delete r.soSnapDay;else r.soSnapDay=st.day;r.updatedAt=Date.now()}
-function nccuResetOne(r){if(!r)return;r.soSnap={};r.soSnapDay=todayStr();slotActiveKeys(r).forEach(k=>slotVisibleFields(r,k).forEach(([f])=>{r.soSnap["slot:"+(k==="drainOutput"?"drain":k)+"."+f]=String(slotVal(r,k,f)||"")}));r.updatedAt=Date.now()}
+function nccuResetOne(r){if(!r)return;r.soSnap={};r.soSnapDay=todayStr();
+  // this afternoon's marks belong to the day that just ended
+  if(r.slotPm){r.slotPm={};stampF(r,"slotPm")}
+slotActiveKeys(r).forEach(k=>slotVisibleFields(r,k).forEach(([f])=>{r.soSnap["slot:"+(k==="drainOutput"?"drain":k)+"."+f]=String(slotVal(r,k,f)||"")}));r.updatedAt=Date.now()}
 function nccuResetCard(id){
   const r=findAny(id);if(!r)return;
   const n=nccuChangeCount(r),before=nccuSnapOf(r);
@@ -15425,36 +15624,48 @@ function slotAliasFor(label){
   return hit?{k:hit[1][0],f:hit[1][1]}:null;
 }
 // a pasted plan — one "Label: value" per line — straight into the boxes
+function soFileNamed(r,named,used,filed){
+  if(!named)return 0;
+  // the one-liner is the card's headline, not a parameter
+  if(/^(?:one-?liner|problem|dx|diagnosis|impression)$/i.test(named.l)){
+    r.so=r.so||{};
+    if(!String(r.so["One-liner"]||"").trim()){r.so["One-liner"]=named.v;stampSo(r,"One-liner");return 1}
+    return 0;
+  }
+  const alias=slotAliasFor(named.l);
+  let k=alias?alias.k:slotKeyForLabel(r,named.l);
+  let f=alias?alias.f:null;
+  if(!k)k=slotAddCustomRow(r,named.l);
+  if(!k||!slotDef(k))return 0;
+  // two lines can land on the same box ("Abx" and "ID"); the second keeps
+  // its own slot in that row instead of overwriting the first
+  if(f&&!slotDefFields(r,k).some(x=>x[0]===f))f=null;      // the row has no such box
+  if(f&&used[k+"."+f]&&slotVal(r,k,f)!==named.v)f=null;
+  if(!f)f=slotFieldForText(r,k,named.v);
+  used[k+"."+f]=true;
+  if(filed)filed[k]=true;                 // this row is spoken for by its label
+  if(slotVal(r,k,f)===named.v)return 0;
+  if(slotRowSaysAlready(r,k,named.v))return 0;   // the row already carries these words
+  slotUpdate(r,k,f,named.v);return 1;
+}
 function soFileLabelledLines(r,text,filed){
   if(!r)return 0;
   let n=0;
   const used={};
   String(text||"").split(/\r?\n/).forEach(raw=>{
-    const line=String(raw||"").replace(/^[\s\-•*·]+/,"").trim();
+    const line=String(raw||"").replace(/^[\s\-\u2022*\u00b7]+/,"").trim();
     if(!line)return;
     const named=slotLabelSplit(line);
-    if(!named)return;
-    // the one-liner is the card's headline, not a parameter
-    if(/^(?:one-?liner|problem|dx|diagnosis|impression)$/i.test(named.l)){
-      r.so=r.so||{};
-      if(!String(r.so["One-liner"]||"").trim()){r.so["One-liner"]=named.v;stampSo(r,"One-liner");n++}
-      return;
-    }
-    const alias=slotAliasFor(named.l);
-    let k=alias?alias.k:slotKeyForLabel(r,named.l);
-    let f=alias?alias.f:null;
-    if(!k)k=slotAddCustomRow(r,named.l);
-    if(!k||!slotDef(k))return;
-    // two lines can land on the same box ("Abx" and "ID"); the second keeps
-    // its own slot in that row instead of overwriting the first
-    if(f&&!slotDefFields(r,k).some(x=>x[0]===f))f=null;      // the row has no such box
-    if(f&&used[k+"."+f]&&slotVal(r,k,f)!==named.v)f=null;
-    if(!f)f=slotFieldForText(r,k,named.v);
-    used[k+"."+f]=true;
-    if(filed)filed[k]=true;                 // this row is spoken for by its label
-    if(slotVal(r,k,f)===named.v)return;
-    if(slotRowSaysAlready(r,k,named.v))return;   // the row already carries these words
-    slotUpdate(r,k,f,named.v);n++;
+    // A labelled line keeps the whole line as its value: "Exam: A/Ox2, PERRL,
+    // BUE 4+/5" is one answer, not three. Only when the line is not labelled
+    // is it worth looking for labels inside it — a run-on sign-out carries
+    // them mid-line: "-Imaging: CT brain STAT -Incision: staples until pod14".
+    if(named){n+=soFileNamed(r,named,used,filed);return}
+    slotClauseSplit(line).forEach(piece=>{
+      const p=String(piece||"").trim();
+      if(!p||p.indexOf(":")<0)return;
+      n+=soFileNamed(r,slotLabelSplit(p),used,filed);
+    });
   });
   if(n)r.updatedAt=Date.now();
   return n;
@@ -15765,6 +15976,9 @@ function slotCaptureChange(r,k,f){
   const key="slot:"+k+"."+f;
   if(r.soSnap[key]===undefined)r.soSnap[key]=String(slotVal(r,k,f)||"");
 }
+// Set while the daytime note is being read, so every value it files can be
+// marked as having come from this afternoon rather than from the baseline.
+let slotFilingPm=false;
 function slotUpdate(r,k,f,v){
   // the output row is a second face on the drain row; reading already knows
   // that, and writing has to as well or the value lands where nothing shows it
@@ -15775,6 +15989,7 @@ function slotUpdate(r,k,f,v){
   if(old&&old!==v){r.slotPrev=r.slotPrev||{};r.slotPrev[row+"."+f]=old}
   r.slots[row][f]=v;
   r.slotAt=r.slotAt||{};r.slotAt[row+"."+f]=sxNow();
+  if(slotFilingPm&&old!==v){r.slotPm=r.slotPm||{};r.slotPm[row+"."+f]=sxNow();stampF(r,"slotPm")}
   r.slotsOff=r.slotsOff||{};delete r.slotsOff[k];delete r.slotsOff[row];
   r.slotsOn=r.slotsOn||{};r.slotsOn[k]=true;
   stampF(r,"slots");
@@ -15851,7 +16066,7 @@ function slotBody(r,k){
   const vals=slotReadVals(r,k);vis.forEach(f=>{shown[f[0]]=true});
   const base=d.fmt(vals)||"";
   // the plan is not another value on the row — it reads as its own sentence
-  const extra=slotCustom(r,k).filter(f=>shown[f.k]&&f.k!=="plan").map(f=>{
+  const extra=slotCustom(r,k).filter(f=>shown[f.k]&&f.k!=="plan"&&f.k!=="why").map(f=>{
     const v=String(vals[f.k]||"").trim();
     if(!v)return "";
     // a box called "last at" holding "last at 11:30 am" read "last at last at
@@ -15860,8 +16075,21 @@ function slotBody(r,k){
       ? v : (f.l+" "+v);
   }).filter(Boolean).join(", ");
   // a value that carries its own trailing comma used to leave ", ," behind
-  const said=[base,extra].filter(Boolean).join(", ")
+  let said=[base,extra].filter(Boolean).join(", ")
     .replace(/\s*,(?:\s*,)+/g,",").replace(/\s{2,}/g," ").replace(/[\s,]+$/,"").trim();
+  // the reason rides with the value it explains — "SBP < 130 (per OBGYN),
+  // cardene", not the whole row followed by a reason for one part of it
+  const why=shown.why?String(vals.why||"").trim():"";
+  if(why&&!slotSaySame(said,why)&&said.toLowerCase().indexOf(why.toLowerCase())<0){
+    const kk=(k==="drainOutput")?"drain":k;
+    const anchor=String(((r.slots||{})[kk]||{}).whyAt||"");
+    const av=anchor?String(vals[anchor]||"").trim():"";
+    const i=av?said.toLowerCase().indexOf(av.toLowerCase()):-1;
+    said=said
+      ?(i>=0?said.slice(0,i+av.length)+" ("+why+")"+said.slice(i+av.length)
+            :said+" ("+why+")")
+      :why;
+  }
   const plan=shown.plan?String(vals.plan||"").trim():"";
   if(!plan)return said;
   // a row already called "Neuro plan" does not need the word twice
@@ -16304,17 +16532,27 @@ const SLOT_SEED=[
    {re:/\b(?:spo2|sats?)\s*\d{2,3}\s*%?(?:\s*(?:on\s*)?(?:ra|room air|\d+\s*l(?:\s*nc)?))?/i,id:"spo2"}]},
  // every one of these needs a real figure: "[\d.]+" also matched a bare full
  // stop, so "might be locked in. Carl will pull at 5" filed an I/O of "in."
- {k:"ios",f:"cur",all:[{re:/\bin\s*\d[\d.]*\s*(?:l|ml|cc)?/i,id:"in"},{re:/\bout\s*\d[\d.]*\s*(?:l|ml|cc)?/i,id:"out"},
+ // a volume needs its unit: "in24 hours" is a deadline, not 24 mL in
+ {k:"ios",f:"cur",all:[{re:/\bin\s*\d[\d.]*\s*(?:l|ml|cc)\b/i,id:"in"},{re:/\bout\s*\d[\d.]*\s*(?:l|ml|cc)\b/i,id:"out"},
    {re:/\bnet\s*[+-]?\s*\d[\d.]*\s*(?:l|ml|cc)?/i,id:"net"},{re:/\buop\s*\d[\d.]*(?:\s*(?:ml\/kg\/h|ml\/h|cc\/h))?/i,id:"uop"}]},
  // one line per drug: a rate stated later replaces the earlier rate, but two
  // different drips are both still running
  {k:"drips",f:"cur",all:[{re:/\b(?:nicardipine|cardene|propofol|precedex|dexmedetomidine|fentanyl|levophed|norepi|vasopressin|hts|3%)\s*(?:gtt\s*)?(?:at|@)?\s*[\d.]*\s*(?:mg\/h|mcg\/kg\/min|ml\/h|gtt)?/i,
-   id:(m,v)=>"drip:"+String(v).match(/^[^\s0-9@]+/i)[0].toLowerCase()}]},
+   id:(m,v)=>{
+     const t=String(v).toLowerCase();
+     // a drip written by its concentration is still that drug, not a new one
+     if(/^\d+(?:\.\d+)?\s*%/.test(t))return "drip:hts";
+     const d=t.match(/[a-z]+/);
+     return "drip:"+(d?d[0]:t.replace(/\s+/g," ").trim());
+   }}]},
  {k:"lines",f:"cur",all:[/\b(?:[lr]\s*)?(?:a-?line|arterial line)(?:\s*[lr]?\s*(?:radial|femoral))?/i,
    /\bcvl(?:\s*(?:rij|lij|subclavian|femoral))?/i,/\b(?:picc|midline|piv)\b/i,/\bfoley\b/i,/\bjp\b/i,/\bevd\b/i]},
  // a later WBC is the WBC; it does not sit beside the earlier one
  {k:"labs",f:"cur",all:[{re:/\b(?:wbc|hgb|hb|plt|inr|cr)\s*[\d.]+/i,
-   id:(m,v)=>"lab:"+String(v).match(/^[a-z]+/i)[0].toLowerCase().replace(/^hb$/,"hgb")}]},
+   id:(m,v)=>{
+     const d=String(v).match(/^[a-z]+/i);
+     return "lab:"+(d?d[0].toLowerCase().replace(/^hb$/,"hgb"):String(v).trim().toLowerCase());
+   }}]},
  // keppra has its own row, which turns itself on whenever the note names it,
  // so filing it here as well only puts the same drug on the board twice
  {k:"meds",f:"cur",all:[/\bnimodipine[^,;.\n]{0,18}/i]},
@@ -16718,13 +16956,31 @@ function sxQuickAddHtml(r,idPrefix){
     '<button type="button" onclick="event.stopPropagation();sxAddFromInput(\''+pid+'\',\''+r.id+'\')">Add lines</button></div>';
 }
 
+// the sentinels survive escaping, so the afternoon's words can be marked on
+// the plain text and turned into HTML afterwards, without cutting into a tag
+function sxMarkPm(r,k,text){
+  const pm=(r&&r.slotPm)||{};
+  const kk=(k==="drainOutput")?"drain":k;
+  let out=String(text||"");
+  if(!k)return out;
+  (slotVisibleFields(r,k)||[]).forEach(([f])=>{
+    if(!pm[kk+"."+f])return;
+    const v=String(slotVal(r,k,f)||"").trim();
+    if(!v)return;
+    const i=out.toLowerCase().indexOf(v.toLowerCase());
+    if(i<0)return;
+    out=out.slice(0,i)+"\u0001"+out.slice(i,i+v.length)+"\u0002"+out.slice(i+v.length);
+  });
+  return out;
+}
 function sxReadableLineHtml(r,l){
   if(l.tier==="parent"&&!l.body)return '<b class="plab">'+esc(l.label||l.text)+'</b>';
-  const text=l.body||l.text;
+  const text=sxMarkPm(r,l.slotKey,l.body||l.text);
   // the exam is written a line per finding; HTML would run them together
   let html=/\n/.test(String(text))
     ? String(text).split("\n").map(x=>x.trim()).filter(Boolean).map(negHtml).join("<br>")
     : negHtml(text);
+
   if(nccuDiff&&l.slotKey){
     const k=l.slotKey,d=slotDef(k),vals={};let changed=false;
     slotVisibleFields(r,k).forEach(([f])=>{
@@ -16740,6 +16996,8 @@ function sxReadableLineHtml(r,l){
   }else if(nccuDiff&&l.cls!=="head"){
     html=nccuFieldHtml(r,l.label||"Exam",text);
   }
+  // last, because the diff branch above rebuilds the line from scratch
+  html=String(html).replace(/\u0001/g,'<mark class="pmnew">').replace(/\u0002/g,"</mark>");
   return (l.label?'<b class="plab">'+esc(l.label)+':</b> ':"")+html;
 }
 // free text can carry the name as well, so the same shortening applies
@@ -18164,9 +18422,10 @@ function tcExamSet(p,what,v){
 function tcExamBaseText(p){
   const mode=tcExamMode(p),limbs=tcExamLimbs(p);
   if(mode==="pediatric")return TC_BABY_EXAM;
-  if(mode==="spine")
-    return "Spine motor order: Delt/Bi/Tri/WE/FF/FA · IP/Quad/AT/EHL/Gastroc\n"+
-      examIntactText("spine",limbs)+"\nno hoffmans\nno clonus";
+  // examIntactText already heads each group with its muscles and ends with
+  // hoffmans and clonus; the preamble and the extra pair were saying both a
+  // second and a third time, in every spine exam inserted
+  if(mode==="spine")return examIntactText("spine",limbs);
   if(mode==="intubated")return "Intubated/sedated\nPupils ___\n+ corneals, + cough\n"+examIntactText("basic",limbs).split("\n").slice(3).join("\n");
   return examIntactText(mode,limbs);
 }
@@ -18199,7 +18458,12 @@ function tcSetGrade(p,val){
   const limb=tcGradeLimb(p);
   const cur=String(tcGet(p,"exam")||"");
   const re=new RegExp("^\\s*"+limb+"\\b[^\\n]*$","im");
-  const line=limb+" "+val;
+  // A spine exam records a score per muscle, so tapping a grade sets the whole
+  // limb to it — six numbers for an arm, five for a leg — and each one is then
+  // edited on its own. Anywhere else a limb has a single grade.
+  const spine=tcExamMode(p)==="spine";
+  const series=spine?spineSeries(limb,val==="no movement"?"0":val):"";
+  const line=series||(limb+" "+val);
   const next=re.test(cur)?cur.replace(re,line):(cur.trim()?cur.replace(/\s*$/,"")+"\n"+line:line);
   tcSet(p,"exam",next);
   tcAfterEdit(p);

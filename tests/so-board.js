@@ -2690,7 +2690,7 @@ const slotShutResult=(function(){
 
   // the writers that could create a repeat
   need(/if\(slotRowSaysAlready\(r,seed\.k,v\)\)return 0;/, "a seed will not file what the row already says");
-  need(/if\(slotRowSaysAlready\(r,k,named\.v\)\)return;/, "nor will a labelled line");
+  need(/if\(slotRowSaysAlready\(r,k,named\.v\)\)return 0;/, "nor will a labelled line");
   need(/const echo=names\.find\(f=>slotSaySame\(slotVal\(r,k,f\),text\)&&[\s\S]{0,120}length<=String\(text\)\.trim\(\)\.length\);[\s\S]{0,40}if\(echo\)return echo;/,
     "a fuller version lands on the box that holds the shorter one, not in a second box");
 
@@ -3145,4 +3145,116 @@ const slotShutResult=(function(){
   // the honest limits
   txt("It is a single time point", "the single-time-point limit is stated");
   txt("That is not built yet", "and the longitudinal tracker is named as not built");
+})();
+
+// ---- v0.0.381: the reason a target was set ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" why — "+msg);
+  const txt=(t,msg)=>report((source.indexOf(t)>=0?"PASS":"FAIL")+" why — "+msg);
+  has(/const WHY_RE=\/\\b\(per\|as per\|2\\\/2\|due to\|secondary to\|because of\|i\\\/s\\\/o\|in the setting of/,
+    "a reason is read from unambiguous causal leads");
+  has(/\{k:"why",l:"rationale"\}/, "and lands in a box called rationale");
+  has(/function slotWhyBoxOn\(r,k\)\{/, "which only exists on a row once that row has one");
+  has(/if\(slotCustom\(r,kk\)\.some\(f=>f\.k==="why"\)\)return;/, "and is never added twice");
+  // where it ends
+  has(/\.replace\(\/\\s\+\\b\(\?:requiring\|requires\|require\|getting/,
+    "\"per OBGYN requiring cardene\" keeps the reason and drops the separate fact");
+  has(/now that\|now\|since\|after\|before\|but\|though\|although\|who\|which\|that\)\\b\[\\s\\S\]\*\$/,
+    "and a reason ends at the next clause rather than running on");
+  has(/if\(rest\.split\(\/\\s\+\/\)\.length>6\)return "";/, "a phrase too long to be a reason is not one");
+  // what it refuses
+  txt('"for X" is deliberately not one of them', "\"for\" is not treated as a reason");
+  txt("ok for toradol", "because that is a permission, not a reason");
+  has(/function slotRowForWhy\(r,clause\)\{[\s\S]{0,200}return verb\?verb\[1\]:"";/,
+    "a reason with no row is dropped rather than parked on Neuro plan");
+  // how it reads
+  has(/said\.slice\(0,i\+av\.length\)\+" \("\+why\+"\)"\+said\.slice\(i\+av\.length\)/,
+    "it reads in brackets beside the value it explains \u2014 \"SBP < 130 (per OBGYN), cardene\"");
+  has(/r\.slots\[kk\]\.whyAt=anchor/, "so the note records which value the reason followed");
+  has(/const i=before\.lastIndexOf\(v\.toLowerCase\(\)\);\s*\n\s*if\(i>pos\)\{pos=i;anchor=f\}/,
+    "which is the last one said before it");
+  has(/:said\+" \("\+why\+"\)"\)/, "and falls to the end of the line when there is nothing to anchor to");
+  has(/if\(why&&!slotSaySame\(said,why\)&&said\.toLowerCase\(\)\.indexOf\(why\.toLowerCase\(\)\)<0\)/,
+    "and is not repeated when the line already says it");
+  has(/f\.k!=="plan"&&f\.k!=="why"/, "so it is not also listed as an ordinary box");
+  has(/if\(had\.toLowerCase\(\)!==why\.toLowerCase\(\)\|\|String\(\(r\.slots&&r\.slots\[kk\]\|\|\{\}\)\.whyAt\|\|""\)!==anchor\)\{/,
+    "the afternoon note overwrites the morning reason, like every other value");
+  has(/n\+=soFileWhy\(r,t,mode\);/, "and it runs as part of the note pull");
+  // the crash a real note caused
+  has(/if\(\/\^\\d\+\(\?:\\\.\\d\+\)\?\\s\*%\/\.test\(t\)\)return "drip:hts";/,
+    "a drip written as 3% is HTS, not a nameless drug");
+  has(/return "drip:"\+\(d\?d\[0\]:t\.replace/, "and a drip with no letters no longer throws");
+  has(/return "lab:"\+\(d\?d\[0\]\.toLowerCase\(\)\.replace\(\/\^hb\$\/,"hgb"\):/, "nor does a lab");
+  report((/match\(\/\^\[\^\\s0-9@\]\+\/i\)\[0\]/.test(source)?"FAIL":"PASS")+
+    " why — the unguarded match that crashed the pull on \"3% HTS\" is gone");
+})();
+
+// ---- v0.0.382: a run-on note, consults, and what the afternoon added ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" runon — "+msg);
+  const txt=(t,msg)=>report((source.indexOf(t)>=0?"PASS":"FAIL")+" runon — "+msg);
+  // a sign-out is punctuated with dashes and hashes, not commas
+  has(/function slotClauseSplit\(line\)\{/, "a line is split into clauses before anything reads it");
+  has(/\.replace\(\/\\s\+\[-\\u2013\\u2014\]\(\?=\[A-Za-z#\]\)\/g," , "\)/,
+    "\" -q1 neurochecks\" is a bullet, so it ends the clause before it");
+  has(/\.replace\(\/\\s\*#\(\?=\\S\)\/g," , "\)/, "and so is \"#Right brain abscess\"");
+  txt('"L4-5", "pre-op" and "SBP 120 - 140" are not',
+    "a dash inside a word or between numbers is not a bullet");
+  has(/Get\|Continue\|Follow\|Check\|Start\|Stop\|Repeat/,
+    "an instruction in capitals with no comma in front of it starts a clause");
+  // a label can sit mid-line now, without changing a labelled whole line
+  has(/if\(named\)\{n\+=soFileNamed\(r,named,used,filed\);return\}/,
+    "a labelled line still keeps the whole line as its value");
+  txt("is it worth looking for labels inside it",
+    "and only an unlabelled line is searched for labels inside it");
+  has(/n\+=soFileNamed\(r,slotLabelSplit\(p\),used,filed\);/,
+    "so \"-Imaging: CT brain STAT\" files to Imaging");
+  // orders with no verb
+  has(/\[\/\\bdvt\\s\*\(\?:ppx\|prophy\\w\*\)\|\\bppx\\b\|prophylax\/i,"ppx"\]/, "DVT prophylaxis names its row");
+  has(/\[\/neuro \?checks\?\|\\bq\\d\+\\s\*h\?\\s\*neuro\/i,"neuroplan"\]/, "so does \"q1 neurochecks\"");
+  has(/get\\b\|obtain\\b\|order\\b\|repeat\\b\|recheck\\b/, "the imperative counts as a plan lead");
+  txt("no \"will\" in front of any of them", "because that is how an instruction is written");
+  // a plan that repeats the row
+  txt("a plan to continue something the row already records is not news",
+    "\"will continue keppra\" is dropped when the row already says keppra");
+  has(/if\(head&&slotTextOnBoard\(r,head\)\)plan="";/, "by looking at what the plan is about");
+  has(/const PLAN_NOTHING=/, "and \"follow ID final plan\" no longer files the bare word \"plan\"");
+  // "in24 hours" was an intake of 24
+  has(/\\bin\\s\*\\d\[\\d\.\]\*\\s\*\(\?:l\|ml\|cc\)\\b/, "a volume needs its unit");
+  txt("is a deadline, not 24 mL in", "so a deadline is not filed as an I/O");
+  // consults
+  has(/function soFileConsults\(r,text,mode\)\{/, "a consult is read out of the note");
+  has(/const said="consulted"\+\(why\?" for "\+why\[1\]/, "and says the row was consulted, with the reason");
+  txt('"vanc per ID" is not a consult', "while a service named in passing is not one");
+  has(/if\(!k\)k=slotAddCustomRow\(r,label\);/, "a service with no row of its own gets one");
+  // what the afternoon added
+  has(/let slotFilingPm=false;/, "the daytime pass is marked while it runs");
+  has(/if\(slotFilingPm&&old!==v\)\{r\.slotPm=r\.slotPm\|\|\{\};/, "so a value it changes is recorded as new");
+  has(/const wasPm=slotFilingPm;slotFilingPm=\(mode!=="set"\);/, "only the daytime pass, not the baseline");
+  has(/function sxMarkPm\(r,k,text\)\{/, "and the card marks those words");
+  txt("the sentinels survive escaping", "without cutting into a tag");
+  has(/mark\.pmnew\{background:rgba\(255,209,102,\.16\)/, "with a highlight");
+  has(/if\(r\.slotPm\)\{r\.slotPm=\{\};stampF\(r,"slotPm"\)\}/, "which Reset \u2713 clears, since they belong to that day");
+})();
+
+// ---- v0.0.383: a spine exam records a score per muscle ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" spine — "+msg);
+  const txt=(t,msg)=>report((source.indexOf(t)>=0?"PASS":"FAIL")+" spine — "+msg);
+  has(/const SPINE_UE=\["Delt","Bi","Tri","WE","FF","FA"\];/, "an arm is six muscles");
+  has(/const SPINE_LE=\["IP","Quad","AT","EHL","Gastroc"\];/, "a leg is five");
+  txt("The header line and the count of scores both come from here",
+    "and both the header and the scores are built from that one list");
+  has(/function spineSeries\(limb,grade\)\{/, "tapping a grade writes a score per muscle");
+  has(/return limb\+": "\+spineMusclesFor\(limb\)\.map\(\(\)=>g\)\.join\("\/"\);/,
+    "one per muscle of that limb, so an arm gets six and a leg five");
+  has(/\.replace\(\/\\s\*\\\/\\s\*5\\s\*\$\/,""\)/, "written as 4+\/4+\/4+\u2026 rather than 4+\/5\/4+\/5");
+  has(/const spine=tcExamMode\(p\)==="spine";/, "only in a spine exam");
+  txt("Anywhere else a limb has a single grade", "elsewhere a limb keeps one grade");
+  has(/spineSeries\(limb,val==="no movement"\?"0":val\)/, "and \u201cnone\u201d sets every muscle to 0");
+  // the duplication that insert had
+  has(/if\(mode==="spine"\)return examIntactText\("spine",limbs\);/,
+    "an inserted spine exam says the muscle order and the reflexes once");
+  report((/"Spine motor order: Delt\/Bi\/Tri\/WE\/FF\/FA \u00b7 IP\/Quad\/AT\/EHL\/Gastroc\\n"\+/.test(source)?"FAIL":"PASS")+
+    " spine — the preamble that repeated both lists into the text is gone");
 })();
