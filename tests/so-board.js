@@ -2997,7 +2997,7 @@ const slotShutResult=(function(){
   has(/renderMbigAid\("form","f_mbig",false\)/, "renders in the consult form");
   has(/renderMbigAid\(p,p\+"_mbig",false\)/, "renders in the text card");
   has(/id="f_mbig"/, "the consult form has somewhere to put it");
-  has(/"f_phases","f_mbig"\]\.forEach/, "and clears it when the form is not a consult");
+  has(/"f_phases","f_mbig","f_phvd"\]\.forEach/, "and clears it when the form is not a consult");
   has(/mbig:ns=>\{MBIG_TOUCHED\[ns\]=\{\};MBIG_STATE\[ns\]=\{\}/, "Clear drops both what was read and what was typed");
   has(/mbig:mbigSummary/, "Copy produces a line");
   // the negation-first ordering, which is what made every case read as mBIG 3
@@ -3022,7 +3022,7 @@ const slotShutResult=(function(){
     "a field set by hand is not overwritten by the next parse of the note");
   // the EDH rule
   has(/high\.push\("EDH \\u2014 any size"\)|high\.push\("EDH — any size"\)/, "any EDH is high risk");
-  txt("ANY EDH IS mBIG 3", "and the table says so in capitals");
+  txt("<b>Any EDH is mBIG 3</b>", "and the table says so in bold under it");
   // the policy that changes the answer travels with the data
   has(/d\.mbigAsa=MBIG_ASA\[d\.mbigAsa\]\?d\.mbigAsa:"any"/, "the aspirin policy has a default");
   has(/mbigAsa:String\(S\.mbigAsa\|\|"any"\),mbigAsaAt:S\.mbigAsaAt\|\|0/, "it goes into the sync document");
@@ -3031,7 +3031,118 @@ const slotShutResult=(function(){
   has(/S\.mbigAsaAt=Date\.now\(\);\s*\n\s*save\(\);markSyncDirty\(\);schedulePush\(\)/,
     "changing it marks the state dirty so the other device gets it");
   // only for the injury it is for
-  has(/traumaScoreText\(txt\)&&\/\\b\(\?:sdh\|subdural\|edh\|epidural\|contusion/,
+  has(/traumaScoreText\(txt\)&&\/\\b\(\?:\[ac\]\?sdh\|subdural\|edh\|epidural\|contusion/,
     "it only appears for a head injury with blood on the CT");
   txt("Adult blunt TBI with traumatic intracranial haemorrhage only", "and says what it is for");
+})();
+
+// ---- v0.0.378: reference tables that survive a phone ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" reftbl — "+msg);
+  const no=(re,msg)=>report((re.test(source)?"FAIL":"PASS")+" reftbl — "+msg);
+  has(/\.rt \.rtr\{display:grid;grid-template-columns:minmax\(104px,36%\) 1fr/,
+    "a row is a grid of label and value, not spaces holding columns apart");
+  has(/@media\(max-width:480px\)\{\.rt \.rtr\{grid-template-columns:1fr/,
+    "and the value drops under its label on a phone");
+  has(/\.rtcards\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(220px,1fr\)\)/,
+    "a per-category matrix is cards that reflow: three across on a laptop, one per row on a phone");
+  has(/\.prex\{white-space:pre;overflow-x:auto/,
+    "text that is genuinely column-aligned scrolls sideways instead of wrapping into nonsense");
+  // the ASCII tables are actually gone, not merely restyled
+  no(/GCS\s{10,}13\u201315/, "the mBIG criteria are no longer spaced-out text");
+  no(/Traynelis I\s{6,}anterior/, "nor the Traynelis table");
+  no(/low \u00b7 sensitive \u00b7 stable\s{6,}cEBRT/, "nor the NOMS matrix");
+  no(/CCI \u2014 Martinez-del-Campo\s{6,}/, "nor the craniocervical thresholds");
+  // and the content survived the conversion
+  const t=(str,msg)=>report((source.indexOf(str)>=0?"PASS":"FAIL")+" reftbl — "+msg);
+  t("Any EDH is mBIG 3", "the EDH rule is still stated");
+  t("bilateral or &gt;3 mm", "the mBIG 3 SAH criterion survived escaping");
+  t("separation surgery + SBRT", "the NOMS high/resistant/stable row survived");
+  t("\u2265 1.5 mm", "the CCI threshold survived");
+  report((/class="rtr"/.test(source)?"PASS":"FAIL")+" reftbl — rows are real markup");
+})();
+
+// ---- v0.0.379: the engine stopped reading its own boilerplate back ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" cues — "+msg);
+  const no=(re,msg)=>report((re.test(source)?"FAIL":"PASS")+" cues — "+msg);
+  // 1. word boundaries: "fusion" was matching conFUSION
+  has(/function tcIsSpineText\(t\)\{return !carotidText\(t\)&&\/\\b\(\?:spine\|/,
+    "the spine cue is anchored on word boundaries");
+  no(/facet\|dens\|odontoid\|hangman\|jefferson\|TAL\|PLC\|burst\|lami\|fusion\|tlif/,
+    "the unanchored alternation that matched conFUSION, reCORD and DENSe is gone");
+  // 2. the operating room is capitalised; "or" is a conjunction
+  has(/function orPlanText\(t\)\{/, "an OR plan has its own test");
+  has(/\\bto the OR\\b\|\\bOR\\b\(\?!\[a-z\]\)/, "which keeps the case of OR rather than matching \"or\"");
+  no(/\{re:\/\\bor\\b\|book\(ed\|ing\)\?\|pre-\?op\|surgery\|operative\/i,n:"OR documentation/,
+    "the suggestion no longer fires on the word \"or\"");
+  no(/if\(\/pre-\?op\|\\bor\\b\|book\|surgery\|operative\|tumou\?r/,
+    "and nor does the labs list");
+  // 3. "No AC/AP on chart review" is the commonest way a note names a thinner
+  has(/function acOnBoardText\(t\)\{\s*\n\s*return positiveCueText/,
+    "anticoagulation is read through the negation-aware helper");
+  has(/\{re:acOnBoardText,label:"Anticoagulant\/antiplatelet mentioned/,
+    "the flag uses it");
+  has(/\{re:acOnBoardText,n:"Anticoagulation on board"/,
+    "and so does the suggestion, which had its own copy of the regex");
+  has(/if\(acOnBoardText\(t\)\)\{\["last dose","renal function","reversal plan"\]/,
+    "a reversal plan is only planned when there is something to reverse");
+  // 4. a template prompt is not a finding
+  has(/function stripTemplateCues\(s\)\{/, "generated scaffolding is stripped before the cues read it");
+  has(/if \(\?:relevant\|applicable\|able\|needed\|indicated\|concern\|cauda\|retention/,
+    "so \"PVR if cauda/retention\" cannot be read back as a cauda equina patient");
+  has(/\.map\(i=>stripTemplateCues\(/, "and formClinicalText runs everything through it");
+  // 5. aSDH and cSDH are how the bleed is actually written
+  has(/\\b\[ac\]\?sdh\\b/, "aSDH and cSDH count as SDH");
+  no(/\\bsdh\\b/, "the bare form that missed them both is gone");
+  // nobody needs a pregnancy test at 78
+  has(/function tcCouldBePregnant\(t\)\{/, "a pregnancy test is only suggested where it could apply");
+  has(/Number\(age\[1\]\)<11\|\|Number\(age\[1\]\)>55/, "by age");
+  has(/\\b\(\?:male\|man\|\\bM\\b\|gentleman\|his\\b\)/, "and by what the note says");
+})();
+
+// ---- v0.0.380: PHVD ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" phvd — "+msg);
+  const txt=(t,msg)=>report((source.indexOf(t)>=0?"PASS":"FAIL")+" phvd — "+msg);
+  // the two ELVIS arms, each needing both of its parts
+  has(/const lt=d!==null&&d>0&&\(\(ahw!==null&&ahw>6\)\|\|\(tod!==null&&tod>25\)\)/,
+    "the low threshold is VI > p97 AND (AHW > 6 OR TOD > 25)");
+  has(/const ht=d!==null&&d>4&&ahw!==null&&ahw>10/,
+    "the high threshold is VI > p97 + 4 AND AHW > 10");
+  has(/const ht=L\.ht\|\|R\.ht, lt=L\.lt\|\|R\.lt/, "either side can trigger either arm");
+  // urgency is not a threshold question
+  has(/const st=s\.icp==="y"\?"urgent"/, "signs of raised ICP come before any threshold");
+  txt("do not wait for a tense fontanelle", "and the card says why they are late in a premature skull");
+  // the refusal to invent normative data
+  has(/const d=\(p97!==null&&p97>0&&vi!==null\)\?vi-p97:null/,
+    "no VI judgement is made without an entered 97th centile");
+  txt("No normative VI curve is built in", "and the card says so rather than approximating one");
+  txt("an approximated curve would be worse than none", "with the reason");
+  has(/if\(p97===null\)missing\.push\("the PMA-specific VI 97th centile"\)/,
+    "a missing centile is named, not silently skipped");
+  // FOHR
+  has(/\(f\+o\)\/\(2\*b\)/, "FOHR is (frontal + occipital) over twice biparietal");
+  has(/fohrFlag:fohr!==null&&fohr>=0\.55/, "flagged at 0.55");
+  txt("not a standalone indication for surgery", "which is not by itself an indication");
+  // what it refuses to do
+  txt("not an instruction to tap", "10 mL/kg is shown as a reference volume only");
+  txt("Do not treat a CSF protein of 150 or 200 mg/dL as a mandatory criterion",
+    "and no CSF laboratory threshold is applied");
+  txt("Grade alone does not determine the need for CSF diversion", "grade does not decide diversion");
+  txt("thresholds inform the decision; they do not make it", "the summary says what it is");
+  // the level I negatives are recorded
+  txt("Routine serial LPs to prevent shunting", "the CNS level I recommendations are in the reference");
+  txt("recommend against <i>routine repeated</i> LPs", "with the distinction that matters at the bedside");
+  // it appears where it belongs
+  has(/phvd:phvdSummary/, "Copy produces a line");
+  has(/phvd:ns=>\{PHVD_STATE\[ns\]=Object\.assign\(\{\},PHVD_BLANK\)/, "Clear resets it");
+  has(/renderPhvdAid\("ref","ref_phvd",true\)/, "it renders in the reference guide");
+  has(/renderPhvdAid\("form","f_phvd",false\)/, "and in the consult form");
+  has(/function phvdRelevantText\(t\)\{/, "gated on the text being a neonate with intraventricular blood");
+  has(/if\(ns!=="ref"&&!force&&!phvdRelevantText\(scoreContextText\(ns\)\)\)\{el\.innerHTML="";return\}/,
+    "so it stays out of the way of every other consult");
+  // the honest limits
+  txt("It is a single time point", "the single-time-point limit is stated");
+  txt("That is not built yet", "and the longitudinal tracker is named as not built");
 })();

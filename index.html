@@ -993,6 +993,26 @@ button.acupick.on{box-shadow:0 0 0 2px rgba(90,162,255,.22);border-color:var(--a
 /* reference search */
 .refsearch{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:9px;color:var(--text);font-family:var(--font);font-size:14px;padding:9px 11px;margin-bottom:8px}
 .pre{white-space:pre-wrap;font-size:12.5px;color:#c8d3e4;line-height:1.5}
+/* Reference tables. Columns held apart by spaces wrap into nonsense on a
+   phone, so a row is a grid that stacks: label above value under 480px. */
+.rt{display:block;font-size:12.5px;line-height:1.45}
+.rt .rtr{display:grid;grid-template-columns:minmax(104px,36%) 1fr;gap:4px 12px;
+  padding:6px 0;border-top:1px solid var(--line);align-items:baseline}
+.rt .rtr:first-child{border-top:0}
+.rt .rtk{color:var(--mut);font-weight:700}
+.rt .rtv{color:#c8d3e4}
+.rt .rtv b{color:#e7eefb}
+@media(max-width:480px){.rt .rtr{grid-template-columns:1fr;gap:1px}}
+/* A matrix with one column per category reads as one card per category. */
+.rtcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:4px}
+.rtcard{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--card2)}
+.rtcard h5{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.4px;
+  text-transform:uppercase;color:var(--acc)}
+.rtcard .rtr{grid-template-columns:minmax(88px,46%) 1fr}
+@media(max-width:480px){.rtcard .rtr{grid-template-columns:minmax(88px,46%) 1fr;gap:4px 10px}}
+/* Text that is genuinely column-aligned keeps its alignment and scrolls. */
+.prex{white-space:pre;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  font-size:12px;color:#c8d3e4;line-height:1.5}
 .sortbtns{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .sortbtns button{font-size:11.5px;font-weight:700;padding:6px 10px;border:none;background:var(--card2);color:var(--mut);cursor:pointer;font-family:var(--font)}
 .sortbtns button.on{background:var(--acc);color:#0b1220}
@@ -1503,7 +1523,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.377 · 2026-12-30</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.380 · 2026-12-30</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1855,64 +1875,22 @@ Empuje los dedos de los pies hacia arriba / hacia abajo. · Mueve los dedos de l
 <div id="ref_sins"></div>
 </div></details>
 
+<details class="ref" id="ref-phvd-sec"><summary>PHVD — neonatal GMH-IVH and ventricular dilatation</summary><div class="rb"><p class="note">Premature neonates after germinal matrix – intraventricular haemorrhage. The neurosurgical question is whether <b>progressive posthaemorrhagic ventricular dilatation</b> needs CSF diversion. Serial head ultrasound and the trajectory decide that — not the haemorrhage grade, and not waiting for clinical signs of raised ICP, which are late in a compliant skull.</p><div id="ref_phvd"></div><details class="ref"><summary>Grades and what each usually means</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">I</div><div class="rtv">Germinal matrix haemorrhage — serial HUS; supportive NICU management</div></div><div class="rtr"><div class="rtk">II</div><div class="rtv">IVH without acute ventricular dilatation — serial HUS; monitor dimensions</div></div><div class="rtr"><div class="rtk">III</div><div class="rtv">IVH with acute ventricular dilatation — close surveillance for PHVD; early neurosurgical involvement</div></div><div class="rtr"><div class="rtk">PVHI (historically IV)</div><div class="rtv">Periventricular haemorrhagic infarction — monitor PHVD and parenchymal injury; counsel on neurodevelopmental prognosis</div></div></div><p class="note" style="margin-top:8px">PVHI is now understood predominantly as a <b>venous</b> haemorrhagic infarction, not direct extension of IVH into parenchyma. <b>Grade alone does not determine the need for CSF diversion</b> — measurements, their trajectory and clinical status do.</p></div></details><details class="ref"><summary>The three measurements to follow</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">Ventricular index (VI)</div><div class="rtv">Levene index — midline falx to the lateral border of the lateral ventricle, coronal, at the foramen of Monro. Compared with the <b>PMA-specific 97th centile</b>.</div></div><div class="rtr"><div class="rtk">Anterior horn width (AHW)</div><div class="rtv">Maximum diagonal width of the anterior horn, coronal. Early threshold &gt; 6 mm; higher threshold &gt; 10 mm.</div></div><div class="rtr"><div class="rtk">Thalamo-occipital distance (TOD)</div><div class="rtv">Posterior thalamic margin to the posterior extent of the occipital horn. &gt; 25 mm is a commonly used early criterion.</div></div><div class="rtr"><div class="rtk">FOHR</div><div class="rtv">(frontal + occipital) ÷ (2 × biparietal). ~0.37 typical normal; ≥ 0.55 used alongside clinical findings in HCRN protocols — not a standalone indication for surgery.</div></div></div><p class="note" style="margin-top:8px">Measure both sides and trend against postmenstrual age. AHW and TOD are what pick up ventricular <b>ballooning</b>, which is how pressure-related enlargement is told apart from ex-vacuo ventriculomegaly.</p></div></details><details class="ref"><summary>ELVIS thresholds</summary><div class="rb"><div class="rtcards"><div class="rtcard"><h5>Low threshold</h5><div class="rt"><div class="rtr"><div class="rtk">VI</div><div class="rtv">&gt; 97th centile</div></div><div class="rtr"><div class="rtk">AHW</div><div class="rtv">&gt; 6 mm</div></div><div class="rtr"><div class="rtk">TOD</div><div class="rtv">&gt; 25 mm, as the alternative to AHW</div></div><div class="rtr"><div class="rtk">Logic</div><div class="rtv">VI &gt; p97 <b>and</b> (AHW &gt; 6 <b>or</b> TOD &gt; 25)</div></div></div></div><div class="rtcard"><h5>High threshold</h5><div class="rt"><div class="rtr"><div class="rtk">VI</div><div class="rtv">&gt; 97th centile + 4 mm</div></div><div class="rtr"><div class="rtk">AHW</div><div class="rtv">&gt; 10 mm</div></div><div class="rtr"><div class="rtk">TOD</div><div class="rtv">not a primary criterion</div></div><div class="rtr"><div class="rtk">Logic</div><div class="rtv">VI &gt; p97 + 4 <b>and</b> AHW &gt; 10</div></div></div></div></div><p class="note" style="margin-top:8px">ELVIS randomised 126 premature infants. Death or VP shunt occurred in <b>30% of the low-threshold group versus 37% of the high</b> (p = 0.45) — not a significant difference. Later analyses suggested less brain injury and possibly better neurodevelopmental outcomes with earlier intervention. The evidence favours not allowing severe progressive enlargement; the optimal threshold is still debated.</p></div></details><details class="ref"><summary>Surveillance and red flags</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">Head circumference</div><div class="rtv">daily during active surveillance</div></div><div class="rtr"><div class="rtk">Fontanelle and sutures</div><div class="rtv">daily</div></div><div class="rtr"><div class="rtk">HUS — stable low-grade IVH</div><div class="rtv">weekly initially</div></div><div class="rtr"><div class="rtk">HUS — severe IVH or PHVD</div><div class="rtv">at least twice weekly</div></div><div class="rtr"><div class="rtk">HUS — active CSF diversion</div><div class="rtv">2–3 times weekly, or more</div></div><div class="rtr"><div class="rtk">MRI</div><div class="rtv">consider at term-equivalent age</div></div></div><p class="note" style="margin-top:8px"><b>Red flags:</b> bulging or tense fontanelle · splayed sutures · head circumference growing &gt; 2 cm/week · unexplained apnoea or bradycardia · sunsetting eyes · altered responsiveness · seizures · feeding intolerance or vomiting. None is individually specific for hydrocephalus, and all of them are <b>late</b> — a premature skull is compliant. Do not wait for a tense fontanelle.</p></div></details><details class="ref"><summary>CSF diversion options</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">Ventricular access device</div><div class="rtv">Reservoir for intermittent percutaneous aspiration. For infants not ready for a permanent shunt; needs repeated sterile taps.</div></div><div class="rtr"><div class="rtk">Ventriculosubgaleal shunt</div><div class="rtv">Continuous internal diversion into a subgaleal pocket. Reduces the daily aspiration burden compared with a reservoir.</div></div><div class="rtr"><div class="rtk">External ventricular drain</div><div class="rtv">Controlled external drainage and monitoring. Selected situations — infection, dislodgement and fluid management are the concerns.</div></div><div class="rtr"><div class="rtk">Ventriculoperitoneal shunt</div><div class="rtv">Definitive, once the infant is CSF-dependent and medically and surgically suitable.</div></div><div class="rtr"><div class="rtk">Lumbar puncture</div><div class="rtv">Short temporising course: up to 10 mL/kg, generally no more than once daily, 2–3 initially, with HUS and clinical response. Exclude obstructive anatomy; check coagulation and stability.</div></div></div><p class="note" style="margin-top:8px"><b>The distinction that matters on LPs:</b> the CNS guidelines recommend against <i>routine repeated</i> LPs as a strategy to prevent permanent shunting. That does not rule out short-term therapeutic LPs while definitive management is arranged.</p></div></details><details class="ref"><summary>When can a permanent shunt go in?</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">Weight</div><div class="rtv">institutional thresholds commonly 1.5–2.5 kg</div></div><div class="rtr"><div class="rtk">CSF protein</div><div class="rtv"><b>no validated universal cutoff</b></div></div><div class="rtr"><div class="rtk">CSF RBC count</div><div class="rtv">no validated universal cutoff</div></div><div class="rtr"><div class="rtk">CSF glucose</div><div class="rtv">no validated universal cutoff</div></div><div class="rtr"><div class="rtk">Infection</div><div class="rtv">no active untreated CSF infection</div></div><div class="rtr"><div class="rtk">Abdomen</div><div class="rtv">suitable for peritoneal diversion; active NEC may preclude it</div></div><div class="rtr"><div class="rtk">CSF dependence</div><div class="rtv">persistent requirement for drainage</div></div><div class="rtr"><div class="rtk">Medical stability</div><div class="rtv">an appropriate anaesthetic and surgical candidate</div></div></div><div class="rt" style="margin-top:8px"><div class="rtr"><div class="rtk">CHOP</div><div class="rtv">considers shunting at ≥ 1,500 g</div></div><div class="rtr"><div class="rtk">SickKids</div><div class="rtv">considers VPS at roughly 2–2.5 kg with clinical stability</div></div><div class="rtr"><div class="rtk">CNS</div><div class="rtv">insufficient evidence for any specific weight or CSF laboratory threshold</div></div></div><p class="note" style="margin-top:8px"><b>Do not treat a CSF protein of 150 or 200 mg/dL as a mandatory criterion.</b> Those numbers are used in practice but are not supported as universal evidence-based requirements. This module does not apply any of them.</p></div></details><details class="ref"><summary>AANS/CNS recommendations</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">Routine serial LPs to prevent shunting</div><div class="rtv"><b>Not recommended</b> · level I</div></div><div class="rtr"><div class="rtk">Acetazolamide / furosemide</div><div class="rtv"><b>Not recommended</b> · level I</div></div><div class="rtr"><div class="rtk">Intraventricular thrombolytics to prevent shunting</div><div class="rtv"><b>Not recommended</b> · level I</div></div><div class="rtr"><div class="rtk">Antibiotic-impregnated shunt tubing</div><div class="rtv"><b>Recommended</b> for paediatric shunting · level I</div></div><div class="rtr"><div class="rtk">VAD, VSGS, EVD or LP as temporisation</div><div class="rtv">Acceptable options · level II</div></div><div class="rtr"><div class="rtk">VSGS to reduce daily aspiration</div><div class="rtv">Supported · level II</div></div><div class="rtr"><div class="rtk">Specific weight threshold for VPS</div><div class="rtv">Insufficient evidence · level III</div></div><div class="rtr"><div class="rtk">Specific CSF laboratory threshold for VPS</div><div class="rtv">Insufficient evidence · level III</div></div><div class="rtr"><div class="rtk">ETV in premature infants with PHH</div><div class="rtv">Insufficient evidence · level III</div></div><div class="rtr"><div class="rtk">Neuroendoscopic lavage</div><div class="rtv">May be considered · level III</div></div></div></div></details><details class="ref"><summary>What this module does not do</summary><div class="rb"><p class="note"><b>No normative VI data is built in.</b> The Levene 97th centile is age-specific; rather than approximate a curve, the module asks for the value from a validated chart and judges nothing about VI until it has one.</p><p class="note">It is a single time point. The useful version is <b>longitudinal</b> — bilateral VI, AHW, TOD, head circumference, weight and drainage volumes plotted over time, which is what actually answers whether an infant is still CSF-dependent. That is not built yet.</p><p class="note">Rhode Island Hospital’s own neonatal hydrocephalus protocol has not been checked against this. The thresholds are the published ELVIS ones with conservative escalation; the combination is not independently validated, and it authorises nothing.</p><div class="pre">AANS/CNS Pediatric Hydrocephalus Guidelines, with the 2020 update
+  cns.org/guidelines/pediatric-hydrocephalus-guideline
+de Vries 2019 — ELVIS randomised trial, early vs late intervention
+  pubmed.ncbi.nlm.nih.gov/29440132
+El-Dib 2020 — Management of PHVD in the preterm infant
+  PMC8297821 — framework and normative measurement charts
+CHOP post-haemorrhagic hydrocephalus clinical pathway
+SickKids PHVD clinical pathway — surveillance, reservoir tapping, shunt timing
+Neuroimaging of GMH-IVH in premature infants — PMC10183255</div></div></details></div></details>
 <details class="ref" id="ref-mbig-sec"><summary>mBIG — modified Brain Injury Guidelines</summary><div class="rb">
 <p class="note">Mild TBI with acute traumatic intracranial haemorrhage, sorted into three categories. <b>Not an additive score</b> — the worst single criterion sets the category. It fills itself in from a new consult as far as the note goes, and says which fields the note did not state.</p>
 <div id="ref_mbig"></div>
-<details class="ref"><summary>The criteria</summary><div class="rb"><div class="pre">                        mBIG 1            mBIG 2                   mBIG 3
-GCS                     13–15             13–15                    ≤12
-Focal deficit           no                no                       yes
-Pupils                  normal            normal                   abnormal
-Intoxication            no                permitted                permitted
-EtOH mg/dL              &lt;80               ≥80                      any
-AC / antiplatelet       no                no                       yes
-Skull fracture          none              nondisplaced             displaced
-SDH                     &lt;4 mm             4–7.9 mm                 ≥8 mm
-EDH                     none              none                     ANY
-IPH / contusion         &lt;4 mm             4–7.9 mm                 ≥8 mm or multiple
-SAH                     ≤3 sulci AND      unilateral, &gt;3 sulci     bilateral or &gt;3 mm
-                        &lt;1 mm             or 1–3 mm
-IVH                     none              none                     any
-Deterioration           no                no                       yes
-Unable to examine       no                no                       yes
-
-ANY EDH IS mBIG 3, whatever its size. That is the main departure from the
-original BIG criteria.</div></div></details>
-<details class="ref"><summary>Management by category</summary><div class="rb"><div class="pre">mBIG 1 — low risk
-  ED observation 6 hours · neurochecks Q2H
-  repeat CT not routinely required · NSGY consult not routinely required
-  discharge at GCS 15 if otherwise appropriate
-
-mBIG 2 — intermediate risk
-  floor admission 24–48 hours · Q2H × 6 hours, then Q4H
-  repeat CT not routinely required · NSGY consult not routinely required
-  discharge at GCS 15 if otherwise appropriate
-
-mBIG 3 — high risk
-  admission, ICU or floor by clinical status
-  neurochecks per institutional protocol
-  repeat CT generally indicated · NSGY consult indicated
-  intervention by injury and clinical status
-
-Some institutions require routine neurosurgical consultation and repeat CT
-for mBIG 2 as well. No category authorises discharge by itself.</div></div></details>
-<details class="ref"><summary>How to measure</summary><div class="rb"><div class="pre">SDH   maximal thickness, perpendicular to the adjacent inner table
-IPH   maximal dimension, and whether there is more than one lesion
-EDH   biconvex extra-axial collection — any one of them is mBIG 3
-SAH   sulcal count, maximal thickness, and which hemispheres</div></div></details>
-<details class="ref"><summary>Where institutions differ</summary><div class="rb"><div class="pre">Aspirin             any dose → 3 (the setting in the calculator, and it
-                    syncs between your devices)   some exclude ASA 81, or all ASA
-GCS 13              eligible for mBIG 1           some protocols put it in 2
-Exactly 4 mm        mBIG 2                        some protocols keep it in 1
-Several bleed types highest individual category   some assign 3 automatically
-Midline shift       carried as a 3 override       institution-specific
-Coagulopathy        carried as a 3 override       institution-specific thresholds
-mBIG 2 repeat CT    not routine                   routine at some institutions
-mBIG 2 NSGY consult not routine                   required at some institutions
-
-Brown / Rhode Island Hospital's own protocol has not been checked against
-this — the calculator follows the published criteria.
-
-Khan 2020, Trauma Surg Acute Care Open — the primary mBIG publication
+<details class="ref"><summary>The criteria</summary><div class="rb"><div class="rtcards"><div class="rtcard"><h5>mBIG 1</h5><div class="rt"><div class="rtr"><div class="rtk">GCS</div><div class="rtv">13–15</div></div><div class="rtr"><div class="rtk">Focal deficit</div><div class="rtv">no</div></div><div class="rtr"><div class="rtk">Pupils</div><div class="rtv">normal</div></div><div class="rtr"><div class="rtk">Intoxication</div><div class="rtv">no</div></div><div class="rtr"><div class="rtk">EtOH</div><div class="rtv">&lt;80 mg/dL</div></div><div class="rtr"><div class="rtk">AC / antiplatelet</div><div class="rtv">no</div></div><div class="rtr"><div class="rtk">Skull fracture</div><div class="rtv">none</div></div><div class="rtr"><div class="rtk">SDH</div><div class="rtv">&lt;4 mm</div></div><div class="rtr"><div class="rtk">EDH</div><div class="rtv">none</div></div><div class="rtr"><div class="rtk">IPH / contusion</div><div class="rtv">&lt;4 mm</div></div><div class="rtr"><div class="rtk">SAH</div><div class="rtv">≤3 sulci <b>and</b> &lt;1 mm</div></div><div class="rtr"><div class="rtk">IVH</div><div class="rtv">none</div></div><div class="rtr"><div class="rtk">Deterioration</div><div class="rtv">no</div></div><div class="rtr"><div class="rtk">Unable to examine</div><div class="rtv">no</div></div></div></div><div class="rtcard"><h5>mBIG 2</h5><div class="rt"><div class="rtr"><div class="rtk">GCS</div><div class="rtv">13–15</div></div><div class="rtr"><div class="rtk">Focal deficit</div><div class="rtv">no</div></div><div class="rtr"><div class="rtk">Pupils</div><div class="rtv">normal</div></div><div class="rtr"><div class="rtk">Intoxication</div><div class="rtv">permitted</div></div><div class="rtr"><div class="rtk">EtOH</div><div class="rtv">≥80 mg/dL</div></div><div class="rtr"><div class="rtk">AC / antiplatelet</div><div class="rtv">no</div></div><div class="rtr"><div class="rtk">Skull fracture</div><div class="rtv">nondisplaced</div></div><div class="rtr"><div class="rtk">SDH</div><div class="rtv">4–7.9 mm</div></div><div class="rtr"><div class="rtk">EDH</div><div class="rtv">none</div></div><div class="rtr"><div class="rtk">IPH / contusion</div><div class="rtv">4–7.9 mm</div></div><div class="rtr"><div class="rtk">SAH</div><div class="rtv">unilateral, &gt;3 sulci or 1–3 mm</div></div><div class="rtr"><div class="rtk">IVH</div><div class="rtv">none</div></div><div class="rtr"><div class="rtk">Deterioration</div><div class="rtv">no</div></div><div class="rtr"><div class="rtk">Unable to examine</div><div class="rtv">no</div></div></div></div><div class="rtcard"><h5>mBIG 3</h5><div class="rt"><div class="rtr"><div class="rtk">GCS</div><div class="rtv">≤12</div></div><div class="rtr"><div class="rtk">Focal deficit</div><div class="rtv"><b>yes</b></div></div><div class="rtr"><div class="rtk">Pupils</div><div class="rtv"><b>abnormal</b></div></div><div class="rtr"><div class="rtk">Intoxication</div><div class="rtv">permitted</div></div><div class="rtr"><div class="rtk">EtOH</div><div class="rtv">any</div></div><div class="rtr"><div class="rtk">AC / antiplatelet</div><div class="rtv"><b>yes</b></div></div><div class="rtr"><div class="rtk">Skull fracture</div><div class="rtv"><b>displaced</b></div></div><div class="rtr"><div class="rtk">SDH</div><div class="rtv"><b>≥8 mm</b></div></div><div class="rtr"><div class="rtk">EDH</div><div class="rtv"><b>ANY</b></div></div><div class="rtr"><div class="rtk">IPH / contusion</div><div class="rtv"><b>≥8 mm or multiple</b></div></div><div class="rtr"><div class="rtk">SAH</div><div class="rtv"><b>bilateral or &gt;3 mm</b></div></div><div class="rtr"><div class="rtk">IVH</div><div class="rtv"><b>any</b></div></div><div class="rtr"><div class="rtk">Deterioration</div><div class="rtv"><b>yes</b></div></div><div class="rtr"><div class="rtk">Unable to examine</div><div class="rtv"><b>yes</b></div></div></div></div></div><p class="note" style="margin-top:8px"><b>Any EDH is mBIG 3</b>, whatever its size — that is the main departure from the original BIG criteria. The worst single criterion sets the category.</p></div></details>
+<details class="ref"><summary>Management by category</summary><div class="rb"><div class="rtcards"><div class="rtcard"><h5>mBIG 1 · low</h5><div class="rt"><div class="rtr"><div class="rtk">Disposition</div><div class="rtv">ED observation, 6 h</div></div><div class="rtr"><div class="rtk">Neurochecks</div><div class="rtv">Q2H</div></div><div class="rtr"><div class="rtk">Repeat CT</div><div class="rtv">not routine</div></div><div class="rtr"><div class="rtk">NSGY consult</div><div class="rtv">not routine</div></div><div class="rtr"><div class="rtk">Discharge</div><div class="rtv">GCS 15, if otherwise appropriate</div></div></div></div><div class="rtcard"><h5>mBIG 2 · intermediate</h5><div class="rt"><div class="rtr"><div class="rtk">Disposition</div><div class="rtv">floor admission, 24–48 h</div></div><div class="rtr"><div class="rtk">Neurochecks</div><div class="rtv">Q2H × 6 h, then Q4H</div></div><div class="rtr"><div class="rtk">Repeat CT</div><div class="rtv">not routine</div></div><div class="rtr"><div class="rtk">NSGY consult</div><div class="rtv">not routine</div></div><div class="rtr"><div class="rtk">Discharge</div><div class="rtv">GCS 15, if otherwise appropriate</div></div></div></div><div class="rtcard"><h5>mBIG 3 · high</h5><div class="rt"><div class="rtr"><div class="rtk">Disposition</div><div class="rtv">admission — ICU or floor by clinical status</div></div><div class="rtr"><div class="rtk">Neurochecks</div><div class="rtv">per protocol</div></div><div class="rtr"><div class="rtk">Repeat CT</div><div class="rtv"><b>generally indicated</b></div></div><div class="rtr"><div class="rtk">NSGY consult</div><div class="rtv"><b>indicated</b></div></div><div class="rtr"><div class="rtk">Intervention</div><div class="rtv">by injury and clinical status</div></div></div></div></div><p class="note" style="margin-top:8px">Some institutions require routine neurosurgical consultation and repeat CT for mBIG 2 as well. <b>No category authorises discharge by itself.</b></p></div></details>
+<details class="ref"><summary>How to measure</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">SDH</div><div class="rtv">maximal thickness, perpendicular to the adjacent inner table</div></div><div class="rtr"><div class="rtk">IPH</div><div class="rtv">maximal dimension, and whether there is more than one lesion</div></div><div class="rtr"><div class="rtk">EDH</div><div class="rtv">biconvex extra-axial collection — any one of them is mBIG 3</div></div><div class="rtr"><div class="rtk">SAH</div><div class="rtv">sulcal count, maximal thickness, and which hemispheres</div></div></div></div></details>
+<details class="ref"><summary>Where institutions differ</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">Aspirin</div><div class="rtv"><b>any dose → 3</b> — the setting in the calculator, and it syncs between your devices. Some exclude ASA 81, or all ASA.</div></div><div class="rtr"><div class="rtk">GCS 13</div><div class="rtv"><b>eligible for mBIG 1.</b> Some protocols put it in 2.</div></div><div class="rtr"><div class="rtk">Exactly 4 mm</div><div class="rtv"><b>mBIG 2.</b> Some protocols keep it in 1.</div></div><div class="rtr"><div class="rtk">Several bleed types</div><div class="rtv"><b>highest individual category.</b> Some assign 3 automatically.</div></div><div class="rtr"><div class="rtk">Midline shift</div><div class="rtv"><b>carried as a 3 override.</b> Institution-specific.</div></div><div class="rtr"><div class="rtk">Coagulopathy</div><div class="rtv"><b>carried as a 3 override.</b> Institution-specific thresholds.</div></div><div class="rtr"><div class="rtk">mBIG 2 repeat CT</div><div class="rtv"><b>not routine.</b> Routine at some institutions.</div></div><div class="rtr"><div class="rtk">mBIG 2 NSGY consult</div><div class="rtv"><b>not routine.</b> Required at some institutions.</div></div></div><p class="note" style="margin-top:8px">Brown / Rhode Island Hospital’s own protocol has not been checked against this — the calculator follows the published criteria.</p><div class="pre">Khan 2020, Trauma Surg Acute Care Open — the primary mBIG publication
   doi 10.1136/tsaco-2020-000483
 MDCalc — Modified Brain Injury Guideline (mBIG)
 University of Colorado, and Detroit Receiving Hospital — institutional protocols</div></div></details>
@@ -1936,47 +1914,9 @@ Powers ratio — BC / OA.
   · C anterior margin of the posterior C1 arch.
   Mainly picks up anterior atlanto-occipital displacement.
 ADI — atlantodental interval. A C1–C2 measurement, not a C0–C1 one.</div></div></details>
-<details class="ref"><summary>Adult thresholds</summary><div class="rb"><div class="pre">CCI, Martinez-del-Campo      ≥ 1.5 mm     CT
-Condylar sum, Martinez       ≥ 3.0 mm     CT
-Revised CCI, Gire            &gt; 2.5 mm     parasagittal CT
-Condylar sum, Gire           ≥ 5.0 mm     CT
-Conventional coronal CCI     &gt; 2.0 mm     coronal CT
-BDI                          &gt; 8.5 mm     adult CT reference limit
-BDI                          &gt; 12 mm      traditional radiograph criterion
-BAI                          &gt; 12 mm anterior or &gt; 4 mm posterior (Harris)
-Powers ratio                 &gt; 1.0        midsagittal
-ADI                          &gt; 3.0 mm     adult radiograph, C1–C2
-
-The 1.5 mm CCI and 3 mm condylar sum came from adult patients. Gire used a
-different measurement protocol. Pick one protocol and stay in it — these are
-distinct published criteria, not a menu of cutoffs.
-Paediatric thresholds are age-specific and are deliberately not automated.</div></div></details>
-<details class="ref"><summary>MRI — ligaments and what else to look for</summary><div class="rb"><div class="pre">Tectorial membrane            major craniocervical stabiliser
-Alar ligaments (paired)       restrict rotation and lateral flexion
-Occipitoatlantal capsules     direct C0–C1 stabilisation
-Transverse atlantal ligament  mainly C1–C2
-Apical ligament               minor contribution
-Cruciform ligament            atlantoaxial complex
-
-Each one reads as intact / oedema or sprain / disrupted / indeterminate.
-
-Also flag: retroclival haematoma · occipitoatlantal joint effusion or
-capsular disruption · perimedullary SAH · prevertebral oedema or haematoma
-· cervicomedullary oedema or haemorrhage · occipital condyle avulsion
-fracture · any associated C1–C2 injury.</div></div></details>
-<details class="ref"><summary>Classification — Traynelis and Horn</summary><div class="rb"><div class="pre">Traynelis (displacement morphology, NOT severity)
-  I    anterior displacement
-  II   vertical distraction
-  III  posterior displacement
-An injury that reduced spontaneously may show none of these.
-
-Horn
-  I   normal diagnostic measurements, with moderate MRI signal change in the
-      posterior ligaments or the occipitoatlantal joints
-  II  at least one abnormal diagnostic criterion and/or gross ligamentous
-      injury; major ligamentous structures may be grossly abnormal
-Grade I may be a candidate for external immobilisation in selected cases.
-Grade II generally warrants consideration of operative stabilisation.</div></div></details>
+<details class="ref"><summary>Adult thresholds</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">CCI — Martinez-del-Campo</div><div class="rtv"><b>≥ 1.5 mm</b> · CT</div></div><div class="rtr"><div class="rtk">Condylar sum — Martinez</div><div class="rtv"><b>≥ 3.0 mm</b> · CT</div></div><div class="rtr"><div class="rtk">Revised CCI — Gire</div><div class="rtv"><b>&gt; 2.5 mm</b> · parasagittal CT</div></div><div class="rtr"><div class="rtk">Condylar sum — Gire</div><div class="rtv"><b>≥ 5.0 mm</b> · CT</div></div><div class="rtr"><div class="rtk">Conventional coronal CCI</div><div class="rtv"><b>&gt; 2.0 mm</b> · coronal CT</div></div><div class="rtr"><div class="rtk">BDI</div><div class="rtv"><b>&gt; 8.5 mm</b> · adult CT reference limit</div></div><div class="rtr"><div class="rtk">BDI</div><div class="rtv"><b>&gt; 12 mm</b> · traditional radiograph criterion</div></div><div class="rtr"><div class="rtk">BAI</div><div class="rtv"><b>&gt; 12 mm anterior</b> or <b>&gt; 4 mm posterior</b> · Harris</div></div><div class="rtr"><div class="rtk">Powers ratio</div><div class="rtv"><b>&gt; 1.0</b> · midsagittal</div></div><div class="rtr"><div class="rtk">ADI</div><div class="rtv"><b>&gt; 3.0 mm</b> · adult radiograph, C1–C2</div></div></div><p class="note" style="margin-top:8px">The 1.5 mm CCI and 3 mm condylar sum came from adult patients; Gire used a different measurement protocol. Pick one protocol and stay inside it — these are distinct published criteria, not a menu of cutoffs. Paediatric thresholds are age-specific and are deliberately not automated.</p></div></details>
+<details class="ref"><summary>MRI — ligaments and what else to look for</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">Tectorial membrane</div><div class="rtv">major craniocervical stabiliser</div></div><div class="rtr"><div class="rtk">Alar ligaments (paired)</div><div class="rtv">restrict rotation and lateral flexion</div></div><div class="rtr"><div class="rtk">Occipitoatlantal capsules</div><div class="rtv">direct C0–C1 stabilisation</div></div><div class="rtr"><div class="rtk">Transverse atlantal lig.</div><div class="rtv">mainly C1–C2</div></div><div class="rtr"><div class="rtk">Apical ligament</div><div class="rtv">minor contribution</div></div><div class="rtr"><div class="rtk">Cruciform ligament</div><div class="rtv">atlantoaxial complex</div></div></div><p class="note" style="margin-top:8px">Each one reads as intact / oedema or sprain / disrupted / indeterminate.</p><p class="note"><b>Also flag:</b> retroclival haematoma · occipitoatlantal joint effusion or capsular disruption · perimedullary SAH · prevertebral oedema or haematoma · cervicomedullary oedema or haemorrhage · occipital condyle avulsion fracture · any associated C1–C2 injury.</p></div></details>
+<details class="ref"><summary>Classification — Traynelis and Horn</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">Traynelis I</div><div class="rtv">anterior displacement</div></div><div class="rtr"><div class="rtk">Traynelis II</div><div class="rtv">vertical distraction</div></div><div class="rtr"><div class="rtk">Traynelis III</div><div class="rtv">posterior displacement</div></div></div><p class="note" style="margin-top:6px">Displacement morphology, <b>not</b> severity — an injury that reduced spontaneously may show none of these.</p><div class="rt" style="margin-top:8px"><div class="rtr"><div class="rtk">Horn I</div><div class="rtv">normal diagnostic measurements, with moderate MRI signal change in the posterior ligaments or the occipitoatlantal joints</div></div><div class="rtr"><div class="rtk">Horn II</div><div class="rtv">at least one abnormal diagnostic criterion and/or gross ligamentous injury; major ligamentous structures may be grossly abnormal</div></div></div><p class="note" style="margin-top:6px">Grade I may be a candidate for external immobilisation in selected cases. Grade II generally warrants consideration of operative stabilisation.</p></div></details>
 <details class="ref"><summary>Acute management</summary><div class="rb"><ul>
 <li>Strict cervical immobilisation, neutral alignment.</li>
 <li><b>No traction</b> and <b>no provocative flexion-extension imaging</b> — traction is specifically discouraged in the AANS/CNS guideline because of the risk of neurologic deterioration.</li>
@@ -2000,72 +1940,15 @@ AANS/CNS 2013 — traumatic atlanto-occipital dislocation</div>
 <details class="ref" id="ref-noms-sec"><summary>NOMS decision support — metastatic spine</summary><div class="rb">
 <p class="note">Neurologic, Oncologic, Mechanical, Systemic. A decision framework, <b>not an additive score</b> — it combines Bilsky ESCC with SINS. Calculate SINS for each affected level separately.</p>
 <div id="ref_noms"></div>
-<details class="ref"><summary>N — Bilsky ESCC grading</summary><div class="rb"><div class="pre">0    tumour confined to bone
-1a   epidural extension, no thecal sac deformation
-1b   thecal sac deformation, no cord abutment
-1c   cord abutment, no compression
-2    cord compression with CSF still visible around it
-3    cord compression with no visible CSF
-
-Graded on axial T2 MRI at the level of maximal compression.
-
-0–1b  low grade — radiation generally feasible without decompression if
-      mechanically stable
-1c    intermediate — individualised
-2–3   high grade — generally decompression before radiation, unless highly
-      radiosensitive or surgery is unsuitable
-
-Also note: myelopathy · functional radiculopathy · motor deficit
-· progressive deficit · bowel or bladder dysfunction · ambulatory status.
-A progressive deficit triggers urgent evaluation whatever the ESCC grade.</div></div></details>
-<details class="ref"><summary>O — radiosensitivity to conventional RT</summary><div class="rb"><div class="pre">Highly radiosensitive          lymphoma, multiple myeloma, seminoma
-Conventionally radiosensitive  breast, prostate, ovarian, neuroendocrine
-Conventionally radioresistant  RCC, melanoma, sarcoma, NSCLC, colorectal,
-                               thyroid, hepatocellular
-Indeterminate                  unknown primary, unclassified histology
-
-This is responsiveness to CONVENTIONAL radiation, not to radiation in
-general: a radioresistant tumour may answer SBRT well. Histology is a
-starting point, not a predictor — radiation oncology can overrule it.
-Also note prior radiation at the level, progression despite radiation,
-systemic options, and whether the histology is confirmed or only suspected.</div></div></details>
-<details class="ref"><summary>S — ECOG and surgical candidacy</summary><div class="rb"><div class="pre">ECOG 0  fully active
-ECOG 1  strenuous activity restricted, ambulatory
-ECOG 2  self-caring, cannot work, up and about &gt; 50% of waking hours
-ECOG 3  limited self-care, bed or chair &gt; 50% of waking hours
-ECOG 4  completely disabled, bed or chair bound
-ECOG 5  deceased
-
-Candidacy is a clinician's call, entered directly — it is not derived from
-ECOG or from a survival cutoff. Weigh metastatic burden, estimated survival
-and remaining oncologic options, comorbidity and frailty, tolerance of
-anaesthesia, whether they could recover enough to resume oncologic
-treatment, and what the patient wants.</div></div></details>
-<details class="ref"><summary>The treatment matrix</summary><div class="rb"><div class="pre">ESCC  Histology    Mechanical   Pathway
-low   sensitive    stable       cEBRT
-low   sensitive    unstable     stabilisation + cEBRT
-low   resistant    stable       SBRT
-low   resistant    unstable     stabilisation + SBRT
-high  sensitive    stable       consider cEBRT
-high  sensitive    unstable     stabilisation + cEBRT
-high  resistant    stable       separation surgery + SBRT
-high  resistant    unstable     decompression / stabilisation + SBRT
-
-Mechanical instability is an independent indication to consider
-stabilisation, whatever the histology or the ESCC grade — radiation does
-not restore immediate mechanical stability. SINS ≥ 7 warrants spine
-surgical evaluation but does not by itself mandate stabilisation.
-
-Grade 1c, prior irradiation, unknown histology, and any mismatch between
-the examination and the imaging go to multidisciplinary review rather than
-to an automatic recommendation.</div>
-<div class="pre">Laufer 2013, The Oncologist — the NOMS framework
+<details class="ref"><summary>N — Bilsky ESCC grading</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">0</div><div class="rtv">tumour confined to bone</div></div><div class="rtr"><div class="rtk">1a</div><div class="rtv">epidural extension, no thecal sac deformation</div></div><div class="rtr"><div class="rtk">1b</div><div class="rtv">thecal sac deformation, no cord abutment</div></div><div class="rtr"><div class="rtk">1c</div><div class="rtv">cord abutment, no compression</div></div><div class="rtr"><div class="rtk">2</div><div class="rtv">cord compression, CSF still visible around it</div></div><div class="rtr"><div class="rtk">3</div><div class="rtv">cord compression, <b>no visible CSF</b></div></div></div><p class="note" style="margin-top:8px">Graded on axial T2 MRI at the level of maximal compression.</p><div class="rt" style="margin-top:4px"><div class="rtr"><div class="rtk">0–1b</div><div class="rtv">low grade — radiation generally feasible without decompression if mechanically stable</div></div><div class="rtr"><div class="rtk">1c</div><div class="rtv">intermediate — individualised</div></div><div class="rtr"><div class="rtk">2–3</div><div class="rtv">high grade — generally decompression before radiation, unless highly radiosensitive or surgery is unsuitable</div></div></div><p class="note" style="margin-top:8px"><b>Also note:</b> myelopathy · functional radiculopathy · motor deficit · progressive deficit · bowel or bladder dysfunction · ambulatory status. A progressive deficit triggers urgent evaluation whatever the ESCC grade.</p></div></details>
+<details class="ref"><summary>O — radiosensitivity to conventional RT</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">Highly radiosensitive</div><div class="rtv">lymphoma, multiple myeloma, seminoma</div></div><div class="rtr"><div class="rtk">Conventionally sensitive</div><div class="rtv">breast, prostate, ovarian, neuroendocrine</div></div><div class="rtr"><div class="rtk">Conventionally resistant</div><div class="rtv">RCC, melanoma, sarcoma, NSCLC, colorectal, thyroid, hepatocellular</div></div><div class="rtr"><div class="rtk">Indeterminate</div><div class="rtv">unknown primary, unclassified histology</div></div></div><p class="note" style="margin-top:8px">This is responsiveness to <b>conventional</b> radiation, not to radiation in general: a radioresistant tumour may answer SBRT well. Histology is a starting point, not a predictor — radiation oncology can overrule it. Also note prior radiation at the level, progression despite radiation, systemic options, and whether the histology is confirmed or only suspected.</p></div></details>
+<details class="ref"><summary>S — ECOG and surgical candidacy</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">ECOG 0</div><div class="rtv">fully active</div></div><div class="rtr"><div class="rtk">ECOG 1</div><div class="rtv">strenuous activity restricted, ambulatory</div></div><div class="rtr"><div class="rtk">ECOG 2</div><div class="rtv">self-caring, cannot work, up and about &gt; 50% of waking hours</div></div><div class="rtr"><div class="rtk">ECOG 3</div><div class="rtv">limited self-care, bed or chair &gt; 50% of waking hours</div></div><div class="rtr"><div class="rtk">ECOG 4</div><div class="rtv">completely disabled, bed or chair bound</div></div><div class="rtr"><div class="rtk">ECOG 5</div><div class="rtv">deceased</div></div></div><p class="note" style="margin-top:8px">Candidacy is a clinician’s call, entered directly — it is <b>not</b> derived from ECOG or from a survival cutoff. Weigh metastatic burden, estimated survival and remaining oncologic options, comorbidity and frailty, tolerance of anaesthesia, whether they could recover enough to resume oncologic treatment, and what the patient wants.</p></div></details>
+<details class="ref"><summary>The treatment matrix</summary><div class="rb"><div class="rt"><div class="rtr"><div class="rtk">low · sensitive · stable</div><div class="rtv">cEBRT</div></div><div class="rtr"><div class="rtk">low · sensitive · unstable</div><div class="rtv">stabilisation + cEBRT</div></div><div class="rtr"><div class="rtk">low · resistant · stable</div><div class="rtv">SBRT</div></div><div class="rtr"><div class="rtk">low · resistant · unstable</div><div class="rtv">stabilisation + SBRT</div></div><div class="rtr"><div class="rtk">high · sensitive · stable</div><div class="rtv">consider cEBRT</div></div><div class="rtr"><div class="rtk">high · sensitive · unstable</div><div class="rtv">stabilisation + cEBRT</div></div><div class="rtr"><div class="rtk">high · resistant · stable</div><div class="rtv"><b>separation surgery + SBRT</b></div></div><div class="rtr"><div class="rtk">high · resistant · unstable</div><div class="rtv"><b>decompression / stabilisation + SBRT</b></div></div></div><p class="note" style="margin-top:8px"><b>Mechanical instability is an independent indication to consider stabilisation</b>, whatever the histology or the ESCC grade — radiation does not restore immediate mechanical stability. SINS ≥ 7 warrants spine surgical evaluation but does not by itself mandate stabilisation.</p><p class="note">Grade 1c, prior irradiation, unknown histology, and any mismatch between the examination and the imaging go to multidisciplinary review rather than to an automatic recommendation.</p><div class="pre">Laufer 2013, The Oncologist — the NOMS framework
   doi 10.1634/theoncologist.2012-0293
 Bilsky 2010 — reliability of the ESCC scale
   doi 10.3171/2010.3.SPINE09459
 Fisher 2010 — SINS, spinal instability in neoplastic disease
-  doi 10.1097/BRS.0b013e3181e16ae2</div>
-</div></details>
+  doi 10.1097/BRS.0b013e3181e16ae2</div></div></details>
 </div></details>
 
 <details class="ref"><summary>PHASES score calculator</summary><div class="rb">
@@ -2432,7 +2315,7 @@ Atlanto-occipital instability measurements</div></div></details>
 
 <details class="ref" id="ref-survival2026"><summary>Source survival guide text (2026) — full, searchable</summary><div class="rb">
 <p class="muted">The whole 2026 NSG survival document, kept verbatim so anything in it can be found from the search box even where it is not yet broken out into its own section above.</p>
-<div class="pre">Neurosurgery
+<div class="prex">Neurosurgery
 
 Workroom 4646#
 7th floor equipment room 2002#
@@ -3277,6 +3160,7 @@ Sign</div>
     <div id="f_sins"></div>
     <div id="f_phases"></div>
     <div id="f_mbig"></div>
+    <div id="f_phvd"></div>
     <div class="fld" id="fld_action" style="display:none"><label>To-do</label><input type="text" id="f_action" placeholder="Start with a verb…"></div>
     <div class="fld" id="fld_tasks"><label id="tasksLabel">To-Do (optional, one per line)</label><textarea id="f_tasks" placeholder="Type anything here…"></textarea></div>
     <div class="fld"><label>Notes</label><textarea id="f_note" placeholder="Type anything…"></textarea></div>
@@ -3577,6 +3461,26 @@ function positiveCueText(t,cueRe){
     return false;
   });
 }
+// "to the OR" and "booked" mean an operation. The bare word "or" does not,
+// so OR is matched with its own case kept.
+function orPlanText(t){
+  const s=String(t||"");
+  return /\bpre-?op\b|\bbook(?:ed|ing)\b|\bsurgery\b|\boperative\b|\boperation\b|\bto the OR\b|\bOR\b(?![a-z])/.test(s)&&
+    !/\bno (?:OR|surgery|operative)\b|\bnon-?operative\b|\bnonop\b/i.test(s);
+}
+// A chart review that found no anticoagulant is the commonest way for a note
+// to name one. It is not a reason to plan a reversal.
+function acOnBoardText(t){
+  return positiveCueText(t,/\b(?:warfarin|coumadin|eliquis|apixaban|xarelto|rivaroxaban|edoxaban|pradaxa|dabigatran|heparin|lovenox|enoxaparin|plavix|clopidogrel|brilinta|ticagrelor|aggrenox|dapt|doac|anticoagulat\w*|anti-?coag\w*|antiplatelet|blood thinner|AC\/AP|AC)\b/gi);
+}
+// Nobody needs a pregnancy test at 78, and a note that says Male has said so.
+function tcCouldBePregnant(t){
+  const s=String(t||"");
+  if(/\b(?:male|man|\bM\b|gentleman|his\b)/.test(s)&&!/\b(?:female|woman|transgender|trans man)\b/i.test(s))return false;
+  const age=s.match(/\b(\d{1,3})\s*(?:y\.?o\.?|yo|year)/i);
+  if(age&&(Number(age[1])<11||Number(age[1])>55))return false;
+  return true;
+}
 function caudaCuePositive(t){
   return positiveCueText(t,/\b(?:cauda|CES|saddle|urinary retention|bowel\s*(?:\/|or)\s*bladder\s*(?:dysfunction|symptoms?|incontinence)?|sphincter symptoms?|incontinence|post-?void|PVR)\b/gi);
 }
@@ -3603,7 +3507,7 @@ const SUGG=[
  {re:/\bedh\b|epidural hematoma|extradural/i,n:"Epidural hematoma (cranial)",s:{E:2,O:2,W:3,mods:["W","IMG"]},
   look:["Measure: volume, max thickness, midline shift, location, fracture, contusion","Evacuate if volume &gt;30 cm³ regardless of GCS [4]","Non-op needs ALL of: &lt;30 cm³, &lt;15 mm thick, MLS &lt;5 mm, GCS &gt;8, no focal deficit — plus serial CT in a NSG center [4]","Preserved exam does NOT neutralize risk — classic W3; check anticoagulation"],
   action:"Measure EDH volume/thickness/MLS and call chief",trig:"immediately for vomiting, somnolence, pupil change, or weakness"},
- {re:/\bsdh\b|subdural/i,n:"Subdural hematoma",s:{E:2,O:1,W:3,mods:["W"]},
+ {re:/\b[ac]?sdh\b|subdural/i,n:"Subdural hematoma",s:{E:2,O:1,W:3,mods:["W"]},
   look:["Evacuate if thickness &gt;10 mm or MLS &gt;5 mm regardless of GCS [4]","Comatose + smaller SDH still operative for: GCS drop ≥2, asymmetric/fixed pupils, or ICP &gt;20 [4]","Large SDH with preserved exam = W3","AC/antiplatelets + last dose; acute vs chronic changes the whole calculus"],
   action:"Measure maximal SDH thickness and midline shift",trig:"immediately for any exam or pupil change"},
  {re:/\biph\b|\bich\b|intraparenchymal|intracerebral|contusion/i,n:"ICH / contusion",s:{E:2,O:1,W:2,mods:["W"]},
@@ -3627,7 +3531,7 @@ const SUGG=[
  {re:/\bevd\b|ventriculostomy|external ventricular/i,n:"EVD issue",s:{E:2,O:1,W:2,mods:["DEV"]},
   look:["Obstruction with decline or uncontrolled ICP = E3","Check waveform, tubing, level, output trend at the bedside","ICP: 22 mm Hg is the modern initial treatment threshold (20–25 sustained &gt;5 min); the older &gt;20 SDH criterion is a different context — don't silently swap them [4]","DVT ppx held 6 h after fresh EVD"],
   action:"Assess EVD waveform and output at bedside; troubleshoot per protocol",trig:"immediately for ICP rise or exam change"},
- {re:/warfarin|coumadin|eliquis|apixaban|xarelto|rivaroxaban|edoxaban|pradaxa|dabigatran|heparin|lovenox|enoxaparin|plavix|clopidogrel|brilinta|ticagrelor|\bdapt\b|\bdoac\b|anticoag|\bac\b/i,n:"Anticoagulation on board",s:{mods:["AC"]},
+ {re:acOnBoardText,n:"Anticoagulation on board",s:{mods:["AC"]},
   look:["Capture: exact drug, indication, last dose, renal function, relevant labs","Reversal: warfarin → 4F-PCC + IV vit K · dabigatran → idarucizumab · Xa inhibitors → andexanet or 4F-PCC · heparin → protamine","Normal PT/PTT does NOT exclude DOAC activity; in an emergent bleed don't wait on labs to reverse","Set the restart deadline and who owns that decision"],
   action:"Confirm last dose + labs; order reversal per pharmacy protocol",trig:"escalate if bleed expands before reversal is complete"},
  {re:/\bSSI\b|surgical site infection|ventriculitis|meningitis|abscess|osteomyelitis|wound|infect|fever|purulen/i,n:"Infection / wound concern",s:{W:2,mods:["INF"]},
@@ -3684,7 +3588,7 @@ const SUGG=[
  {re:/admit|admission|we will admit|plan.*admit/i,n:"Admission documentation reminder",s:{mods:["DISPO"]},
   look:["If the plan is to admit, create an H&P note task and make orders operational","Include level of care, neurochecks, BP/Na goals, diet/activity, DVT ppx, imaging/device/wound plan, and escalation criteria"],
   action:"Add H&P note + admission orders checklist",trig:"ownership or bed delay"},
- {re:/\bor\b|book(ed|ing)?|pre-?op|surgery|operative/i,n:"OR documentation reminder",s:{mods:["OR"]},
+ {re:t=>orPlanText(t),n:"OR documentation reminder",s:{mods:["OR"]},
   look:["If going to OR, add rH&P/H&P, pre-op note, consent, case request, labs, NPO, DVT ppx hold, postop destination","Call OR front desk for emergent/same-day/next-day cases and message Teams Booking chat"],
   action:"Add rH&P + pre-op note + OR booking checklist",trig:"case timing changes or missing consent/labs"}
 ];
@@ -3995,7 +3899,7 @@ const PLAN_LIB=[
     "Protocol: Secured; nimodipine x21 days",
     "Other: OK to start DVT ppx 24h from stable repeat scan unless otherwise contraindicated"]},
  {id:"sdh",n:"SDH / traumatic ICH",
-  re:t=>/\bsdh\b|subdural|\bedh\b|epidural haematoma|epidural hematoma|contusion/i.test(t||""),
+  re:t=>/\b[ac]?sdh\b|subdural|\bedh\b|epidural haematoma|epidural hematoma|contusion/i.test(t||""),
   short:"SDH: repeat CTH 6h, Keppra 500 BID x7d, EuNa 135-145, SBP 100-160, HOB>30, hold AC/AP (restart 14d from stable scan), no dextrose IVF, DVT ppx 24h from stable CT",
   abbr:["CTH 6h from last","keppra 500 bid x7","EuNa","SBP 100-160, prn labetalol",
     "ATC tylenol, prn oxy; no NSAIDs x14d","HOB>30","hold AC/AP, restart 14d from stable scan",
@@ -4179,7 +4083,7 @@ const FLAGS=[
  {re:t=>traumaLowGcsCue(t),label:"Trauma GCS <8 — definite action: airway/ICU-level concern, senior review, consider Bolt/Licox task",lv:"e3",apply:{E:3,mods:["NΔ"]}},
  {re:t=>isTraumaConsultText(t)&&(()=>{const m=parseMeas(t||"");return m.gcs!==undefined&&m.gcs>=8&&m.gcs<=10})(),label:"Trauma GCS 8–10 — borderline action range; define repeat exam/CT timing and escalation trigger",lv:"warn",apply:{W:2,mods:["NΔ"]}},
  {re:t=>{const m=parseMeas(t||"");return m.mls!==undefined&&m.mls>5},label:"Midline shift >5 mm — definite action threshold for traumatic extra-axial hemorrhage",lv:"e3",apply:{E:2,O:2,W:3,mods:["W"]}},
- {re:t=>{const m=parseMeas(t||"");return m.thick!==undefined&&m.thick>10&&/\bsdh\b|subdural/i.test(t||"")},label:"SDH thickness >10 mm — definite operative-threshold concern",lv:"e3",apply:{E:2,O:2,W:3,mods:["W"]}},
+ {re:t=>{const m=parseMeas(t||"");return m.thick!==undefined&&m.thick>10&&/\b[ac]?sdh\b|subdural/i.test(t||"")},label:"SDH thickness >10 mm — definite operative-threshold concern",lv:"e3",apply:{E:2,O:2,W:3,mods:["W"]}},
  {re:t=>{const m=parseMeas(t||"");return m.icp!==undefined&&m.icp>=22},label:"ICP ≥22 — definite action threshold; troubleshoot/treat and escalate",lv:"e3",apply:{E:3}},
  {re:icpCrisisText,label:"ICP crisis cue — DECRA steps: HOB/head midline/temp/BP/Na, hyperosmolar/EVD drainage/sedation plan, senior/NCCU loop",lv:"e3",apply:{E:3,W:3,mods:["NΔ"]}},
  {re:/herniat|uncal|tonsillar|brainstem compression|effaced cistern|cisternal effacement/i,label:"Herniation/brainstem-compression language — definite action trigger",lv:"e3",apply:{E:3,W:3,mods:["NΔ","W"]}},
@@ -4212,7 +4116,7 @@ const FLAGS=[
  {re:/new weakness|progressive weakness|weaker|can'?t (walk|ambulate)|lost ambulation|foot drop/i,label:"Weakness evolving — NΔ; E3 if rapidly progressive",lv:"warn",apply:{mods:["NΔ"]}},
  {re:caudaCuePositive,label:"Saddle/sphincter symptoms — screen for cauda equina [2]",lv:"warn",apply:{}},
  {re:/vomit|emesis|worst headache|thunderclap/i,label:"Vomiting / thunderclap — ICP or SAH signal",lv:"warn",apply:{}},
- {re:/warfarin|coumadin|eliquis|apixaban|xarelto|rivaroxaban|edoxaban|pradaxa|dabigatran|heparin|lovenox|enoxaparin|plavix|clopidogrel|brilinta|ticagrelor|\bdapt\b|\bdoac\b|anticoag|\binr\b/i,label:"Anticoagulant/antiplatelet mentioned — AC modifier + reversal plan",lv:"warn",apply:{mods:["AC"]}},
+ {re:acOnBoardText,label:"Anticoagulant/antiplatelet mentioned — AC modifier + reversal plan",lv:"warn",apply:{mods:["AC"]}},
  {re:infectionConcernText,label:"R/o SSI/infection — verify if antibiotics already given; if stable and not started, ask chief/attending before antibiotics if sampling/cultures should happen first",lv:"warn",apply:{E:2,W:2,mods:["INF"]}},
  {re:/\bSSI\b|surgical site infection|fever|febrile|purulen|drainage|dehis|erythema|wound (open|leak)/i,label:"Infection signal — INF modifier; cultures before abx if stable",lv:"warn",apply:{mods:["INF"]}},
  {re:/gcs ?1[45]\b|neuro(logically)? intact|nonfocal|exam intact/i,label:"Reassuring exam — does the lesion still warrant W3? (silent-risk check)",lv:"info",apply:{W:3}},
@@ -4306,6 +4210,20 @@ const MBIG_TOGS=[["multi","Multiple contusions"],["edh","Any EDH"],["ivh","Any I
   ["deter","Neurologic deterioration"],["ac","Anticoagulated"],["ap","Antiplatelet (not ASA)"]];
 // Craniocervical junction. Measurements, not chips — so a box left empty has
 // to read as "not measured", never as "normal". Nothing here clears a C-spine.
+// PHVD. No Levene normative data is built in: the 97th-centile ventricular
+// index is age-specific, and an approximated curve would be worse than none,
+// so the reference value is entered and nothing about VI is judged without it.
+const PHVD_BLANK={grade:"",traj:"",icp:""};
+const PHVD_STATE={form:{},tc:{},ftc:{},ref:{grade:"",traj:"",icp:""}};
+const PHVD_SIDE=[["vi","VI","mm"],["ahw","AHW","mm"],["tod","TOD","mm"]];
+const PHVD_GRADE=[["I","I"],["II","II"],["III","III"],["PVHI","PVHI"]];
+const PHVD_TRAJ=[["stable","Stable / improving"],["progressive","Progressive"],["unknown","Unknown / first study"]];
+const PHVD_ICP=[["y","Present"],["n","Absent"],["unknown","Unknown"]];
+const PHVD_MGMT={
+ I:"Serial HUS; supportive NICU management.",
+ II:"Serial HUS; monitor ventricular dimensions.",
+ III:"Close surveillance for PHVD; early neurosurgical involvement.",
+ PVHI:"Monitor PHVD and parenchymal injury; counsel on neurodevelopmental prognosis."};
 const CCJ_STATE={ref:{pop:"adult",proto:"mdc",mri:"",gross:"",susp:""}};
 const CCJ_NUMS=[["lcci","Left CCI","mm"],["rcci","Right CCI","mm"],["bdi","Basion–dens (BDI)","mm"],
   ["bai","Basion–axial (BAI, signed)","mm"],["bc","Basion → posterior C1 arch (BC)","mm"],
@@ -4353,7 +4271,7 @@ const ICH_OPTS={
 };
 const ICH_STATE={form:{},tc:{},ftc:{},ref:{}};
 const ICH_MORT={0:"0%",1:"13%",2:"26%",3:"72%",4:"97%",5:"100%",6:"100%*"};
-function traumaScoreText(t){return /\b(?:trauma|tbi|fall|found down|mvc|mva|pedestrian|assault|head strike|head injury|sdh|subdural|edh|epidural|contusion|tSAH|traumatic\s+sah|skull fracture)\b/i.test(t||"")}
+function traumaScoreText(t){return /\b(?:trauma|tbi|fall|found down|mvc|mva|pedestrian|assault|head strike|head injury|[ac]?sdh|subdural|edh|epidural|contusion|tSAH|traumatic\s+sah|skull fracture)\b/i.test(t||"")}
 function ichScoreText(t){return /\b(?:ich|iph|intracerebral|intraparenchymal|basal ganglia.{0,20}(?:bleed|hemorrhage)|lobar hemorrhage|thalamic hemorrhage|cerebellar hemorrhage|pontine hemorrhage)\b/i.test(t||"")}
 function thoracolumbarFxText(t){return /\b(?:thoracic|lumbar|thoracolumbar|T(?:[1-9]|1[0-2])|L[1-5]|T[ -]spine|L[ -]spine)\b/i.test(t||"")&&/\b(?:fx|fracture|burst|compression|chance|distraction|translation|sublux|facet|retropulsion|vertebral body)\b/i.test(t||"")}
 function spineTumorMassText(t){const s=t||"";return /\b(?:spine|spinal|vertebral|vertebra|cervical|thoracic|lumbar|sacral|C[1-7]|T(?:[1-9]|1[0-2])|L[1-5]|S[1-5])\b/i.test(s)&&/\b(?:tumou?r|mass|metast|mets|neoplasm|lesion|lytic|blastic|pathologic(?:al)? fracture)\b/i.test(s)}
@@ -4422,8 +4340,17 @@ function mergeScoreLines(text,lines){
 function formScoreLines(){
   return [completedGcsLine("form"),completedHhLine("form"),completedIchLine("form"),completedAoLine("form"),completedTlicsLine("form"),completedSinsLine("form"),completedPhasesLine("form")].filter(Boolean);
 }
+// A template prompt is not a finding. The labs line the app generates says
+// "PVR if cauda/retention"; read back as text that is a cauda equina patient,
+// and the suggestions it raises then look like they came from the note.
+function stripTemplateCues(s){
+  return String(s||"")
+    .replace(/\[[^\]]*\]/g,"ptxt")
+    .split(/\s*,\s*/).filter(x=>!/\bif (?:relevant|applicable|able|needed|indicated|concern|cauda|retention|positive|tapped|intubated|present)\b/i.test(x)).join(", ");
+}
 function formClinicalText(){
-  return ["f_prob","f_state","f_action","f_note","ftc_title","ftc_hpi","ftc_exam","ftc_img","ftc_labs","ftc_plan"].map(i=>(document.getElementById(i)||{}).value||"").join(" ");
+  return ["f_prob","f_state","f_action","f_note","ftc_title","ftc_hpi","ftc_exam","ftc_img","ftc_labs","ftc_plan"]
+    .map(i=>stripTemplateCues((document.getElementById(i)||{}).value||"")).join(" ");
 }
 function copyScoreState(kind,src,dst){
   const store=kind==="gcs"?GCS_STATE:ICH_STATE;
@@ -4448,9 +4375,10 @@ const SCORE_CLEAR={
   phases:ns=>{PHASES_STATE[ns]={};renderPhasesContext(ns)},
   mbig:ns=>{MBIG_TOUCHED[ns]={};MBIG_STATE[ns]={};renderMbigContext(ns)},
   ccj:ns=>{CCJ_STATE[ns]={pop:"adult",proto:"mdc",mri:"",gross:"",susp:""};renderCcjAid(ns,"ref_ccj",true)},
+  phvd:ns=>{PHVD_STATE[ns]=Object.assign({},PHVD_BLANK);renderPhvdAid(ns,ns==="ref"?"ref_phvd":ns+"_phvd",true)},
   noms:ns=>{NOMS_STATE[ns]={escc:"",rad:"",cand:"",deficit:false,prior:false,unstable:false};renderNomsAid(ns,"ref_noms",true)}
 };
-const SCORE_SUMMARY={gcs:gcsSummary,hh:hhSummary,ich:ichSummary,ao:aoSummary,tlics:tlicsSummary,sins:sinsSummary,phases:phasesSummary,ccj:ccjSummary,noms:nomsSummary,mbig:mbigSummary};
+const SCORE_SUMMARY={gcs:gcsSummary,hh:hhSummary,ich:ichSummary,ao:aoSummary,tlics:tlicsSummary,sins:sinsSummary,phases:phasesSummary,ccj:ccjSummary,noms:nomsSummary,mbig:mbigSummary,phvd:phvdSummary};
 function scoreClear(ns,kind){
   (SCORE_CLEAR[kind]||function(){})(ns);
   if(ns==="form")syncFormScoreFields();
@@ -4574,8 +4502,8 @@ function mbigParse(txt){
   const num=re=>{const m=t.match(re);return m?Number(m[1]):null};
   const g=num(/\bgcs\s*(?:of|is|=|:)?\s*(\d{1,2})\b/i);
   if(g!==null&&g>=3&&g<=15)o.gcs=g;
-  const sdh=num(/(\d{1,2}(?:\.\d)?)\s*(?:mm|millimet\w+)\s*(?:\w+\s+){0,2}?(?:sdh|subdural)/i)
-    ??num(/(?:sdh|subdural)[^.\n]{0,24}?(\d{1,2}(?:\.\d)?)\s*mm/i);
+  const sdh=num(/(\d{1,2}(?:\.\d)?)\s*(?:mm|millimet\w+)\s*(?:\w+\s+){0,2}?(?:[ac]?sdh|subdural)/i)
+    ??num(/(?:[ac]?sdh|subdural)[^.\n]{0,24}?(\d{1,2}(?:\.\d)?)\s*mm/i);
   if(sdh!==null)o.sdh=String(sdh);
   const iph=num(/(\d{1,2}(?:\.\d)?)\s*mm\s*(?:\w+\s+){0,2}?(?:iph|contusion|intraparenchymal)/i)
     ??num(/(?:iph|contusion|intraparenchymal)[^.\n]{0,24}?(\d{1,2}(?:\.\d)?)\s*mm/i);
@@ -4696,7 +4624,7 @@ function mbigSummary(ns){
 function renderMbigAid(ns,targetId,force){
   const el=document.getElementById(targetId);if(!el)return;
   const txt=scoreContextText(ns);
-  const show=force||(traumaScoreText(txt)&&/\b(?:sdh|subdural|edh|epidural|contusion|iph|t?sah|subarachnoid|ivh|skull (?:fracture|fx)|intracranial h(?:a?e)m)\b/i.test(txt));
+  const show=force||(traumaScoreText(txt)&&/\b(?:[ac]?sdh|subdural|edh|epidural|contusion|iph|t?sah|subarachnoid|ivh|skull (?:fracture|fx)|intracranial h(?:a?e)m)\b/i.test(txt));
   if(!show){el.innerHTML="";return}
   // read the note, but never over anything the person has set by hand
   if(ns!=="ref")MBIG_STATE[ns]=mbigParse(txt);
@@ -4812,6 +4740,148 @@ function ccjSummary(ns){
   if(r.missing.length)bits.push("not measured: "+r.missing.join(", "));
   bits.push("does not clear the C-spine");
   return bits.join(" · ");
+}
+function phvdNum(ns,k){
+  const v=(PHVD_STATE[ns]||{})[k];
+  if(v===undefined||v===null||String(v).trim()==="")return null;
+  const n=Number(v);
+  return (Number.isFinite(n)&&n>=0)?n:null;
+}
+function phvdPma(ns){
+  const ga=phvdNum(ns,"ga"),pna=phvdNum(ns,"pna");
+  if(ga===null||pna===null)return null;
+  const d=Math.round(ga*7)+Math.round(pna);
+  return {weeks:Math.floor(d/7),days:d%7,txt:Math.floor(d/7)+"+"+(d%7)};
+}
+function phvdSide(ns,pre){
+  const p97=phvdNum(ns,"p97");
+  const vi=phvdNum(ns,pre+"vi"),ahw=phvdNum(ns,pre+"ahw"),tod=phvdNum(ns,pre+"tod");
+  const d=(p97!==null&&p97>0&&vi!==null)?vi-p97:null;
+  // the two ELVIS arms, both of which need the VI as well as a calliper width
+  const lt=d!==null&&d>0&&((ahw!==null&&ahw>6)||(tod!==null&&tod>25));
+  const ht=d!==null&&d>4&&ahw!==null&&ahw>10;
+  const odd=(d!==null&&d>0)||(ahw!==null&&ahw>6)||(tod!==null&&tod>25);
+  return {vi:vi,ahw:ahw,tod:tod,d:d,lt:lt,ht:ht,odd:odd,
+    full:vi!==null&&ahw!==null&&tod!==null};
+}
+function phvdFohr(ns){
+  const f=phvdNum(ns,"fh"),o=phvdNum(ns,"oh"),b=phvdNum(ns,"bp");
+  return (f!==null&&o!==null&&b!==null&&b>0)?(f+o)/(2*b):null;
+}
+function phvdRead(ns){
+  const s=PHVD_STATE[ns]||{};
+  const p97=phvdNum(ns,"p97");
+  const L=phvdSide(ns,"l"),R=phvdSide(ns,"r");
+  const ht=L.ht||R.ht, lt=L.lt||R.lt, odd=L.odd||R.odd;
+  const fohr=phvdFohr(ns);
+  const missing=[];
+  if(p97===null)missing.push("the PMA-specific VI 97th centile");
+  if(!L.full)missing.push("left VI / AHW / TOD");
+  if(!R.full)missing.push("right VI / AHW / TOD");
+  if(!s.traj||s.traj==="unknown")missing.push("trajectory");
+  if(!s.icp||s.icp==="unknown")missing.push("signs of raised ICP");
+  const complete=missing.length===0;
+  // urgency first: a symptomatic infant is not a threshold question
+  const st=s.icp==="y"?"urgent":ht?"high":lt?"low":
+    (odd||s.traj==="progressive")?"review":(!complete?"incomplete":"surveil");
+  const wt=phvdNum(ns,"wt");
+  return {pma:phvdPma(ns),p97:p97,L:L,R:R,status:st,fohr:fohr,
+    fohrFlag:fohr!==null&&fohr>=0.55,missing:missing,complete:complete,
+    tapMl:(wt!==null&&wt>0)?(wt/1000)*10:null,grade:s.grade||""};
+}
+const PHVD_SAY={
+ urgent:["bad","Urgent \u2014 signs of raised ICP","Assess now. In a premature infant these signs are late, because the skull is compliant \u2014 do not read their absence as reassurance, and do not wait for a tense fontanelle."],
+ high:["bad","Above the ELVIS high threshold","VI > p97 + 4 mm with AHW > 10 mm. Intervention is generally indicated; the trial question was timing, not whether."],
+ low:["warn","At the ELVIS low threshold","VI > p97 with AHW > 6 mm or TOD > 25 mm. This is the earlier of the two trial arms \u2014 early intervention showed less brain injury without a higher shunt rate."],
+ review:["warn","Individualised review","Something is outside its range, or the ventricles are enlarging, without both arms of a threshold being met. Trajectory across serial studies matters more than any one measurement."],
+ incomplete:["warn","Incomplete","Nothing entered so far crosses a threshold, but the assessment is not complete."],
+ surveil:["ok","Continue surveillance","Entered measurements are within range and the trajectory is not progressive."]};
+function phvdSummary(ns){
+  const r=phvdRead(ns),s=PHVD_STATE[ns]||{};
+  const bits=["PHVD"];
+  if(r.pma)bits.push("PMA "+r.pma.txt);
+  if(r.grade)bits.push("GMH-IVH grade "+r.grade);
+  const sd=(n,x)=>{const b=[];if(x.vi!==null)b.push("VI "+x.vi);if(x.ahw!==null)b.push("AHW "+x.ahw);
+    if(x.tod!==null)b.push("TOD "+x.tod);if(x.d!==null)b.push("VI p97"+(x.d>=0?"+":"")+x.d.toFixed(1));
+    return b.length?n+" "+b.join(" / "):""};
+  [sd("L",r.L),sd("R",r.R)].forEach(x=>{if(x)bits.push(x)});
+  if(r.fohr!==null)bits.push("FOHR "+r.fohr.toFixed(2)+(r.fohrFlag?" (\u2265 0.55)":""));
+  if(s.traj)bits.push("trajectory "+s.traj);
+  bits.push(PHVD_SAY[r.status][1]);
+  if(r.missing.length)bits.push("not established: "+r.missing.join(", "));
+  bits.push("thresholds inform the decision; they do not make it");
+  return bits.join(" \u00b7 ");
+}
+function renderPhvdAid(ns,targetId,force){
+  const el=document.getElementById(targetId);if(!el)return;
+  if(ns!=="ref"&&!force&&!phvdRelevantText(scoreContextText(ns))){el.innerHTML="";return}
+  if(!PHVD_STATE[ns])PHVD_STATE[ns]=Object.assign({},PHVD_BLANK);
+  const s=PHVD_STATE[ns],r=phvdRead(ns);
+  const pick=(k,opts)=>'<div class="gcsopts">'+opts.map(o=>
+    '<button type="button" class="'+(String(s[k]||"")===o[0]?"on":"")+'" onclick="setPhvdPart(\''+ns+'\',\''+k+'\',\''+o[0]+'\',\''+targetId+'\')">'+esc(o[1])+'</button>').join("")+'</div>';
+  const num=(k,label,ph,step)=>'<div class="gcsrow"><div class="glabel">'+esc(label)+'</div>'+
+    '<input class="ccjin" type="number" step="'+(step||"0.1")+'" inputmode="decimal" value="'+esc(String(s[k]||""))+'" '+
+    'placeholder="'+esc(ph)+'" oninput="setPhvdNum(\''+ns+'\',\''+k+'\',this.value,\''+targetId+'\')"></div>';
+  const side=(pre,lab)=>'<div class="rtcard"><h5>'+lab+'</h5>'+
+    PHVD_SIDE.map(([k,l,u])=>num(pre+k,l,u)).join("")+'</div>';
+  const v=PHVD_SAY[r.status];
+  const dtxt=x=>x.d===null?"\u2014":(x.d>=0?"+":"")+x.d.toFixed(1)+" mm";
+  el.innerHTML='<details class="scoreaid show"'+scoreOpenAttr(ns,"phvd",force)+'><summary>PHVD \u2014 posthaemorrhagic ventricular dilatation</summary><div class="scorebody">'+
+    '<div class="note">Premature infants after GMH-IVH. The question is whether the ventricles are enlarging enough to need CSF diversion \u2014 the haemorrhage grade on its own does not decide that.</div>'+
+    '<div class="gcsgrid">'+
+      num("ga","GA at birth","weeks")+num("pna","Postnatal age","days")+
+      '<div class="gcsrow"><div class="glabel">PMA</div><div class="gcsout" style="padding:0"><b>'+(r.pma?r.pma.txt+" weeks":"\u2014")+'</b></div></div>'+
+      '<div class="gcsrow"><div class="glabel">GMH-IVH grade</div>'+pick("grade",PHVD_GRADE)+'</div>'+
+      num("p97","VI 97th centile","mm for this PMA")+
+    '</div>'+
+    '<div class="note" style="margin-top:2px">No normative VI curve is built in. Read the 97th centile for the calculated PMA off a validated chart and enter it \u2014 an approximated curve would be worse than none, so nothing about VI is judged until it is there.</div>'+
+    '<div class="rtcards" style="margin-top:8px">'+side("l","Left")+side("r","Right")+'</div>'+
+    '<div class="gcsout" style="gap:14px"><b>L VI vs p97 '+dtxt(r.L)+'</b><b>R VI vs p97 '+dtxt(r.R)+'</b></div>'+
+    '<div class="gcsgrid" style="margin-top:8px">'+
+      '<div class="gcsrow"><div class="glabel">Trajectory</div>'+pick("traj",PHVD_TRAJ)+'</div>'+
+      '<div class="gcsrow"><div class="glabel">Signs of raised ICP</div>'+pick("icp",PHVD_ICP)+'</div>'+
+      num("wt","Current weight","grams","1")+
+      num("fh","FOHR \u2014 frontal","mm")+num("oh","FOHR \u2014 occipital","mm")+num("bp","FOHR \u2014 biparietal","mm")+
+    '</div>'+
+    '<div class="gcsout" style="gap:14px"><b>FOHR '+(r.fohr!==null?r.fohr.toFixed(2):"\u2014")+'</b>'+
+      (r.fohrFlag?'<b style="color:var(--bad)">\u2265 0.55</b>':"")+'</div>'+
+    '<div class="mal '+v[0]+'" style="margin-top:8px"><span>'+esc(v[1])+'</span></div>'+
+    '<div class="note" style="margin-top:6px">'+esc(v[2])+'</div>'+
+    (r.grade&&PHVD_MGMT[r.grade]?'<div class="note">Grade '+esc(r.grade)+': '+esc(PHVD_MGMT[r.grade])+'</div>':"")+
+    (r.missing.length?'<div class="note">Not established: '+esc(r.missing.join(", "))+'. Nothing here is being read as normal because it is blank.</div>':"")+
+    (r.tapMl!==null?'<div class="note">For reference, 10 mL/kg at this weight is '+r.tapMl.toFixed(1)+' mL \u2014 a published temporising volume, not an instruction to tap.</div>':"")+
+    '<div class="gcsout">'+scoreBtns(ns,"phvd")+'</div>'+
+    '<div class="aohint"><b>Thresholds inform the decision; they do not make it.</b> ELVIS found no significant difference in death or shunt between arms (30% vs 37%, p=0.45); later analyses favoured intervening earlier. A specific weight or CSF laboratory threshold for shunting is not evidence-based \u2014 the CNS guidelines call the evidence insufficient. Serial LPs, acetazolamide / furosemide and intraventricular thrombolytics are <b>not</b> recommended to prevent shunting.</div></div></details>';
+}
+function setPhvdPart(ns,k,v,target){
+  if(!PHVD_STATE[ns])PHVD_STATE[ns]=Object.assign({},PHVD_BLANK);
+  PHVD_STATE[ns][k]=(PHVD_STATE[ns][k]===v?"":v);
+  renderPhvdAid(ns,target||"ref_phvd",true);
+}
+function setPhvdNum(ns,k,v,target){
+  if(!PHVD_STATE[ns])PHVD_STATE[ns]=Object.assign({},PHVD_BLANK);
+  PHVD_STATE[ns][k]=v;
+  const el=document.getElementById(target||"ref_phvd");if(!el)return;
+  const r=phvdRead(ns);
+  // live figures only, so the caret stays where it is while you type
+  const outs=el.querySelectorAll(".gcsout b");
+  const dtxt=x=>x.d===null?"\u2014":(x.d>=0?"+":"")+x.d.toFixed(1)+" mm";
+  if(outs[0])outs[0].textContent=(r.pma?r.pma.txt+" weeks":"\u2014");
+  if(outs[1])outs[1].textContent="L VI vs p97 "+dtxt(r.L);
+  if(outs[2])outs[2].textContent="R VI vs p97 "+dtxt(r.R);
+  if(outs[3])outs[3].textContent="FOHR "+(r.fohr!==null?r.fohr.toFixed(2):"\u2014");
+  const mal=el.querySelector(".mal");
+  const v2=PHVD_SAY[r.status];
+  if(mal){mal.className="mal "+v2[0];const sp=mal.querySelector("span");if(sp)sp.textContent=v2[1]}
+}
+// shown for a neonate with intraventricular blood or a dilating ventricle
+function phvdRelevantText(t){
+  const s=String(t||"");
+  return /\b(?:gmh|germinal matrix|phvd|phh|posth(?:a?e)morrhagic|ivh|intraventricular h(?:a?e)m\w*|ventriculomegaly|ventricular dilat\w*)\b/i.test(s)&&
+    /\b(?:neonat\w*|premature|preterm|nicu|infant|newborn|ex-?\d{2}|\d{2}\s*week\w*|fontanelle|HUS|head ultrasound|cranial ultrasound)\b/i.test(s);
+}
+function renderPhvdContext(ns){
+  return renderPhvdAid(ns,ns+"_phvd",false);
 }
 function renderCcjAid(ns,targetId,force){
   const el=document.getElementById(targetId);if(!el)return;
@@ -5325,7 +5395,7 @@ function ensureInfectionChecklistOnCard(c,txt){
   if(!c.mods.includes("INF"))c.mods.push("INF");
 }
 function isTraumaConsultText(t){
-  return /\b(?:trauma|tbi|fall|found down|mvc|mva|pedestrian|assault|head strike|head injury|sdh|subdural|edh|epidural|contusion|tSAH|traumatic\s+sah|skull fracture|multisystem)\b/i.test(t||"");
+  return /\b(?:trauma|tbi|fall|found down|mvc|mva|pedestrian|assault|head strike|head injury|[ac]?sdh|subdural|edh|epidural|contusion|tSAH|traumatic\s+sah|skull fracture|multisystem)\b/i.test(t||"");
 }
 function traumaLowGcsCue(t){
   const m=parseMeas(t||"");
@@ -5406,7 +5476,7 @@ function renderSmartHints(){
   if(F.type==="PCON")hints.push(box("Quick proc presets","IT Cardene/TPA · Flush/tap EVD · remove dssg/staples · shunt dial/check · baclofen pump check",'<span class="qbtns"><button type="button" onclick="document.getElementById(\'f_prob\').value=\'IT TPA\';renderFlags()">TPA</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'EVD tap\';renderFlags()">EVD tap</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'Flush EVD\';renderFlags()">Flush EVD</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'remove dssg\';renderFlags()">Dssg</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'remove staples\';renderFlags()">Staples</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'shunt dial check\';renderFlags()">Shunt dial</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'baclofen pump check\';renderFlags()">Pump</button></span>'));
   if(F.type==="PROC")hints.push(box("Floor proc presets","EVD · Bolt/Licox · LD · LP · SEPS · drain/EVD/LD pull · remove staples/sutures",'<span class="qbtns"><button type="button" onclick="document.getElementById(\'f_prob\').value=\'place EVD\';renderFlags()">EVD</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'bolt\';renderFlags()">Bolt</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'lumbar drain\';renderFlags()">LD</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'LP\';renderFlags()">LP</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'SEPS\';renderFlags()">SEPS</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'drain pull\';renderFlags()">Drain pull</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'EVD pull\';renderFlags()">EVD pull</button><button type="button" onclick="document.getElementById(\'f_prob\').value=\'LD pull\';renderFlags()">LD pull</button></span>'));
   if(/\b(admit|admission|we will admit)\b/i.test(txt))hints.push(box("Admit plan detected","Add H&P and admission-order reminders.",'<span class="qbtns"><button type="button" onclick="addAdmissionChecklist()">＋ H&P</button></span>'));
-  if(/\b(or|book(ed|ing)?|pre-?op|operative|surgery)\b/i.test(txt))hints.push(box("OR/pre-op plan detected","Add rH&P, pre-op note, consent, and booking reminders.",'<span class="qbtns"><button type="button" onclick="addORChecklist()">＋ OR checklist</button></span>'));
+  if(orPlanText(txt))hints.push(box("OR/pre-op plan detected","Add rH&P, pre-op note, consent, and booking reminders.",'<span class="qbtns"><button type="button" onclick="addORChecklist()">＋ OR checklist</button></span>'));
   if(F.type==="CONSULT"&&infectionConcernText(txt))hints.push(box("R/o SSI/infection detected","Verify antibiotics already given; if stable and not started, confirm sampling plan with chief/attending before antibiotics.",'<span class="qbtns"><button type="button" onclick="addInfectionChecklist()">＋ Infection</button></span>'));
   if(F.type==="CONSULT"&&traumaLowGcsCue(txt))hints.push(box("Trauma GCS &lt;8 detected","Consider Bolt/Licox task with full procedure checklist.",'<span class="qbtns"><button type="button" onclick="addLinkedBoltFromForm()">＋ Bolt/Licox</button></span>'));
   if(F.type==="CONSULT"&&sahUnknownEtiologyText(txt))hints.push(box("SAH rule-out / unknown source",sahRuleoutChecklistHtml(),'<span class="qbtns"><button type="button" onclick="addSahRuleoutChecklist()">＋ To-Do</button></span>'));
@@ -5447,7 +5517,7 @@ function parseMeas(txt){
 }
 function measAlerts(m,txt){
   const A=[];
-  const isSDH=/\bsdh\b|subdural/i.test(txt),isEDH=/\bedh\b|epidural hematoma|extradural/i.test(txt);
+  const isSDH=/\b[ac]?sdh\b|subdural/i.test(txt),isEDH=/\bedh\b|epidural hematoma|extradural/i.test(txt);
   const anyLesion=isSDH||isEDH||/\bich\b|\biph\b|contusion|hematoma|hemorrhage/i.test(txt);
   const pf=/posterior fossa|cerebell/i.test(txt);
   if(isSDH&&m.thick!==undefined){
@@ -5526,7 +5596,7 @@ function planBoxHtml(txt){
 function renderSugg(){
   const el=document.getElementById("sugg");
   if(!F){if(el)el.innerHTML="";curSugg=[];curAlerts=[];return}
-  if(F&&F.type!=="CONSULT"){el.innerHTML="";["f_gcs","f_hh","f_ich","f_ao","f_tlics","f_sins","f_phases","f_mbig"].forEach(id=>{const g=document.getElementById(id);if(g)g.innerHTML=""});curSugg=[];curAlerts=[];return}
+  if(F&&F.type!=="CONSULT"){el.innerHTML="";["f_gcs","f_hh","f_ich","f_ao","f_tlics","f_sins","f_phases","f_mbig","f_phvd"].forEach(id=>{const g=document.getElementById(id);if(g)g.innerHTML=""});curSugg=[];curAlerts=[];return}
   renderGcsAid("form","f_gcs",false);
   renderHhAid("form","f_hh",false);
   renderIchAid("form","f_ich",false);
@@ -5535,6 +5605,7 @@ function renderSugg(){
   renderSinsAid("form","f_sins",false);
   renderPhasesAid("form","f_phases",false);
   renderMbigAid("form","f_mbig",false);
+  renderPhvdAid("form","f_phvd",false);
   const txt=formClinicalText();
   if(txt.trim().length<3){el.innerHTML="";curSugg=[];curAlerts=[];return}
   curSugg=SUGG.filter(s=>suggMatch(s,txt)).slice(0,3);
@@ -5987,7 +6058,7 @@ function compactBoardForStartup(){
   (S.rounds||[]).forEach(r=>{r.collapsed=true});
   startupCompactBoard=false;
 }
-function renderAll(){renderDayMarks();render();renderRounds();renderNccu();renderTodos();renderHowTos();renderPhones();renderSchedulers();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);renderCcjAid("ref","ref_ccj",true);renderNomsAid("ref","ref_noms",true);renderMbigAid("ref","ref_mbig",true);filterRefs();examGrowAll()}
+function renderAll(){renderDayMarks();render();renderRounds();renderNccu();renderTodos();renderHowTos();renderPhones();renderSchedulers();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);renderCcjAid("ref","ref_ccj",true);renderNomsAid("ref","ref_noms",true);renderMbigAid("ref","ref_mbig",true);renderPhvdAid("ref","ref_phvd",true);filterRefs();examGrowAll()}
 // "how to epic WICU" is three filler-ish words and two that matter; matching the
 // whole string as one substring found nothing, so match word by word instead
 const REF_FILLER=["how","to","do","i","a","an","the","for","from","in","on","of","at","my","me","is","it","and","with","get","got"];
@@ -8103,7 +8174,7 @@ function detectTmpl(t){
   if(ssiSignoutText(t))return "ssi";
   if(/shunt|\bvps\b/i.test(t))return "shunt";
   if(/\bevd\b|\bivh\b|ventriculostomy/i.test(t))return "evd";
-  if(/\bsdh\b|subdural|seps/i.test(t))return "csdh";
+  if(/\b[ac]?sdh\b|subdural|seps/i.test(t))return "csdh";
   if(/tether(?:ed)?\s*cord|detether|cord\s*release|filum/i.test(t))return "tether";
   if(/fusion|lami|tlif|acdf|xlif|alif|stenosis|spondy|corpectomy|spine|cervical|lumbar|thoracic/i.test(t))return "spine";
   if(/crani|resection|tumor|meningioma|glio|met\b/i.test(t))return "crani";
@@ -8116,7 +8187,7 @@ function roundTags(t){
   if(isTraumaticSAHText(s))add("tSAH");else if(sahUnknownEtiologyText(s))add("r/o aSAH");else if(isAneurysmalSAHText(s)||/\bsah\b|subarachnoid/i.test(s))add("SAH");
   if(aneurysmText(s))add("Aneurysm");
   if(carotidText(s))add("Carotid");
-  if(/\bsdh\b|subdural|seps/i.test(s))add("SDH");
+  if(/\b[ac]?sdh\b|subdural|seps/i.test(s))add("SDH");
   if(/\bedh\b|epidural hematoma|extradural/i.test(s))add("EDH");
   if(/\bich\b|\biph\b|intracerebral|intraparenchymal|basal ganglia.{0,20}(bleed|hemorrhage)|lobar hemorrhage|thalamic hemorrhage|cerebellar hemorrhage|pontine hemorrhage/i.test(s))add("ICH");
   if(/\bevd\b|ventriculostomy|external ventricular/i.test(s))add("EVD");
@@ -14469,7 +14540,7 @@ const SX_CONDITIONS=[
   prompts:["Aneurysm secured or not","Exam at current SBP","EVD level + ICP","TCDs / vasospasm day","Na goal + last","BP goal","Nimodipine day _/21","Hydrocephalus / wean plan"]},
  {k:"ich",l:"Spontaneous ICH",re:/\bich\b|\biph\b|intracerebral|intraparenchymal|basal ganglia|thalamic/i,
   prompts:["Volume + location","Exam / NIHSS","Stability on repeat CT","BP goal","AC reversal status","Trial eligibility","IVH / hydrocephalus","Operative vs not"]},
- {k:"sdh",l:"SDH",re:/\bsdh\b|subdural/i,
+ {k:"sdh",l:"SDH",re:/\b[ac]?sdh\b|subdural/i,
   prompts:["Thickness + MLS","Acute vs chronic","Exam / baseline","Stability across scans","AC held since / restart date","Operative plan","Seizure ppx"]},
  {k:"evd",l:"EVD / hydrocephalus",re:/\bevd\b|ventriculostomy|hydroceph|\bivh\b|external ventricular/i,
   prompts:["EVD level + output/hr","ICP range + waveform","Ventricle size vs prior","Clamp trial stage","CSF studies / cultures","Wean plan + who decides","Escalation trigger"]},
@@ -14823,7 +14894,7 @@ function slotCondKeys(r){return sxConditions(r).map(c=>c.k)}
 function slotAnyCond(r,keys){const k=slotCondKeys(r);return keys.some(x=>k.indexOf(x)>=0)}
 function slotIsCranial(r){
   return slotAnyCond(r,["tbi","asah","ich","sdh","evd","shunt","pocrani","tumor","vascular","ssi","pituitary","tssh"])
-    ||/\bcrani|\bsah\b|\bich\b|\bsdh\b|\bedh\b|\bevd\b|shunt|hydroceph|tumou?r|aneurysm|\btssh\b|transsphenoid|pituitar|sellar|adenoma/i.test(slotText(r));
+    ||/\bcrani|\bsah\b|\bich\b|\b[ac]?sdh\b|\bedh\b|\bevd\b|shunt|hydroceph|tumou?r|aneurysm|\btssh\b|transsphenoid|pituitar|sellar|adenoma/i.test(slotText(r));
 }
 function slotIsSpine(r){
   return slotAnyCond(r,["spinetrauma","pospine","tether"])
@@ -17789,7 +17860,10 @@ function stripExamSmartLists(s){
     .replace(/\{[^{}:]+:\d+::((?:"[^"]*"\s*,?\s*)+)\}/g,(_,opts)=>{const m=opts.match(/"([^"]*)"/);return m?m[1]:""})
     .replace(/\{[^{}]*:\d+\}/g,"***");
 }
-function tcIsSpineText(t){return !carotidText(t)&&/spine|c-?spine|t-?spine|l-?spine|cervical|thoracic|lumbar|sacral|myelopath|radiculopath|cord|cauda|saddle|pvr|retention|stenosis|fracture|\bfx\b|facet|dens|odontoid|hangman|jefferson|TAL|PLC|burst|lami|fusion|tlif|acdf|xlif|alif|corpect/i.test(t||"")}
+// Every one of these needs a boundary. Without one "fusion" matches
+// conFUSION, "cord" matches reCORD and "dens" matches DENSe — and a spine
+// classification drags cauda-equina boilerplate in behind it.
+function tcIsSpineText(t){return !carotidText(t)&&/\b(?:spine|c-?spine|t-?spine|l-?spine|cervical|thoracic|lumbar|sacral|myelopath\w*|radiculopath\w*|cord|cauda|saddle|pvr|retention|stenosis|fracture|fx|facet|dens|odontoid|hangman|jefferson|TAL|PLC|burst|lami\w*|fusion|tlif|acdf|xlif|alif|corpect\w*)\b/i.test(t||"")}
 function tcIsBabyText(t){return /\b(?:baby|infant|neonate|newborn|nicu|wi|w&i|pedi|peds|months?\s*old|weeks?\s*old|days?\s*old|fontanelle|head circumference|sutures?)\b/i.test(t||"")}
 function tcIsIntubatedText(t){return /\b(?:intubated|ett|vent(?:ed|ilator)?|sedated on prop|corneal|cough reflex)\b/i.test(t||"")}
 function tcSuggestedExam(t){return tcIsBabyText(t)?TC_BABY_EXAM:(tcIsSpineText(t)?TC_SPINE_EXAM:(tcIsIntubatedText(t)?TC_INTUBATED_EXAM:TC_CNS_EXAM))}
@@ -17803,12 +17877,12 @@ function tcRelevantLabs(t){
   if(icpCrisisText(t)){["Na","serum osm","ABG/ventilation status if intubated","temperature","ICP/EVD output trend"].forEach(add)}
   if(ichTrialText(t)){["ICH volume","GCS","NIHSS","baseline mRS","platelets","INR","last-known-well"].forEach(add)}
   if(vascularMalformationText(t)){["MRI Brain WWO vascular malformation + MRA Brain WO","angiogram status","hemorrhage status","seizure/deficit history"].forEach(add)}
-  if(/\bsdh\b|\bedh\b|\bich\b|\biph\b|hemorrhage|hematoma|tbi|trauma|fall/i.test(t)){["PT/PTT/INR","platelets","T&S","anti-Xa/DOAC timing if relevant"].forEach(add)}
+  if(/\b[ac]?sdh\b|\bedh\b|\bich\b|\biph\b|hemorrhage|hematoma|tbi|trauma|fall/i.test(t)){["PT/PTT/INR","platelets","T&S","anti-Xa/DOAC timing if relevant"].forEach(add)}
   if(tcIsSpineText(t)){["PT/PTT/INR","platelets","PVR if cauda/retention"].forEach(add)}
   if(/infect|abscess|osteo|discitis|wound|fever|ventriculitis|meningitis/i.test(t)){["WBC","ESR","CRP","blood cultures before antibiotics"].forEach(add)}
   if(/shunt|\bvps\b|evd|hardware/i.test(t)){["WBC","ESR/CRP if infection concern","CSF studies if tapped"].forEach(add)}
-  if(/pre-?op|\bor\b|book|surgery|operative|tumou?r|mass|crani/i.test(t)){["PT/PTT/INR","platelets","T&S","EKG","pregnancy test if applicable"].forEach(add)}
-  if(/warfarin|coumadin|eliquis|apixaban|xarelto|rivaroxaban|pradaxa|dabigatran|heparin|lovenox|plavix|brilinta|dapt|doac|anticoag|\bac\b/i.test(t)){["last dose","renal function","reversal plan"].forEach(add)}
+  if(orPlanText(t)||/\btumou?r\b|\bmass\b|\bcrani\w*/i.test(t)){["PT/PTT/INR","platelets","T&S","EKG"].forEach(add);if(tcCouldBePregnant(t))add("pregnancy test")}
+  if(acOnBoardText(t)){["last dose","renal function","reversal plan"].forEach(add)}
   return labs.join(", ");
 }
 function tcMergeCsv(cur,add){
@@ -17996,9 +18070,9 @@ function tcExtract(text){
   // speaks to that topic replaces it instead of repeating it
   const plan=[],topic=[];
   const addPlan=(tp,l)=>{plan.push(l);topic.push(tp)};
-  if(/\bsdh\b|\bedh\b|\bich\b|hemorrhage|hematoma/i.test(text)){addPlan("imaging","CTH 4-6 hrs or exam decline");addPlan("bp","SBP <140, EuNa")}
+  if(/\b[ac]?sdh\b|\bedh\b|\bich\b|hemorrhage|hematoma/i.test(text)){addPlan("imaging","CTH 4-6 hrs or exam decline");addPlan("bp","SBP <140, EuNa")}
   if(meds.length)addPlan("ac","Hold "+meds.join("/")+"; check INR/coags/plt; reverse if indicated");
-  if(/fusion|lami|stenosis|radiculopath|spine|fracture|\bfx\b|facet|dens|odontoid|hangman|jefferson|TAL|PLC/i.test(text)&&!/\bsdh\b|\bich\b/i.test(text))addPlan("imaging","MRI [region] w/wo; serial motor exam, escalate for progression or bowel/bladder change");
+  if(/fusion|lami|stenosis|radiculopath|spine|fracture|\bfx\b|facet|dens|odontoid|hangman|jefferson|TAL|PLC/i.test(text)&&!/\b[ac]?sdh\b|\bich\b/i.test(text))addPlan("imaging","MRI [region] w/wo; serial motor exam, escalate for progression or bowel/bladder change");
   if(/fever|infect|abscess|osteo|wound/i.test(text))addPlan("id","ESR/CRP, blood cx; MRI w/ contrast if deep infection concern");
   if(/shunt|\bvps\b/i.test(text))addPlan("shunt","Shunt series + CTH; compare with last confirmed-failure imaging; verify valve setting");
   if(/seizure|postictal/i.test(text))addPlan("asm","Keppra; ASM levels");
@@ -18156,7 +18230,7 @@ function tcBodyHtml(p){
     '<div class="rowflex"><button type="button" class="btn" onclick="tcParseAll(\''+p+'\')">⇣ Parse into pieces</button></div>'+
     '<details class="moredet" id="'+p+'det" open><summary>▾ 2 · Pieces — fill or fix anything</summary>'+
       head+
-      '<div id="'+p+'_flags"></div><div id="'+p+'_gcs"></div><div id="'+p+'_hh"></div><div id="'+p+'_ich"></div><div id="'+p+'_ao"></div><div id="'+p+'_tlics"></div><div id="'+p+'_sins"></div><div id="'+p+'_phases"></div><div id="'+p+'_mbig"></div>'+
+      '<div id="'+p+'_flags"></div><div id="'+p+'_gcs"></div><div id="'+p+'_hh"></div><div id="'+p+'_ich"></div><div id="'+p+'_ao"></div><div id="'+p+'_tlics"></div><div id="'+p+'_sins"></div><div id="'+p+'_phases"></div><div id="'+p+'_mbig"></div><div id="'+p+'_phvd"></div>'+
       rest+
     '</details>'+
     '<div class="fld"><label>3 · Ready to send</label><textarea id="'+p+'_out" style="min-height:150px;font-size:13.5px" placeholder="Stays empty until you ask for it — tap Suggest from card."></textarea>'+
@@ -18278,7 +18352,7 @@ function tcFlagTextFor(p){
 function tcRenderFlags(p){
   tcRenderPlanSuggest(p);
   renderTextConsultFlags(p+"_flags",tcFlagTextFor(p));
-  renderGcsAid(p,p+"_gcs",false);renderHhAid(p,p+"_hh",false);renderIchAid(p,p+"_ich",false);renderAoAid(p,p+"_ao",false);renderTlicsAid(p,p+"_tlics",false);renderSinsAid(p,p+"_sins",false);renderPhasesAid(p,p+"_phases",false);renderMbigAid(p,p+"_mbig",false);
+  renderGcsAid(p,p+"_gcs",false);renderHhAid(p,p+"_hh",false);renderIchAid(p,p+"_ich",false);renderAoAid(p,p+"_ao",false);renderTlicsAid(p,p+"_tlics",false);renderSinsAid(p,p+"_sins",false);renderPhasesAid(p,p+"_phases",false);renderMbigAid(p,p+"_mbig",false);renderPhvdAid(p,p+"_phvd",false);
 }
 // every edit lands on the same card object, so both views stay in step
 function tcAfterEdit(p){
