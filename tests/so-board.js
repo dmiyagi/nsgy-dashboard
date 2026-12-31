@@ -2672,3 +2672,231 @@ const slotShutResult=(function(){
   need(/today\\'s value — Reset \\u2713 clears it/, "hovering one says so");
   need(/infoDot\("A box with a teal edge holds today's value/, "and the rule is stated once on the panel");
 })();
+
+// ---- v0.0.370: a row never says the same thing twice ----
+(function(){
+  const need=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" dedupe — "+msg);
+  const no=(re,msg)=>report((!re.test(source)?"PASS":"FAIL")+" dedupe — "+msg);
+
+  // the comparison itself
+  need(/function slotSaySame\(a,b\)\{/, "one place decides whether two boxes say the same thing");
+  need(/if\(short\.split\(" "\)\.length<2\)return false;/,
+    "a lone number is never a repeat — \"Na goal > 150\" and \"Na 150\" are two facts");
+  need(/\.replace\(\/\(\\d\)\\s\+\(\?=\(\?:mg\|g\|gm\|mcg\|units\?\|u\|ml\|cc\|cm\|l\)\\b\)\/g,"\$1"\)/,
+    "\"1 g\" and \"1g\" are the same dose");
+  need(/function slotRowSaysAlready\(r,k,text\)\{/, "and one place asks whether the row carries it already");
+  need(/return !!v&&v\.length>=t\.length&&slotSaySame\(v,t\)/,
+    "only an equal-or-fuller box blocks the write, so a fragment never displaces the full phrase");
+
+  // the writers that could create a repeat
+  need(/if\(slotRowSaysAlready\(r,seed\.k,v\)\)return 0;/, "a seed will not file what the row already says");
+  need(/if\(slotRowSaysAlready\(r,k,named\.v\)\)return;/, "nor will a labelled line");
+  need(/const echo=names\.find\(f=>slotSaySame\(slotVal\(r,k,f\),text\)&&[\s\S]{0,120}length<=String\(text\)\.trim\(\)\.length\);[\s\S]{0,40}if\(echo\)return echo;/,
+    "a fuller version lands on the box that holds the shorter one, not in a second box");
+
+  // the card line
+  need(/function slotReadVals\(r,k\)\{/, "the card and the editor read the row through one function");
+  need(/return orig\[o\]\.length>t\.length\|\|[\s\S]{0,120}fields\.indexOf\(o\)<fields\.indexOf\(f\)/,
+    "of two boxes saying the same thing the fuller one speaks, with the row's order breaking a tie");
+  need(/const vals=slotReadVals\(r,k\);/, "the editor read-back goes through it");
+  need(/const vals=slotReadVals\(r,k\);vis\.forEach/, "and so does the card line");
+
+  // the two number-shaped repeats the phrase rule deliberately will not touch
+  need(/\{k:"icp",f:"cur",re:\/\\bicps\?\\s\*\(\?!max\)/,
+    "\"ICP max 7\" is the ceiling, so it no longer fills the current-ICP box too");
+  need(/\{k:"icp",f:"cur",re:\/\\bicps\?\\s\*max\(\?:imum\)\?\\s\*\\d\{1,2\}\\s\*\[,;\]\?\\s\*\(\?:now\|currently\|running\|sitting\)/,
+    "a note that gives both still fills both");
+  need(/const said=!!lvl&&new RegExp\("\(\?:@\|\\\\bat\|\\\\bto\|\\\\bopen at\|\\\\bset at\)\\\\s\*"\+/,
+    "the EVD @ box is not appended when the drain line already states that level");
+  need(/lvl\.replace\(\/\[\.\*\+\?\^\$\{\}\(\)\|\[\\\]\\\\\]\/g,"\\\\\$&"\)\+"\(\?!\\\\d\)"/,
+    "and 15 is not read as said by a line that says 150");
+
+  // the cross-row repeat
+  need(/\{k:"meds",f:"cur",all:\[\/\\bnimodipine\[\^,;\.\\n\]\{0,18\}\/i\]\}/,
+    "keppra has its own row, so Daily meds no longer files it a second time");
+})();
+
+// ---- v0.0.370: a bare word is not a result ----
+(function(){
+  const need=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" dedupe — "+msg);
+  need(/\|cultures\?\\b\\s\*\[:\\-\]\?\\s\*\[\^\\s,\.;\\n\]\[\^,\.;\\n\]\*\|/,
+    "\"pan cultures\" no longer overwrites a real culture result with the bare word");
+})();
+
+// ---- v0.0.371: a plan is not a parameter ----
+(function(){
+  const need=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" plan — "+msg);
+  const no=(re,msg)=>report((!re.test(source)?"PASS":"FAIL")+" plan — "+msg);
+
+  // recognising one
+  need(/const PLAN_LEAD=\/\^/, "an intention is recognised by how the clause opens");
+  const lead=(source.match(/const PLAN_LEAD=(\/[\s\S]*?\/i);/)||[])[1]||"";
+  ["will","plan","going to","hop","would like to","want","aim","intend","may","might",
+   "consider","anticipate","need","await"].forEach(w=>
+    report((lead.indexOf(w)>=0?"PASS":"FAIL")+" plan — the opening words include \""+w+"\""));
+  need(/const PLAN_TAIL=\/\\b\(\?:plann\(\?:ed\|ing\)\|pending\|to follow\|tbd\)\\s\*\$\/i/,
+    "and the ones written back to front — \"trach/peg planning\"");
+  need(/if\(PLAN_LEAD\.test\(s\)\|\|PLAN_TAIL\.test\(s\)\)return "plan";/, "a clause is a plan on either shape");
+
+  // routing it to a row
+  need(/function slotClauseTopic\(r,clause\)\{/, "a clause is matched to the row it is about");
+  need(/const d=slotDef\(k\),re=d&&\(d\.topic\|\|d\.re\|\|d\.pick\);/,
+    "including rows whose own detector is a function — they carry a topic regex instead");
+  need(/topic:\/\\bna\\b\|sodium\|euna/, "sodium has one");
+  need(/topic:\/\\bsbp\\b\|\\bmap\\b\|\\bbp\\b\|cardene/, "so does cards / BP");
+  need(/function slotRowForPlan\(r,clause,carry\)\{/, "and a plan is given to that row");
+  need(/const SLOT_PLAN_VERBS=\[/, "a plan whose verb names the thing — \"will clamp\" — still finds its row");
+  need(/\[\/\\bclamp\|[\s\S]{0,120},"drain"\]/, "clamping is the drain's");
+  need(/if\(carry\)return carry;/, "and a clause that names nothing belongs to the last one that did");
+  need(/return "neuroplan";/, "an unattached plan still lands somewhere you will read it");
+
+  // where it goes
+  need(/function slotPlanBoxOn\(r,k\)\{[\s\S]{0,260}concat\(\[\{k:"plan",l:"plan \/ action"\}\]\)/,
+    "the row gains its own plan \/ action box");
+  need(/if\(slotCustom\(r,kk\)\.some\(f=>f\.k==="plan"\)\)return;/, "once, not once per plan");
+  need(/function soFilePlans\(r,text,mode\)\{/, "the sweep is its own pass over the note");
+  need(/n\+=soFilePlans\(r,t,mode\);/, "run on the baseline and on what you are told later");
+  no(/if\(mode!=="set"&&was\)\{/, "the afternoon no longer piles onto the morning's plan");
+  need(/const v=joined;\s*\n\s*if\(v===was\)return;/, "it replaces it — the afternoon is the newer truth");
+  need(/if\(\(slotVisibleFields\(r,k\)\|\|\[\]\)\.some\(x=>x\[0\]!=="plan"&&slotSaySame\(slotVal\(r,k,x\[0\]\),joined\)\)\)return;/,
+    "a row that already states the plan in another box does not get it twice");
+
+  // how it reads
+  need(/return said\?\(sxPeriod\(said\)\+" "\+\(lead\|\|word\)\+plan\):\(lead\+plan\);/,
+    "the plan reads as its own sentence, not as another comma-separated value");
+  need(/const lead=\/\\bplans\?\\b\/i\.test\(d\.l\|\|""\)&&word==="Plan: "\?"":word;/,
+    "and a row already called Neuro plan does not say the word twice");
+  need(/f\.k!=="plan"/, "so it is kept out of the row's ordinary value list");
+
+  // a bare wean is not a ventilator wean
+  need(/wean\\w\*\[\^,\.;\\n\]\{0,24\}\?\(\?:vent\|trach\|ett\|peep\|fio2\|o2\\b\|oxygen\|\\bnc\\b\|extubat\)/,
+    "\"will wean off\" after cardene no longer lands on Pulm");
+  no(/\(\?:extubat\|sbt\|wean\)\\w\*\[\^,\.;\\n\]\*/, "the old catch-all wean is gone");
+
+  // and the sodium goal stopped stuttering
+  need(/replace\(\/\^\(\?:goal\\s\*na\|na\\s\*goal\|goal\)\\s\*\/i,""\)/,
+    "\"Na goal > 150\" no longer prints as \"Goal Na goal > 150\"");
+})();
+
+// ---- v0.0.372: what was done, and what is gone ----
+(function(){
+  const need=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" action — "+msg);
+  const no=(re,msg)=>report((!re.test(source)?"PASS":"FAIL")+" action — "+msg);
+
+  // an action is not a parameter either
+  need(/const ACTION_LEAD=\/\^/, "what was already done is recognised as well as what is planned");
+  const act=(source.match(/const ACTION_LEAD=(\/[\s\S]*?\/i);/)||[])[1]||"";
+  ["giv","start","sent","ordered","held","stopp","discontinued","clamped","pulled","removed","resumed","weaned"]
+    .forEach(w=>report((act.indexOf(w)>=0?"PASS":"FAIL")+" action — the opening words include \""+w+"\""));
+  no(/clamp\(\?:ed\)\?/, "a bare \"clamp\" is gone — \"clamp trial\" is a thing, not a thing done");
+  no(/pull\(\?:ed\)\?/, "and so is a bare \"pull\" — \"for potential pull\"");
+  need(/function slotPlanKind\(t\)\{/, "a clause says which of the two it is");
+  need(/if\(ACTION_LEAD\.test\(s\)\)return "action";/, "\u2026 and the card leads with Action: or Plan: accordingly");
+  need(/const word=slotPlanKind\(plan\)==="action"\?"Action: ":"Plan: ";/, "read off the value itself");
+
+  // a clause written without a comma
+  need(/const PLAN_SPLIT=new RegExp/, "a note that leaves out the comma is still two statements");
+  need(/function slotSplitClause\(clause\)\{/, "\u2026 and is read as the two halves it is");
+  need(/if\(!s\|\|slotPlanKind\(s\)\)return \[s\];/, "a clause that is already one statement is left alone");
+  need(/return \(head&&tail&&slotPlanKind\(tail\)\)\?\[head,tail\]:\[s\];/,
+    "and it only splits where the second half really is a plan or an action");
+  need(/slotSplitClause\(String\(raw\|\|""\)\.trim\(\)\)\.forEach\(clause=>\{/, "the sweep reads both halves");
+
+  // what the note says is gone
+  need(/const GONE_WORDS=\/\\b\(\?:removed\|taken out\|took out\|came out\|discontinued/,
+    "a note can say a thing is out");
+  need(/const SLOT_GONE=\[/, "and the board knows which boxes stop being true");
+  need(/"drain",\["level","goal\?"\]/, "an EVD that is out stops asserting a level \u2014 somebody acts on that number");
+  need(/function soFileRemovals\(r,text\)\{/, "the sweep is its own pass");
+  need(/n\+=soFileRemovals\(r,t\);/, "run on the baseline and on the afternoon");
+  need(/const kept=cur\.split\(\/\\s\*\\u00b7\\s\*\/\)\.filter\(x=>x\.trim\(\)&&!inLines\.test\(x\)\)/,
+    "and it comes off the list of what is still in the patient");
+  need(/const v=String\(slotVal\(r,row,k\)\|\|""\)\.trim\(\);/, "a box that was already empty is not touched");
+
+  // ceftriaxone is written CTX on a neurosurgery sign-out
+  need(/ceftriaxone\|rocephin\|cftx\|ctx\\b\|cefepime/, "CTX is read as an antibiotic");
+  need(/ctx:"ceftriaxone",cftx:"ceftriaxone"/, "and is the same drug as the one written out in full");
+})();
+
+// ---- v0.0.372: HCT is a head CT ----
+(function(){
+  const need=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" action — "+msg);
+  need(/\\bcth\\b\|\\bhct\\b\(\?!\\s\*\\d\)/, "HCT turns the imaging row on, so a CT plan is not carried onto the drain");
+  need(/mri\|cth\?\|hct\(\?!\\s\*\\d\)\|cta/, "and the imaging seeds read it too");
+  need(/\(\?:repeat\|pending\|f\\\/\?u\|follow-\?up\|get\|obtain\)\\s\+\(\?:mri\|cth\?\|hct\(\?!\\s\*\\d\)/,
+    "including \"will get HCT tomorrow\"");
+  need(/hct\\b\(\?!\\s\*\\d\)/, "a haematocrit — Hct 28 — stays out of it");
+})();
+
+// ---- v0.0.372: the afternoon box is where you reach for it ----
+(function(){
+  const need=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" layout — "+msg);
+  const no=(re,msg)=>report((!re.test(source)?"PASS":"FAIL")+" layout — "+msg);
+  need(/nccuChartRowHtml\(r\)\+soTodoAddHtml\(r\)\+\s*\n\s*nccuNoteHtml\(r\)\+/,
+    "the afternoon notes sit directly under the to-dos");
+  no(/const body=sxPreviewHtml\(r\)\+slotBoardHtml\(r\)\+sxCardHtml\(r\)\+nccuNoteHtml\(r\);/,
+    "and no longer at the foot of the card, below everything else");
+  need(/const body=sxPreviewHtml\(r\)\+slotBoardHtml\(r\)\+sxCardHtml\(r\);/,
+    "the rest of the card is unchanged");
+})();
+
+// ---- v0.0.373: thirteen defects found by running a real rounds list ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" real — "+msg);
+  const no=(re,msg)=>report((!re.test(source)?"PASS":"FAIL")+" real — "+msg);
+
+  // a clock time is not the name of a box
+  has(/\/\\d\\s\*\$\/\.test\(l\)&&\/\^\\d\/\.test\(v\)/, "\"around 4:30 pm\" no longer makes a row called \"around 4\"");
+  // every I/O needs a real figure
+  has(/\\bin\\s\*\\d\[\\d\.\]\*/, "\"locked in. Carl\" no longer files an I/O of \"in.\"");
+  no(/\\bin\\s\*\[\\d\.\]\+/, "the pattern that let a bare full stop count is gone");
+  // a seeded value never opens or closes on punctuation
+  has(/replace\(\/\^\[\\s,;:\u00b7-\]\+\/,""\)\.replace\(\/\[\\s,;:\u00b7\]\+\$\/,""\)/,
+    "\"Overnight events: , on vancomycin\" loses its leading comma");
+  // a box does not repeat its own name inside its value
+  has(/slotSaySame\(f\.l,v\)\|\|new RegExp/, "a box called \"last at\" holding \"last at 11:30\" prints once");
+  // one @ per drain line
+  has(/const at=\/\[@\]\/\.test\(lvl\)\?lvl:\("@ "\+lvl\)/, "\"Certas @ 2\" does not become \"@ Certas @ 2\"");
+  // the heading already says the room and the name
+  has(/function soLinerText\(r,text\)/, "the one-liner drops a room and name the heading already gave");
+  has(/soLinerText\(r,liners\.join/, "and the sign-out heading uses it");
+  // got / received are how these notes say a thing was done
+  has(/\|obtained\|got\\b\|received\|repeated/, "\"got 1u PRBCs\" and \"got MRI\" read as actions");
+  // a drain that came out
+  has(/removed\|taken out\|took out\|came out/, "\"Carl took out drain\" is a removal");
+  has(/const DRAIN_LEVEL_ONLY=/, "and a goal holding nothing but the level is cleared with it");
+  has(/\["level","goal\?"\]/, "on both the EVD and the lumbar drain");
+  // an echo is a cardiac question
+  has(/\\becho\\b\|\\btte\\b\|\\btee\\b\|\\bekgs\?\\b\|\\btrops\?\\b/,
+    "\"ECHO pending\" goes to Cards / BP, not onto whichever row came last");
+  // the board does not say a thing twice
+  has(/function slotTextOnBoard\(r,text\)/, "a plan already stated somewhere on the board is not filed again");
+  has(/if\(plan&&!slotTextOnBoard\(r,plan\)\)/, "and the plan pass checks it");
+  // "given" as a preposition
+  has(/function slotGivenIsPreposition\(t\)/, "\"given poor exam we have to push\" is not something that was given");
+  has(/if\(slotGivenIsPreposition\(s\)\)return "";/, "and slotPlanKind consults it");
+  // a clause keeps its subject
+  has(/if\(!\/\\s\/\.test\(head\)\)return \[s\];/,
+    "\"CSF sent yesterday\" is not cut into \"CSF\" and a headless action");
+  has(/const rest=s\.replace\(\/\^\\S\+\\s\+\/,""\);/,
+    "but \"Carl will pull at 5\" is still read as a plan");
+  // a plan has to name something
+  has(/const PLAN_EMPTY=/, "\"these are pending\" names nothing and is not filed");
+  // trach/peg is a plan, not an airway
+  has(/\\btrach\(\?:eostomy\)\?\\b\(\?!\\s\*\\\/\?\\s\*peg\)/,
+    "\"trach/peg planning\" no longer puts an intubated patient down as trached");
+  // a value carrying its own comma
+  has(/replace\(\/\\s\*,\(\?:\\s\*,\)\+\/g,","\)/, "\", ,\" is collapsed in a card line");
+})();
+
+// ---- v0.0.373: a carried row reaches one clause, not the whole note ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" carry — "+msg);
+  has(/const k=slotRowForPlan\(r,clause,carry\);\s*\n\s*carry="";/,
+    "an ECHO no longer pulls every later plan onto Cards / BP");
+  has(/\\bprbcs\?\\b\|\\bprbc\\b\|transfus/, "\"got 1u PRBCs\" goes to Heme");
+})();
+(function(){
+  report((/\\bpull\(\?:ing\)\?\\s\+at\\s\*\\d/.test(source)?"PASS":"FAIL")+
+    " carry — \"Carl will pull at 5\" is a drain plan, whatever clause came before it");
+})();

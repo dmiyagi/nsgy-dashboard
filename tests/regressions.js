@@ -266,6 +266,9 @@ const slotKeyForLabel=()=>'',slotAddCustomRow=()=>'',slotDef=()=>null,slotFieldF
 ${appSource.match(/const SO_LABEL_ALIAS=\[[\s\S]*?\n\];/)[0]}
 const SLOT_SEED=[{k:'drain',f:'goal',re:/\\b(evd\\s*(?:at|@)\\s*[-\\d]+)/i}];
 const slotVal=(r,k,f)=>((r.slots||{})[k]||{})[f]||'';
+// this suite is about sorting notes, not about filing plans or de-duplicating
+// a row; those are covered in so-board.js
+const soFilePlans=()=>0,soFileRemovals=()=>0,slotVisibleFields=()=>[],slotRowSaysAlready=()=>false,slotSaySame=()=>false;
 const slotUpdate=(r,k,f,v)=>{r.slots=r.slots||{};r.slots[k]=r.slots[k]||{};r.slots[k][f]=v};
 `;
 const handoffChecks=`
