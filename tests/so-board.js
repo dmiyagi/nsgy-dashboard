@@ -3320,3 +3320,79 @@ const slotShutResult=(function(){
     "a culture result stops at the end of its own line");
   txt("next line as the culture result", "rather than swallowing the line below it");
 })();
+
+// ---- v0.0.386: a board card is itself a to-do ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" cardTodo — "+msg);
+  const txt=(t,msg)=>report((source.indexOf(t)>=0?"PASS":"FAIL")+" cardTodo — "+msg);
+  has(/function boardCardRows\(\)\{/, "an open board card reaches the to-do board");
+  txt("A phone call", "a call is a thing to do");
+  txt("so is the note still owed on a consult", "and so is a note still owed");
+  has(/let pend=null;try\{pend=compactPending\(c\)\}catch\(e\)\{return\}/,
+    "the row is whatever the card is waiting on");
+  txt("done button acts on, so the two can never disagree",
+    "the same thing the card's own done button acts on, so they cannot disagree");
+  has(/if\(pend\.kind==="task"\)return;/, "a to-do written on the card is not listed twice");
+  has(/if\(c\.type==="TODO"\|\|c\.type==="CHART"\)return;/, "and neither are the lists that are already to-dos");
+  has(/if\(!TYPES\[c\.type\]\)return;/, "a bookkeeping record is not work");
+  has(/if\(!c\|\|c\.closed\|\|c\.listHidden\)return;/, "a closed card drops off");
+  has(/const t=\{t:txt,dueISO:c\.deadlineISO\|\|"",p:undefined\};/,
+    "the card's own deadline drives which section it sits in");
+  has(/function todoCardDone\(id\)\{/, "ticking it off advances the card");
+  has(/if\(typeof rowDone==="function"\)rowDone\(id\);/, "through the card's own done path");
+  has(/function todoOpenCard\(id\)\{/, "and the row jumps to the card on the Board");
+  has(/\.todoitem\.fromcard\{border-left:2px solid var\(--acc\)\}/,
+    "a borrowed row is marked, so it does not read as one typed here");
+  has(/\(card\?"":todoAcuityBtn\(row\)\+todoTimerBtn\(row\)\)/,
+    "it carries no acuity or timer of its own \u2014 the card already has both");
+})();
+
+// ---- v0.0.387: bracing and spine imaging reference ----
+(function(){
+  const has=(t,msg)=>report((source.indexOf(t)>=0?"PASS":"FAIL")+" brace — "+msg);
+  const no=(t,msg)=>report((source.indexOf(t)<0?"PASS":"FAIL")+" brace — "+msg);
+  has('id="ref-brace-sec"', "the section is in the reference guide");
+  // the three questions it separates
+  has("is it mechanically unstable", "it separates instability from compression from immobilisation");
+  has("A neurologically intact patient can still have a highly unstable fracture",
+    "and says plainly that an intact exam does not mean a stable fracture");
+  // what each device is for
+  has("Restrict cervical motion while healing", "the Aspen's purpose");
+  has("Resists thoracolumbar flexion", "the Jewett's");
+  has("Additional immobilisation, particularly lower cervical", "the CTO's");
+  // durations
+  has("Aspen \u00d7 6\u201312 weeks", "a stable body compression fracture gets a duration");
+  has("Odontoid type II", "and type II odontoid is flagged");
+  has("significant nonunion risk", "with its nonunion risk named");
+  has("Hangman's type I", "and Hangman's type I is in the table");
+  // where a collar is not enough
+  has("Perched, jumped or locked facets", "the patterns a collar cannot hold are listed");
+  has("A collar cannot compensate for complete disruption", "and why");
+  // the classifications
+  has("SLIC \u2014 subaxial cervical", "SLIC is here for C3\u2013C7");
+  has("Rotation/translation 4", "with its morphology points");
+  has("Operative favoured", "and what each total means");
+  has("TLICS is in this guide as its own calculator", "TLICS points at the calculator rather than repeating it");
+  // the imaging questions
+  has("does the spine maintain alignment under physiologic loading", "uprights answer one question");
+  has("Do not mobilise a potentially grossly unstable", "with the obvious caution");
+  has("is there pathological motion between segments", "flex-ex answers another");
+  has("&gt; 3.5 mm", "with the classic translation threshold");
+  has("&gt; 11\u00b0", "and the angulation one");
+  has("Acute flex-ex is generally low yield", "and says when it is not worth getting");
+  has("answers a question CT cannot", "MRI is gated on changing management");
+  has("Do not delay time-critical decompression", "and never delays a decompression already indicated");
+  has("Oedema alone does not establish complete ligamentous disruption",
+    "STIR oedema is not by itself a disrupted ligament");
+  // the consults
+  has("Back pain, new urinary retention, saddle anaesthesia", "the emergencies are spelled out");
+  has("Emergent lumbar MRI", "with what to order");
+  // provenance and honesty
+  has("Greenberg\u2019s Handbook of Neurosurgery, 10th edition", "the source is named");
+  has("representative clinical practice, not a single validated protocol",
+    "and the durations are not presented as a protocol");
+  has("Brown\u2019s own spine service protocols", "with local protocols explicitly unverified");
+  has("skin breakdown, dysphagia, pressure injury", "the harms of a long collar are not left out");
+  // nothing hotlinked from a third party
+  no("openai.com", "no third-party image is hotlinked into the file");
+})();
