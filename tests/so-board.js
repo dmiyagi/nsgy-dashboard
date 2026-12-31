@@ -2719,7 +2719,7 @@ const slotShutResult=(function(){
 // ---- v0.0.370: a bare word is not a result ----
 (function(){
   const need=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" dedupe — "+msg);
-  need(/\|cultures\?\\b\\s\*\[:\\-\]\?\\s\*\[\^\\s,\.;\\n\]\[\^,\.;\\n\]\*\|/,
+  need(/\|cultures\?\\b\[\^\\S\\n\]\*\[:\\-\]\?\[\^\\S\\n\]\*\[\^\\s,\.;\\n\]\[\^,\.;\\n\]\*\|/,
     "\"pan cultures\" no longer overwrites a real culture result with the bare word");
 })();
 
@@ -3257,4 +3257,66 @@ const slotShutResult=(function(){
     "an inserted spine exam says the muscle order and the reflexes once");
   report((/"Spine motor order: Delt\/Bi\/Tri\/WE\/FF\/FA \u00b7 IP\/Quad\/AT\/EHL\/Gastroc\\n"\+/.test(source)?"FAIL":"PASS")+
     " spine — the preamble that repeated both lists into the text is gone");
+})();
+
+// ---- v0.0.384: a banner that opens the story is not the whole note ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" banner — "+msg);
+  const txt=(t,msg)=>report((source.indexOf(t)>=0?"PASS":"FAIL")+" banner — "+msg);
+  const no=(re,msg)=>report((re.test(source)?"FAIL":"PASS")+" banner — "+msg);
+  no(/\(male\|female\|man\|woman\|m\|f\)\\b\)\?\.\*\$\/i;/,
+    "the banner no longer runs to the end of the line");
+  has(/\(male\|female\|man\|woman\|m\|f\)\\b\)\?\/i;/, "it ends after the age and sex");
+  txt("the banner can open the story rather than stand on its own line",
+    "so a prose note starting with a name is still read");
+  has(/raws\.push\(after\.trim\(\)\?b\[0\]:raw\);/,
+    "only the banner is kept as header, and a header on its own line is kept exactly");
+  // the history strip that ate the story
+  has(/\+p\[0\]\.source\+"\)\[a-z\]\*","gi"\)/,
+    "a history term is removed without the clause behind it");
+  txt("A history term used to be stripped along with everything after it",
+    "which with no comma in the sentence had been the whole story");
+  has(/\.replace\(\/\^PMH\\s\+\(\?:including\|includes\|include\|significant for\|notable for\|of\|w\\\/\)\\s\*\/i,""\)/,
+    "and the words that introduced it come off the front");
+  txt("who told you comes before", "as does who reported it");
+  // the problem itself
+  has(/if\(!prob&&story\.length\)prob=story\.shift\(\);/,
+    "a first sentence that is only history hands the problem to the next one");
+  has(/const probLc=prob\.replace\(\/\^\(\[A-Z\]\)\(\[a-z\]\{2,\}\)/,
+    "and the problem is not capitalised mid-sentence");
+  txt("name keeps its capitals.", "though an acronym keeps its capitals");
+  // the duplication
+  has(/const onlyLifted=x=>\{/, "a sentence that only restates a lifted history is not story");
+  txt("same fact twice; a sentence that is only a history already lifted out",
+    "so the one-liner does not say the medication twice");
+})();
+
+// ---- v0.0.385: board to rounds carries the exam and the plan ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" toRounds — "+msg);
+  const txt=(t,msg)=>report((source.indexOf(t)>=0?"PASS":"FAIL")+" toRounds — "+msg);
+  has(/function boardFillRoundFromTc\(c,r\)\{/, "a card sent to rounds brings its exam and plan with it");
+  txt("Sending a card to rounds was throwing both away",
+    "which is what left the rounds card blank");
+  has(/if\(part\.exam&&!String\(r\.exam\|\|""\)\.trim\(\)\)\{/,
+    "the exam fills an empty exam and never overwrites one already written");
+  has(/r\.exam=part\.exam;r\.examAt=sxNow\(\);stampF\(r,"exam"\);/,
+    "stamped like any other exam edit, so it survives a sync");
+  has(/if\(typeof examHistRecord==="function"\)examHistRecord\(r,part\.exam\);/,
+    "and it joins the exam trend");
+  has(/if\(cur\.toLowerCase\(\)\.indexOf\(part\.plan\.toLowerCase\(\)\)<0\)\{/,
+    "a plan already carried across is not carried again");
+  has(/n\+=soRefreshFromText\(r,part\.plan,"set"\)\|\|0/,
+    "and the plan is distributed over the sign-out rows");
+  txt("drops anything the board already says", "dropping what the board already says");
+  // nothing is invented for a card that never went through the text card
+  has(/return \{exam:String\(tc\.exam\|\|""\)\.trim\(\),plan:String\(tc\.plan\|\|""\)\.trim\(\)\};/,
+    "only what the text card actually holds is carried");
+  txt("generated plan is not information carried across", "because a generated plan is invention");
+  has(/boardFillRoundFromTc\(c,r\);\n  c\.roundId=r\.id;touch\(c\);/,
+    "on both paths that build a rounds record from a card");
+  // the seed that read the next line
+  has(/cultures\?\\b\[\^\\S\\n\]\*\[:\\-\]\?\[\^\\S\\n\]\*/,
+    "a culture result stops at the end of its own line");
+  txt("next line as the culture result", "rather than swallowing the line below it");
 })();

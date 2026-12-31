@@ -1526,7 +1526,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.383 · 2026-12-30</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.385 · 2026-12-30</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -12155,6 +12155,7 @@ function chartCheckToRoundRecord(c){
     r.soPrev=Object.assign({},c.soPrev||{},r.soPrev||{});
     r.updatedAt=now;
   }
+  boardFillRoundFromTc(c,r);
   c.roundId=r.id;touch(c);
   return {r:r,created:created};
 }
@@ -16509,7 +16510,9 @@ const SLOT_SEED=[
  // "pan cultures" on its own says nothing the box did not already know, and
  // the bare word used to overwrite a real result ("blood cx NGTD") with it.
  // The unqualified form has to carry something after it to count.
- {k:"id",f:"cur",re:/\b((?:blood|csf|urine|sputum|wound)\s*(?:cx|cultures?)[^,.;\n]*|cultures?\b\s*[:\-]?\s*[^\s,.;\n][^,.;\n]*|\bngtd\b[^,.;\n]*)/i,
+ // \s matches a line break too, so "Follow OR cultures" followed by
+ // "Get another MRI" read the next line as the culture result
+ {k:"id",f:"cur",re:/\b((?:blood|csf|urine|sputum|wound)\s*(?:cx|cultures?)[^,.;\n]*|cultures?\b[^\S\n]*[:\-]?[^\S\n]*[^\s,.;\n][^,.;\n]*|\bngtd\b[^,.;\n]*)/i,
   fmt:m=>m[1].replace(/\s+/g," ").trim()},
  // imaging and the rest
  {k:"imaging",f:"cur",re:/\b((?:mri|cth?|hct(?!\s*\d)|cta|ctv|angio\w*|x-?ray|tcds?|shunt series)[^,.;\n]{0,40}?(?:neg\w*|negative|stable|unchanged|improved|no change)[^,.;\n]*)/i,
@@ -18203,7 +18206,7 @@ const TC_EPIC_UNIT=/^[A-Z]{2,4}\s+(?:ED|ICU|OR|FLOOR|[A-Z0-9]{1,6})\s+[A-Z0-9-]+
 const TC_EPIC_ACCT=/^\s*\d{7,}\s*$/;
 // the sex is optional, and so is the word boundary after it — "71 y.o." with
 // nothing following is the common paste and must still match
-const TC_EPIC_BANNER=/^(.*?)\s+is\s+an?\s+(\d{1,3})\s*(?:y\.o\.|y\/o|yo|year[- ]old)(?:\s*,?\s*(male|female|man|woman|m|f)\b)?.*$/i;
+const TC_EPIC_BANNER=/^(.*?)\s+is\s+an?\s+(\d{1,3})\s*(?:y\.o\.|y\/o|yo|year[- ]old)(?:\s*,?\s*(male|female|man|woman|m|f)\b)?/i;
 function tcEpicHeader(text){
   const lines=String(text||"").split(/\r?\n/);
   const keep=[],raws=[],hdr={};
@@ -18217,8 +18220,10 @@ function tcEpicHeader(text){
       hdr.age=b[2];
       if(b[3])hdr.sex=/^(m|man|male)$/i.test(b[3])?"M":"F";
       hdr.name=b[1].trim();
-      raws.push(raw);
       const after=line.slice(b[0].length);                  // anything the banner ran into
+      // the banner can open the story rather than stand on its own line, so
+      // only the banner itself is header; what follows it is the note
+      raws.push(after.trim()?b[0]:raw);
       if(after.trim())keep.push(after);
       return;
     }
@@ -18299,9 +18304,17 @@ function tcExtract(text){
   let prob=sents[0]||"";
   if(am)prob=prob.replace(am[0],"");
   TC_MEDS.forEach(p=>{prob=prob.replace(new RegExp("(?:\\bon\\s+|\\bwith\\s+|\\bw/\\s*)?(?:"+p[0].source+")[a-z]*","gi"),"")});
-  TC_PMH.forEach(p=>{prob=prob.replace(new RegExp("(?:\\bon\\s+|\\bwith\\s+|\\bw/\\s*|\\bknown\\s+)?(?:"+p[0].source+")[a-z]*[^,.;]*","gi"),"")});
+  // A history term used to be stripped along with everything after it up to
+  // the next comma or full stop. A sentence written without a comma has none,
+  // so the whole story went with it.
+  TC_PMH.forEach(p=>{prob=prob.replace(new RegExp("(?:\\bon\\s+|\\bwith\\s+|\\bw/\\s*|\\bknown\\s+)?(?:"+p[0].source+")[a-z]*","gi"),"")});
   prob=prob.replace(/\s{2,}/g," ").replace(/,\s*(?=,)/g,"").replace(/^[\s,–—-]+|[\s,–—-]+$/g,"").replace(/^(and|with|w\/)\s+/i,"").replace(/(,\s*)+/g,", ")
+    .replace(/^PMH\s+(?:including|includes|include|significant for|notable for|of|w\/)\s*/i,"")
     .replace(/^(?:p\/?w|presents? with|presenting with|here with|c\/?o)\s+/i,"")    // the sentence already says p/w
+    // "who per family pt w/ worsening confusion" — who told you comes before
+    // the problem and is not the problem
+    .replace(/^(?:who\s+)?(?:per\s+(?:family|pt|patient|report|chart|EMS|wife|husband|son|daughter|caregiver|staff)\s+)?(?:pt|patient)?\s*(?:w\/|with)\s+/i,"")
+    .replace(/^(?:who|and|but)\s+/i,"")
     .replace(/^[\s,–—-]+/,"");                 // stripping a PMH can leave the comma behind
   const medsPart=meds.length?" on "+meds.join("/"):"";
   const pmhPart=pmh.length?" w/ "+pmh.join(", "):(meds.length?"":" w/ [relevant PMH]");
@@ -18309,15 +18322,33 @@ function tcExtract(text){
   // and it follows the one-liner rather than being dropped
   const labsRe=/\b(?:na|inr|plt|wbc|hgb|cr|sbp|bp)\b\s*:?[\s=]*\d/i;
   const headOnly=/^(?:exam|imaging|labs?|plan|hpi|a\/p)\s*:?\s*$/i;
+  // "On Eliquis." after a one-liner that already says "on Eliquis" is the
+  // same fact twice; a sentence that is only a history already lifted out
+  // is not story
+  const lifted=TC_MEDS.filter(x=>x[0].test(text)).concat(TC_PMH.filter(x=>x[0].test(text)));
+  const onlyLifted=x=>{
+    let t=String(x);
+    lifted.forEach(l=>{t=t.replace(new RegExp(l[0].source+"[a-z]*","gi"),"")});
+    return !/[a-z]{3}/i.test(t.replace(/\b(?:on|with|w\/|known|hx|history|of|and|pmh|the|pt|patient|is|was|also)\b/gi,""));
+  };
   const story=rest.filter(x=>{
     if(!x||x===sents[0])return false;
     if(headOnly.test(x))return false;
     if(examRe.test(x)||imgRe.test(x))return false;
     if(labsRe.test(x))return false;
     if(prob&&prob.toLowerCase().indexOf(x.toLowerCase())>=0)return false;
+    if(onlyLifted(x))return false;
     return /[a-z]{3}/i.test(x);
   }).map(x=>x.replace(/^[\s,;-]+/,"").replace(/^(.)/,(m)=>m.toUpperCase()));
-  out.hpi=((out.ageSex||"[Age/Sex]")+medsPart+pmhPart+" p/w "+(prob||"[problem]")+"."+
+  // The first sentence can be nothing but a banner and a history — the age,
+  // the sex, then "on Coumadin." — and once that is lifted out there is no
+  // problem left in it. The problem is then the next thing written down,
+  // not a placeholder.
+  if(!prob&&story.length)prob=story.shift();
+  // the sentence started a line; it does not start this one. An acronym or a
+  // name keeps its capitals.
+  const probLc=prob.replace(/^([A-Z])([a-z]{2,})(?=\s|$)/,(m,a,b)=>a.toLowerCase()+b);
+  out.hpi=((out.ageSex||"[Age/Sex]")+medsPart+pmhPart+" p/w "+(probLc||"[problem]")+"."+
     (story.length?" "+story.join(". ")+".":""))
     .replace(/\bp\/w\b([^]*?)[,;]?\s*\bp\/w\b\s*/i,"p/w$1 ")   // one p/w per sentence
     .replace(/\s{2,}/g," ").replace(/\s+([,.])/g,"$1");
@@ -20294,6 +20325,42 @@ function linkToRounds(c){
   if(r)c.roundId=r.id;
   return c;
 }
+// The text-to-copy section has already done the work of separating the exam
+// from the plan. Sending a card to rounds was throwing both away and leaving
+// the rounds card blank, so they are carried across — filling what is empty,
+// never overwriting an exam or a plan already written there.
+// Only what the text card actually holds. Running the reader over a card that
+// never went through it writes a whole protocol plan nobody typed, and a
+// generated plan is not information carried across — it is invention.
+function boardTcParts(c){
+  const tc=(c&&c.tc)||{};
+  return {exam:String(tc.exam||"").trim(),plan:String(tc.plan||"").trim()};
+}
+function boardFillRoundFromTc(c,r){
+  if(!c||!r)return 0;
+  const part=boardTcParts(c);
+  let n=0;
+  if(part.exam&&!String(r.exam||"").trim()){
+    r.exam=part.exam;r.examAt=sxNow();stampF(r,"exam");
+    r.prevExam=part.exam;stampF(r,"prevExam");
+    if(typeof examHistRecord==="function")examHistRecord(r,part.exam);
+    n++;
+  }
+  if(part.plan){
+    const cur=String(r.plan||"");
+    if(cur.toLowerCase().indexOf(part.plan.toLowerCase())<0){
+      r.plan=cur.trim()?cur.replace(/\s*$/,"")+"\n"+part.plan:part.plan;
+      stampF(r,"plan");n++;
+    }
+    // the plan reader puts each line on the row it belongs to, the same way a
+    // morning note does, and drops anything the board already says
+    if(typeof soRefreshFromText==="function"){
+      try{n+=soRefreshFromText(r,part.plan,"set")||0}catch(e){}
+    }
+  }
+  if(n)r.updatedAt=Date.now();
+  return n;
+}
 function boardToRoundRecord(c){
   if(!c)return null;
   const raw=[c.loc,c.prob,c.state,c.action,c.note].filter(Boolean).join(" · ");
@@ -20323,6 +20390,7 @@ function boardToRoundRecord(c){
     r.soPrev=Object.assign({},c.soPrev||{},r.soPrev||{});
     r.updatedAt=now;
   }
+  boardFillRoundFromTc(c,r);
   c.roundId=r.id;touch(c);
   return {r:r,created:created};
 }
