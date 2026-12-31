@@ -2987,3 +2987,51 @@ const slotShutResult=(function(){
   // the measurement box does not trip the iOS zoom
   has(/\.ccjin\{[^}]*font-size:16px/, "the measurement box is 16px, so iOS does not zoom on focus");
 })();
+
+// ---- v0.0.377: mBIG, and reading it off a new consult ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" mbig — "+msg);
+  const txt=(t,msg)=>report((source.indexOf(t)>=0?"PASS":"FAIL")+" mbig — "+msg);
+  // wired in everywhere the other aids are
+  has(/renderMbigAid\("ref","ref_mbig",true\)/, "renders in the reference guide");
+  has(/renderMbigAid\("form","f_mbig",false\)/, "renders in the consult form");
+  has(/renderMbigAid\(p,p\+"_mbig",false\)/, "renders in the text card");
+  has(/id="f_mbig"/, "the consult form has somewhere to put it");
+  has(/"f_phases","f_mbig"\]\.forEach/, "and clears it when the form is not a consult");
+  has(/mbig:ns=>\{MBIG_TOUCHED\[ns\]=\{\};MBIG_STATE\[ns\]=\{\}/, "Clear drops both what was read and what was typed");
+  has(/mbig:mbigSummary/, "Copy produces a line");
+  // the negation-first ordering, which is what made every case read as mBIG 3
+  has(/if\(\/\\bno \(\?:asa\|aspirin\)\\b/, "\"no aspirin\" is tested before \"aspirin\"");
+  has(/if\(\/\\bno \(\?:skull\|calvarial\|temporal bone\) \(\?:fracture\|fx\)/,
+    "\"no skull fracture\" is tested before \"skull fracture\"");
+  has(/if\(\/\\bno \(\?:t\?sah\|subarachnoid\)/, "\"no tSAH\" is tested before \"tSAH\"");
+  has(/const says=\(re,neg\)=>\{\s*\n\s*if\(neg\.test\(t\)\)return "n";/,
+    "and the shared helper checks the negation first by construction");
+  // a number beats the word
+  has(/Number\(lvl\[1\]\)>=80\?"y":"n"/, "a stated EtOH level is compared with 80 rather than read as a word");
+  // silence is not a negative
+  has(/if\(v===undefined\|\|v===null\|\|String\(v\)===""\)unknown\.push\(label\)/,
+    "a field the note does not state is listed as not stated");
+  has(/floor:unknown\.length>0&&cat<3/,
+    "and the answer reads as a floor while anything is unstated");
+  txt("at least mBIG ", "the summary says \"at least\" rather than asserting a category");
+  txt("Nothing here is being read as absent", "and says so on the card");
+  txt("does not authorise discharge on its own", "no category discharges anybody by itself");
+  // what the person types wins over what the note said
+  has(/function mbigVal\(ns,k\)\{\s*\n\s*const t=MBIG_TOUCHED\[ns\]\|\|\{\};\s*\n\s*if\(t\[k\]!==undefined\)return t\[k\];/,
+    "a field set by hand is not overwritten by the next parse of the note");
+  // the EDH rule
+  has(/high\.push\("EDH \\u2014 any size"\)|high\.push\("EDH — any size"\)/, "any EDH is high risk");
+  txt("ANY EDH IS mBIG 3", "and the table says so in capitals");
+  // the policy that changes the answer travels with the data
+  has(/d\.mbigAsa=MBIG_ASA\[d\.mbigAsa\]\?d\.mbigAsa:"any"/, "the aspirin policy has a default");
+  has(/mbigAsa:String\(S\.mbigAsa\|\|"any"\),mbigAsaAt:S\.mbigAsaAt\|\|0/, "it goes into the sync document");
+  has(/const mbigAsaAt=Math\.max\(lma,rma\)/, "it merges by stamp like every other synced setting");
+  has(/mbigAsa:mbigAsa,mbigAsaAt:mbigAsaAt/, "and comes back out of the merge");
+  has(/S\.mbigAsaAt=Date\.now\(\);\s*\n\s*save\(\);markSyncDirty\(\);schedulePush\(\)/,
+    "changing it marks the state dirty so the other device gets it");
+  // only for the injury it is for
+  has(/traumaScoreText\(txt\)&&\/\\b\(\?:sdh\|subdural\|edh\|epidural\|contusion/,
+    "it only appears for a head injury with blood on the CT");
+  txt("Adult blunt TBI with traumatic intracranial haemorrhage only", "and says what it is for");
+})();

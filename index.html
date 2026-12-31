@@ -1503,7 +1503,7 @@ h3.secgroup{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var
   <div class="apptitle">
     <h1>Brown NSGY Triage</h1>
     <div class="sub">Nonvalidated cognitive aid — not a substitute for clinical judgement</div>
-    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.376 · 2026-12-30</div>
+    <div class="buildmeta" id="buildmeta" onclick="forceAppUpdate()" title="Tap to check for a new version">v0.0.377 · 2026-12-30</div>
   </div>
   <input id="gsearch" class="gsearch" placeholder="Search board, rounds, calendar, reference…" autocomplete="off" oninput="globalSearch=this.value;renderAll()">
   <div class="hpills" id="hpills"></div>
@@ -1853,6 +1853,69 @@ Empuje los dedos de los pies hacia arriba / hacia abajo. · Mueve los dedos de l
 <details class="ref"><summary>SINS score calculator</summary><div class="rb">
 <p class="note">Spinal Instability Neoplastic Score aid for spinal tumor/metastatic lesions. Surgical consultation is recommended for scores of 7 or greater.</p>
 <div id="ref_sins"></div>
+</div></details>
+
+<details class="ref" id="ref-mbig-sec"><summary>mBIG — modified Brain Injury Guidelines</summary><div class="rb">
+<p class="note">Mild TBI with acute traumatic intracranial haemorrhage, sorted into three categories. <b>Not an additive score</b> — the worst single criterion sets the category. It fills itself in from a new consult as far as the note goes, and says which fields the note did not state.</p>
+<div id="ref_mbig"></div>
+<details class="ref"><summary>The criteria</summary><div class="rb"><div class="pre">                        mBIG 1            mBIG 2                   mBIG 3
+GCS                     13–15             13–15                    ≤12
+Focal deficit           no                no                       yes
+Pupils                  normal            normal                   abnormal
+Intoxication            no                permitted                permitted
+EtOH mg/dL              &lt;80               ≥80                      any
+AC / antiplatelet       no                no                       yes
+Skull fracture          none              nondisplaced             displaced
+SDH                     &lt;4 mm             4–7.9 mm                 ≥8 mm
+EDH                     none              none                     ANY
+IPH / contusion         &lt;4 mm             4–7.9 mm                 ≥8 mm or multiple
+SAH                     ≤3 sulci AND      unilateral, &gt;3 sulci     bilateral or &gt;3 mm
+                        &lt;1 mm             or 1–3 mm
+IVH                     none              none                     any
+Deterioration           no                no                       yes
+Unable to examine       no                no                       yes
+
+ANY EDH IS mBIG 3, whatever its size. That is the main departure from the
+original BIG criteria.</div></div></details>
+<details class="ref"><summary>Management by category</summary><div class="rb"><div class="pre">mBIG 1 — low risk
+  ED observation 6 hours · neurochecks Q2H
+  repeat CT not routinely required · NSGY consult not routinely required
+  discharge at GCS 15 if otherwise appropriate
+
+mBIG 2 — intermediate risk
+  floor admission 24–48 hours · Q2H × 6 hours, then Q4H
+  repeat CT not routinely required · NSGY consult not routinely required
+  discharge at GCS 15 if otherwise appropriate
+
+mBIG 3 — high risk
+  admission, ICU or floor by clinical status
+  neurochecks per institutional protocol
+  repeat CT generally indicated · NSGY consult indicated
+  intervention by injury and clinical status
+
+Some institutions require routine neurosurgical consultation and repeat CT
+for mBIG 2 as well. No category authorises discharge by itself.</div></div></details>
+<details class="ref"><summary>How to measure</summary><div class="rb"><div class="pre">SDH   maximal thickness, perpendicular to the adjacent inner table
+IPH   maximal dimension, and whether there is more than one lesion
+EDH   biconvex extra-axial collection — any one of them is mBIG 3
+SAH   sulcal count, maximal thickness, and which hemispheres</div></div></details>
+<details class="ref"><summary>Where institutions differ</summary><div class="rb"><div class="pre">Aspirin             any dose → 3 (the setting in the calculator, and it
+                    syncs between your devices)   some exclude ASA 81, or all ASA
+GCS 13              eligible for mBIG 1           some protocols put it in 2
+Exactly 4 mm        mBIG 2                        some protocols keep it in 1
+Several bleed types highest individual category   some assign 3 automatically
+Midline shift       carried as a 3 override       institution-specific
+Coagulopathy        carried as a 3 override       institution-specific thresholds
+mBIG 2 repeat CT    not routine                   routine at some institutions
+mBIG 2 NSGY consult not routine                   required at some institutions
+
+Brown / Rhode Island Hospital's own protocol has not been checked against
+this — the calculator follows the published criteria.
+
+Khan 2020, Trauma Surg Acute Care Open — the primary mBIG publication
+  doi 10.1136/tsaco-2020-000483
+MDCalc — Modified Brain Injury Guideline (mBIG)
+University of Colorado, and Detroit Receiving Hospital — institutional protocols</div></div></details>
 </div></details>
 
 <details class="ref" id="ref-ccj-sec"><summary>Craniocervical stability — AOI / AOD</summary><div class="rb">
@@ -3213,6 +3276,7 @@ Sign</div>
     <div id="f_tlics"></div>
     <div id="f_sins"></div>
     <div id="f_phases"></div>
+    <div id="f_mbig"></div>
     <div class="fld" id="fld_action" style="display:none"><label>To-do</label><input type="text" id="f_action" placeholder="Start with a verb…"></div>
     <div class="fld" id="fld_tasks"><label id="tasksLabel">To-Do (optional, one per line)</label><textarea id="f_tasks" placeholder="Type anything here…"></textarea></div>
     <div class="fld"><label>Notes</label><textarea id="f_note" placeholder="Type anything…"></textarea></div>
@@ -4225,6 +4289,21 @@ const AO_MODS=[
  ["M3","Stiff spine / ankylosing condition"],
  ["M4","Vertebral artery injury concern"]
 ];
+// mBIG. Every criterion only ever RAISES the category, so a finding the note
+// does not mention can never pull the answer down — which is what makes it
+// safe to read a fresh consult and show a figure before a person has gone
+// through the fields. What comes out of the text is a floor: "at least mBIG N".
+const MBIG_ASA={any:"Any aspirin → 3",over81:"Only ASA >81 → 3",exclude:"Aspirin does not count"};
+const MBIG_STATE={form:{},tc:{},ftc:{},ref:{}};
+const MBIG_TOUCHED={form:{},tc:{},ftc:{},ref:{}};
+const MBIG_EXAM=[["normal","Nonfocal, pupils normal"],["abnormal","Focal deficit or pupils"],["unreliable","Cannot examine"]];
+const MBIG_SAH=[["none","None"],["trace","Trace — ≤3 sulci and <1 mm"],["local","Localised — unilateral, ≤3 mm"],["ext","Extensive — bilateral or >3 mm"]];
+const MBIG_FX=[["none","None"],["nondisp","Nondisplaced"],["disp","Displaced"]];
+const MBIG_YN=[["y","Yes"],["n","No"]];
+const MBIG_NUMS=[["sdh","SDH thickness","mm"],["iph","IPH / contusion","mm"]];
+const MBIG_TOGS=[["multi","Multiple contusions"],["edh","Any EDH"],["ivh","Any IVH"],
+  ["shift","Midline shift"],["coag","Coagulopathy"],["intox","Intoxicated / EtOH ≥80"],
+  ["deter","Neurologic deterioration"],["ac","Anticoagulated"],["ap","Antiplatelet (not ASA)"]];
 // Craniocervical junction. Measurements, not chips — so a box left empty has
 // to read as "not measured", never as "normal". Nothing here clears a C-spine.
 const CCJ_STATE={ref:{pop:"adult",proto:"mdc",mri:"",gross:"",susp:""}};
@@ -4367,10 +4446,11 @@ const SCORE_CLEAR={
   tlics:ns=>{TLICS_STATE[ns]={};renderTlicsContext(ns)},
   sins:ns=>{SINS_STATE[ns]={};renderSinsContext(ns)},
   phases:ns=>{PHASES_STATE[ns]={};renderPhasesContext(ns)},
+  mbig:ns=>{MBIG_TOUCHED[ns]={};MBIG_STATE[ns]={};renderMbigContext(ns)},
   ccj:ns=>{CCJ_STATE[ns]={pop:"adult",proto:"mdc",mri:"",gross:"",susp:""};renderCcjAid(ns,"ref_ccj",true)},
   noms:ns=>{NOMS_STATE[ns]={escc:"",rad:"",cand:"",deficit:false,prior:false,unstable:false};renderNomsAid(ns,"ref_noms",true)}
 };
-const SCORE_SUMMARY={gcs:gcsSummary,hh:hhSummary,ich:ichSummary,ao:aoSummary,tlics:tlicsSummary,sins:sinsSummary,phases:phasesSummary,ccj:ccjSummary,noms:nomsSummary};
+const SCORE_SUMMARY={gcs:gcsSummary,hh:hhSummary,ich:ichSummary,ao:aoSummary,tlics:tlicsSummary,sins:sinsSummary,phases:phasesSummary,ccj:ccjSummary,noms:nomsSummary,mbig:mbigSummary};
 function scoreClear(ns,kind){
   (SCORE_CLEAR[kind]||function(){})(ns);
   if(ns==="form")syncFormScoreFields();
@@ -4484,6 +4564,208 @@ function aoConcern(ns){
 }
 function aoLookup(code){
   return AO_MORPH.concat(AO_FACET,AO_NEURO,AO_MODS).find(x=>x[0]===code);
+}
+// What a consult note actually says, read conservatively. Anything not found
+// is left undefined, never set to "no".
+function mbigParse(txt){
+  const t=String(txt||"");
+  if(!t.trim())return {};
+  const o={};
+  const num=re=>{const m=t.match(re);return m?Number(m[1]):null};
+  const g=num(/\bgcs\s*(?:of|is|=|:)?\s*(\d{1,2})\b/i);
+  if(g!==null&&g>=3&&g<=15)o.gcs=g;
+  const sdh=num(/(\d{1,2}(?:\.\d)?)\s*(?:mm|millimet\w+)\s*(?:\w+\s+){0,2}?(?:sdh|subdural)/i)
+    ??num(/(?:sdh|subdural)[^.\n]{0,24}?(\d{1,2}(?:\.\d)?)\s*mm/i);
+  if(sdh!==null)o.sdh=String(sdh);
+  const iph=num(/(\d{1,2}(?:\.\d)?)\s*mm\s*(?:\w+\s+){0,2}?(?:iph|contusion|intraparenchymal)/i)
+    ??num(/(?:iph|contusion|intraparenchymal)[^.\n]{0,24}?(\d{1,2}(?:\.\d)?)\s*mm/i);
+  if(iph!==null)o.iph=String(iph);
+  // a negation in front of a finding means it was looked for and not seen
+  const says=(re,neg)=>{
+    if(neg.test(t))return "n";
+    return re.test(t)?"y":undefined;
+  };
+  const edh=says(/\bedh\b|epidural h(?:a?e)matoma/i,/\bno\b[^.\n]{0,20}\bedh\b|\bno epidural/i);
+  if(edh)o.edh=edh;
+  const ivh=says(/\bivh\b|intraventricular h(?:a?e)m/i,/\bno\b[^.\n]{0,20}\bivh\b|\bno intraventricular/i);
+  if(ivh)o.ivh=ivh;
+  const shift=says(/midline shift|\bmls\b|\bshift of \d/i,/no midline shift|without midline shift|\bno mls\b/i);
+  if(shift)o.shift=shift;
+  const multi=says(/multiple (?:contusions?|foci|h(?:a?e)morrhages?)|bifrontal contusions?|multifocal/i,/single contusion|solitary/i);
+  if(multi)o.multi=multi;
+  // every one of these: the negation goes first, because "no tSAH" contains
+  // "tSAH" and a positive test would swallow it
+  if(/\bno (?:t?sah|subarachnoid)|without (?:t?sah|subarachnoid)/i.test(t))o.sah="none";
+  else if(/\b(?:bilateral|diffuse) (?:t?sah|subarachnoid)/i.test(t))o.sah="ext";
+  else if(/\btrace\s+(?:t?sah|subarachnoid)/i.test(t))o.sah="trace";
+  else if(/\b(?:t?sah|subarachnoid h(?:a?e)m\w*)\b/i.test(t))o.sah="local";
+  if(/\bno (?:skull|calvarial|temporal bone) (?:fracture|fx)|without (?:skull|calvarial) (?:fracture|fx)/i.test(t))o.fx="none";
+  else if(/non-?displaced skull (?:fracture|fx)|non-?displaced (?:fracture|fx)/i.test(t))o.fx="nondisp";
+  else if(/\b(?:displaced|depressed) skull (?:fracture|fx)/i.test(t))o.fx="disp";
+  else if(/skull (?:fracture|fx)|calvarial (?:fracture|fx)|temporal bone (?:fracture|fx)/i.test(t))o.fx="nondisp";
+  const noThin=/\bno (?:blood thinners?|antithrombotics?)|not on (?:any )?(?:blood thinners?|anticoagulation or antiplatelet)/i;
+  const ac=says(/\b(?:eliquis|apixaban|xarelto|rivaroxaban|warfarin|coumadin|dabigatran|pradaxa|heparin|lovenox|enoxaparin|doac)\b/i,
+    new RegExp(noThin.source+"|\\bno anticoagul|not on anticoagul|\\bno ac\\b","i"));
+  if(ac)o.ac=ac;
+  const ap=says(/\b(?:plavix|clopidogrel|ticagrelor|brilinta|prasugrel|effient|dipyridamole|aggrenox)\b/i,
+    new RegExp(noThin.source+"|\\bno antiplatelet|not on antiplatelet","i"));
+  if(ap)o.ap=ap;
+  if(/\bno (?:asa|aspirin)\b|not on (?:asa|aspirin)|denies (?:asa|aspirin)|no (?:blood thinners?|antithrombotics?)/i.test(t))o.asa="no";
+  else if(/\b(?:asa|aspirin)\s*(?:1[0-9][0-9]|[2-9]\d\d)\b/i.test(t))o.asa="hi";
+  else if(/\b(?:asa|aspirin)\s*81\b|baby aspirin|\basa\b|\baspirin\b/i.test(t))o.asa="lo";
+  // a number beats the word: "ETOH 40" is not an mBIG intoxication, "ETOH 210" is
+  const lvl=t.match(/\b(?:etoh|bac|alcohol(?: level)?)\s*(?:of|is|=|:)?\s*(\d{1,3})\b/i);
+  if(lvl)o.intox=Number(lvl[1])>=80?"y":"n";
+  else{
+    const intox=says(/intoxicat|\betoh\b|alcohol|drunk|inebriat|\bbac\b/i,
+      /\bno etoh|denies alcohol|etoh negative|\betoh negative|no intoxicat/i);
+    if(intox)o.intox=intox;
+  }
+  const deter=says(/deteriorat|declin(?:ed|ing)|worsening exam|became less responsive|neuro(?:logic)? decline/i,
+    /no (?:interval )?(?:change|deterioration)|neurologically stable/i);
+  if(deter)o.deter=deter;
+  if(/focal (?:deficit|weakness)|hemipares|anisocor|blown pupil|pupil.{0,12}(?:fixed|nonreactive|sluggish)/i.test(t))o.exam="abnormal";
+  else if(/intubated|sedated|unable to (?:assess|examine)|not examinable/i.test(t))o.exam="unreliable";
+  else if(/nonfocal|non-focal|no focal deficit|perrl|pupils equal/i.test(t))o.exam="normal";
+  return o;
+}
+function mbigVal(ns,k){
+  const t=MBIG_TOUCHED[ns]||{};
+  if(t[k]!==undefined)return t[k];
+  const s=MBIG_STATE[ns]||{};
+  return s[k];
+}
+function mbigNum(ns,k){
+  const v=mbigVal(ns,k);
+  if(v===undefined||v===null||String(v).trim()==="")return null;
+  const n=Number(v);
+  return (Number.isFinite(n)&&n>=0)?n:null;
+}
+function mbigAsaPolicy(){return MBIG_ASA[S.mbigAsa]?S.mbigAsa:"any"}
+function mbigRead(ns){
+  const g=mbigVal(ns,"gcs"),exam=mbigVal(ns,"exam"),sah=mbigVal(ns,"sah"),fx=mbigVal(ns,"fx");
+  const asa=mbigVal(ns,"asa"),pol=mbigAsaPolicy();
+  const yes=k=>mbigVal(ns,k)==="y";
+  const high=[],mid=[],unknown=[];
+  const need=(v,label)=>{if(v===undefined||v===null||String(v)==="")unknown.push(label)};
+  if(g!==undefined&&g!==null&&Number(g)<=12)high.push("GCS "+g);
+  if(exam==="abnormal")high.push("Focal deficit or pupillary abnormality");
+  if(exam==="unreliable")high.push("Cannot be examined reliably");
+  if(yes("deter"))high.push("Neurologic deterioration");
+  if(yes("ac"))high.push("Anticoagulated");
+  if(yes("ap"))high.push("Antiplatelet");
+  if(asa==="hi"&&pol!=="exclude")high.push("Aspirin >81 mg");
+  if(asa==="lo"&&pol==="any")high.push("Aspirin");
+  if(fx==="disp")high.push("Displaced skull fracture");
+  const sdh=mbigNum(ns,"sdh"),iph=mbigNum(ns,"iph");
+  if(sdh!==null&&sdh>=8)high.push("SDH "+sdh+" mm");
+  if(iph!==null&&iph>=8)high.push("IPH "+iph+" mm");
+  if(yes("multi"))high.push("Multiple contusions");
+  if(yes("edh"))high.push("EDH — any size");
+  if(yes("ivh"))high.push("IVH");
+  if(sah==="ext")high.push("Extensive SAH");
+  if(yes("shift"))high.push("Midline shift");
+  if(yes("coag"))high.push("Coagulopathy");
+  if(yes("intox"))mid.push("Intoxication");
+  if(fx==="nondisp")mid.push("Nondisplaced skull fracture");
+  if(sdh!==null&&sdh>=4&&sdh<8)mid.push("SDH "+sdh+" mm");
+  if(iph!==null&&iph>=4&&iph<8)mid.push("IPH "+iph+" mm");
+  if(sah==="local")mid.push("Localised SAH");
+  need(g,"GCS");need(exam,"examination");need(sah,"SAH");need(fx,"skull fracture");need(asa,"aspirin");
+  if(sdh===null)unknown.push("SDH");
+  if(iph===null)unknown.push("IPH");
+  MBIG_TOGS.forEach(([k,l])=>{if(k!=="multi"&&mbigVal(ns,k)===undefined)unknown.push(l.toLowerCase())});
+  const cat=high.length?3:(mid.length?2:1);
+  return {cat:cat,high:high,mid:mid,unknown:unknown,floor:unknown.length>0&&cat<3,pol:pol};
+}
+const MBIG_MGMT={
+  1:"ED observation 6 h · neurochecks Q2H · repeat CT not routine · NSGY consult not routine · discharge at GCS 15 if otherwise appropriate",
+  2:"Floor admission 24–48 h · Q2H × 6 h then Q4H · repeat CT not routine · NSGY consult not routine · discharge at GCS 15 if otherwise appropriate",
+  3:"Admission, ICU or floor by clinical status · neurochecks per protocol · repeat CT generally indicated · NSGY consult indicated"
+};
+function mbigSummary(ns){
+  const r=mbigRead(ns);
+  const bits=[(r.floor?"at least mBIG ":"mBIG ")+r.cat];
+  if(r.high.length)bits.push("high-risk: "+r.high.join("; "));
+  if(r.mid.length)bits.push("intermediate: "+r.mid.join("; "));
+  if(r.unknown.length)bits.push("not stated: "+r.unknown.join(", "));
+  bits.push(MBIG_MGMT[r.cat]);
+  bits.push("does not authorise discharge on its own");
+  return bits.join(" · ");
+}
+function renderMbigAid(ns,targetId,force){
+  const el=document.getElementById(targetId);if(!el)return;
+  const txt=scoreContextText(ns);
+  const show=force||(traumaScoreText(txt)&&/\b(?:sdh|subdural|edh|epidural|contusion|iph|t?sah|subarachnoid|ivh|skull (?:fracture|fx)|intracranial h(?:a?e)m)\b/i.test(txt));
+  if(!show){el.innerHTML="";return}
+  // read the note, but never over anything the person has set by hand
+  if(ns!=="ref")MBIG_STATE[ns]=mbigParse(txt);
+  const r=mbigRead(ns),readFrom=ns!=="ref"?MBIG_STATE[ns]:{};
+  const from=k=>(MBIG_TOUCHED[ns]||{})[k]===undefined&&readFrom[k]!==undefined?' title="read from the note"':"";
+  const pick=(k,opts)=>'<div class="gcsopts">'+opts.map(o=>
+    '<button type="button" class="'+(String(mbigVal(ns,k)||"")===o[0]?"on":"")+'"'+from(k)+
+    ' onclick="setMbigPart(\''+ns+'\',\''+k+'\',\''+o[0]+'\')">'+esc(o[1])+'</button>').join("")+'</div>';
+  const num=([k,label,unit])=>'<div class="gcsrow"><div class="glabel">'+esc(label)+(readFrom[k]!==undefined&&(MBIG_TOUCHED[ns]||{})[k]===undefined?' · from note':"")+'</div>'+
+    '<input class="ccjin" type="number" step="0.1" inputmode="decimal" value="'+esc(String(mbigVal(ns,k)||""))+'" '+
+    'placeholder="'+unit+'" oninput="setMbigNum(\''+ns+'\',\''+k+'\',this.value,\''+targetId+'\')"></div>';
+  const band=r.cat===3?"bad":(r.cat===2?"warn":"ok");
+  el.innerHTML='<details class="scoreaid show"'+scoreOpenAttr(ns,"mbig",show)+'><summary>mBIG — '+(r.floor?"at least ":"")+'mBIG '+r.cat+'</summary><div class="scorebody">'+
+    '<div class="note">Modified Brain Injury Guidelines. The worst single criterion sets the category — it is not a total. Adult blunt TBI with traumatic intracranial haemorrhage only.</div>'+
+    '<div class="gcsgrid">'+
+      '<div class="gcsrow"><div class="glabel">GCS'+(readFrom.gcs!==undefined&&(MBIG_TOUCHED[ns]||{}).gcs===undefined?' · from note':"")+'</div>'+
+        '<input class="ccjin" type="number" min="3" max="15" inputmode="numeric" value="'+esc(String(mbigVal(ns,"gcs")||""))+'" '+
+        'placeholder="3–15" oninput="setMbigNum(\''+ns+'\',\'gcs\',this.value,\''+targetId+'\')"></div>'+
+      '<div class="gcsrow"><div class="glabel">Examination</div>'+pick("exam",MBIG_EXAM)+'</div>'+
+      MBIG_NUMS.map(num).join("")+
+      '<div class="gcsrow"><div class="glabel">SAH</div>'+pick("sah",MBIG_SAH)+'</div>'+
+      '<div class="gcsrow"><div class="glabel">Skull fracture</div>'+pick("fx",MBIG_FX)+'</div>'+
+      '<div class="gcsrow"><div class="glabel">Aspirin</div>'+pick("asa",[["no","None"],["lo","≤81 mg"],["hi",">81 mg"]])+'</div>'+
+      MBIG_TOGS.map(([k,l])=>'<div class="gcsrow"><div class="glabel">'+esc(l)+'</div>'+pick(k,MBIG_YN)+'</div>').join("")+
+    '</div>'+
+    '<div class="mal '+band+'" style="margin-top:8px"><span>'+(r.floor?"At least ":"")+'mBIG '+r.cat+
+      (r.floor?' — '+r.unknown.length+' field'+(r.unknown.length>1?"s":"")+' not stated, and any of them can only raise it':"")+'</span></div>'+
+    '<div class="note" style="margin-top:6px">'+esc(MBIG_MGMT[r.cat])+'</div>'+
+    (r.high.length?'<div class="pre" style="margin-top:8px">'+esc(r.high.join("\n"))+'</div>':"")+
+    (r.mid.length&&!r.high.length?'<div class="pre" style="margin-top:8px">'+esc(r.mid.join("\n"))+'</div>':"")+
+    (r.unknown.length?'<div class="aohint"><b>Not stated:</b> '+esc(r.unknown.join(", "))+'. Nothing here is being read as absent.</div>':"")+
+    '<div class="gcsout"><b>Aspirin policy: '+esc(MBIG_ASA[r.pol])+'</b></div>'+
+    '<div class="gcsout">'+scoreBtns(ns,"mbig")+(ns==="ref"?"":'<button type="button" onclick="insertMbigScore(\''+ns+'\')">'+(ns==="form"?"Add to current state":"Add to HPI")+'</button>')+'</div>'+
+    '<div class="aohint"><b>Any EDH is mBIG 3</b>, whatever its size — that is the main departure from the original BIG. '+
+    'Midline shift and coagulopathy are carried as safety overrides. No category authorises discharge by itself.</div></div></details>';
+}
+function setMbigPart(ns,k,v){
+  MBIG_TOUCHED[ns]=MBIG_TOUCHED[ns]||{};
+  MBIG_TOUCHED[ns][k]=(MBIG_TOUCHED[ns][k]===v?undefined:v);
+  renderMbigContext(ns);
+}
+function setMbigNum(ns,k,v,targetId){
+  MBIG_TOUCHED[ns]=MBIG_TOUCHED[ns]||{};
+  MBIG_TOUCHED[ns][k]=v;
+  const el=document.getElementById(targetId||"ref_mbig");if(!el)return;
+  const r=mbigRead(ns),sum=el.querySelector("summary"),mal=el.querySelector(".mal span");
+  if(sum)sum.textContent="mBIG — "+(r.floor?"at least ":"")+"mBIG "+r.cat;
+  if(mal)mal.textContent=(r.floor?"At least ":"")+"mBIG "+r.cat;
+}
+function renderMbigContext(ns){
+  if(ns==="form")renderMbigAid("form","f_mbig",false);
+  else if(ns==="tc")renderMbigAid("tc","tc_mbig",false);
+  else if(ns==="ftc")renderMbigAid("ftc","ftc_mbig",false);
+  else renderMbigAid("ref","ref_mbig",true);
+}
+function insertMbigScore(ns){
+  const r=mbigRead(ns);
+  const line=(r.floor?"At least mBIG ":"mBIG ")+r.cat;
+  const id=ns==="form"?"f_state":(ns==="tc"?"tc_hpi":"ftc_hpi");
+  const el=document.getElementById(id);if(!el)return;
+  const cur=el.value.replace(/\s*(?:At least )?mBIG \d/i,"").trim();
+  el.value=(cur?cur+" ":"")+line+".";
+  if(ns==="tc")tcBuild();else if(ns==="ftc")ftcBuild();else renderFlags();
+}
+function setMbigAsa(v){
+  S.mbigAsa=v;S.mbigAsaAt=Date.now();
+  save();markSyncDirty();schedulePush();
+  ["ref","form","tc","ftc"].forEach(renderMbigContext);
+  showToast("Aspirin policy: "+MBIG_ASA[v]);
 }
 function ccjNum(ns,k){
   const v=(CCJ_STATE[ns]||{})[k];
@@ -5244,7 +5526,7 @@ function planBoxHtml(txt){
 function renderSugg(){
   const el=document.getElementById("sugg");
   if(!F){if(el)el.innerHTML="";curSugg=[];curAlerts=[];return}
-  if(F&&F.type!=="CONSULT"){el.innerHTML="";["f_gcs","f_hh","f_ich","f_ao","f_tlics","f_sins","f_phases"].forEach(id=>{const g=document.getElementById(id);if(g)g.innerHTML=""});curSugg=[];curAlerts=[];return}
+  if(F&&F.type!=="CONSULT"){el.innerHTML="";["f_gcs","f_hh","f_ich","f_ao","f_tlics","f_sins","f_phases","f_mbig"].forEach(id=>{const g=document.getElementById(id);if(g)g.innerHTML=""});curSugg=[];curAlerts=[];return}
   renderGcsAid("form","f_gcs",false);
   renderHhAid("form","f_hh",false);
   renderIchAid("form","f_ich",false);
@@ -5252,6 +5534,7 @@ function renderSugg(){
   renderTlicsAid("form","f_tlics",false);
   renderSinsAid("form","f_sins",false);
   renderPhasesAid("form","f_phases",false);
+  renderMbigAid("form","f_mbig",false);
   const txt=formClinicalText();
   if(txt.trim().length<3){el.innerHTML="";curSugg=[];curAlerts=[];return}
   curSugg=SUGG.filter(s=>suggMatch(s,txt)).slice(0,3);
@@ -5431,6 +5714,10 @@ function migrate(d){
   d.roundGroupTagAt=d.roundGroupTagAt||0;
   d.todoAlarm=d.todoAlarm!==false;
   d.todoAlarmAt=d.todoAlarmAt||0;
+  // which aspirin counts for mBIG is an institutional policy, and it changes
+  // the answer — so it travels with the data rather than sitting on one device
+  d.mbigAsa=MBIG_ASA[d.mbigAsa]?d.mbigAsa:"any";
+  d.mbigAsaAt=d.mbigAsaAt||0;
   d.roundNoWound=!!d.roundNoWound;
   d.roundNoWoundAt=d.roundNoWoundAt||0;
   d.todoAll=!!d.todoAll;
@@ -5700,7 +5987,7 @@ function compactBoardForStartup(){
   (S.rounds||[]).forEach(r=>{r.collapsed=true});
   startupCompactBoard=false;
 }
-function renderAll(){renderDayMarks();render();renderRounds();renderNccu();renderTodos();renderHowTos();renderPhones();renderSchedulers();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);renderCcjAid("ref","ref_ccj",true);renderNomsAid("ref","ref_noms",true);filterRefs();examGrowAll()}
+function renderAll(){renderDayMarks();render();renderRounds();renderNccu();renderTodos();renderHowTos();renderPhones();renderSchedulers();renderBookings();renderGcsAid("ref","ref_gcs",true);renderHhAid("ref","ref_hh",true);renderIchAid("ref","ref_ich",true);renderAoAid("ref","ref_ao",true);renderTlicsAid("ref","ref_tlics",true);renderSinsAid("ref","ref_sins",true);renderPhasesAid("ref","ref_phases",true);renderCcjAid("ref","ref_ccj",true);renderNomsAid("ref","ref_noms",true);renderMbigAid("ref","ref_mbig",true);filterRefs();examGrowAll()}
 // "how to epic WICU" is three filler-ish words and two that matter; matching the
 // whole string as one substring found nothing, so match word by word instead
 const REF_FILLER=["how","to","do","i","a","an","the","for","from","in","on","of","at","my","me","is","it","and","with","get","got"];
@@ -17869,7 +18156,7 @@ function tcBodyHtml(p){
     '<div class="rowflex"><button type="button" class="btn" onclick="tcParseAll(\''+p+'\')">⇣ Parse into pieces</button></div>'+
     '<details class="moredet" id="'+p+'det" open><summary>▾ 2 · Pieces — fill or fix anything</summary>'+
       head+
-      '<div id="'+p+'_flags"></div><div id="'+p+'_gcs"></div><div id="'+p+'_hh"></div><div id="'+p+'_ich"></div><div id="'+p+'_ao"></div><div id="'+p+'_tlics"></div><div id="'+p+'_sins"></div><div id="'+p+'_phases"></div>'+
+      '<div id="'+p+'_flags"></div><div id="'+p+'_gcs"></div><div id="'+p+'_hh"></div><div id="'+p+'_ich"></div><div id="'+p+'_ao"></div><div id="'+p+'_tlics"></div><div id="'+p+'_sins"></div><div id="'+p+'_phases"></div><div id="'+p+'_mbig"></div>'+
       rest+
     '</details>'+
     '<div class="fld"><label>3 · Ready to send</label><textarea id="'+p+'_out" style="min-height:150px;font-size:13.5px" placeholder="Stays empty until you ask for it — tap Suggest from card."></textarea>'+
@@ -17991,7 +18278,7 @@ function tcFlagTextFor(p){
 function tcRenderFlags(p){
   tcRenderPlanSuggest(p);
   renderTextConsultFlags(p+"_flags",tcFlagTextFor(p));
-  renderGcsAid(p,p+"_gcs",false);renderHhAid(p,p+"_hh",false);renderIchAid(p,p+"_ich",false);renderAoAid(p,p+"_ao",false);renderTlicsAid(p,p+"_tlics",false);renderSinsAid(p,p+"_sins",false);renderPhasesAid(p,p+"_phases",false);
+  renderGcsAid(p,p+"_gcs",false);renderHhAid(p,p+"_hh",false);renderIchAid(p,p+"_ich",false);renderAoAid(p,p+"_ao",false);renderTlicsAid(p,p+"_tlics",false);renderSinsAid(p,p+"_sins",false);renderPhasesAid(p,p+"_phases",false);renderMbigAid(p,p+"_mbig",false);
 }
 // every edit lands on the same card object, so both views stay in step
 function tcAfterEdit(p){
@@ -18820,7 +19107,7 @@ async function fetchGistFile(f,auto){
   if(!r.ok){const e=new Error("GitHub raw "+r.status);e.status=r.status;throw e}
   return r.text();
 }
-function syncDoc(){return {tombFormat:2,consults:S.consults,rounds:S.rounds||[],formerWounds:S.formerWounds||[],tomb:S.tomb||{},tombClear:S.tombClear||{},day:S.day,roundCycleAt:S.roundCycleAt||0,round24:!!S.round24,round24At:S.round24At||0,roundGroupFloor:!!S.roundGroupFloor,roundGroupFloorAt:S.roundGroupFloorAt||0,roundGroupTag:String(S.roundGroupTag||""),roundGroupTagAt:S.roundGroupTagAt||0,todoAll:!!S.todoAll,todoAllAt:S.todoAllAt||0,roundNoWound:!!S.roundNoWound,roundNoWoundAt:S.roundNoWoundAt||0,todoAlarm:S.todoAlarm!==false,todoAlarmAt:S.todoAlarmAt||0,boardAutoTimersOff:!!S.boardAutoTimersOff,boardAutoTimersAt:S.boardAutoTimersAt||0,ts:Date.now()}}
+function syncDoc(){return {tombFormat:2,consults:S.consults,rounds:S.rounds||[],formerWounds:S.formerWounds||[],tomb:S.tomb||{},tombClear:S.tombClear||{},day:S.day,roundCycleAt:S.roundCycleAt||0,round24:!!S.round24,round24At:S.round24At||0,roundGroupFloor:!!S.roundGroupFloor,roundGroupFloorAt:S.roundGroupFloorAt||0,roundGroupTag:String(S.roundGroupTag||""),roundGroupTagAt:S.roundGroupTagAt||0,todoAll:!!S.todoAll,todoAllAt:S.todoAllAt||0,roundNoWound:!!S.roundNoWound,roundNoWoundAt:S.roundNoWoundAt||0,todoAlarm:S.todoAlarm!==false,todoAlarmAt:S.todoAlarmAt||0,mbigAsa:String(S.mbigAsa||"any"),mbigAsaAt:S.mbigAsaAt||0,boardAutoTimersOff:!!S.boardAutoTimersOff,boardAutoTimersAt:S.boardAutoTimersAt||0,ts:Date.now()}}
 const TOMB_KEEP_MS=45*24*3600*1000;
 function tombStamp(){return Date.now()}
 // Bringing a card back has to beat the tombstone that buried it, and clock
@@ -19239,6 +19526,10 @@ function mergeState(local,remote){
   const lal=local.todoAlarmAt||0,ral=remote.todoAlarmAt||0;
   const todoAlarmAt=Math.max(lal,ral);
   const todoAlarm=(lal||ral)?(lal>=ral?local.todoAlarm!==false:remote.todoAlarm!==false):(local.todoAlarm!==false&&remote.todoAlarm!==false);
+  const lma=local.mbigAsaAt||0,rma=remote.mbigAsaAt||0;
+  const mbigAsaAt=Math.max(lma,rma);
+  const mbigAsa=(lma||rma)?(lma>=rma?String(local.mbigAsa||"any"):String(remote.mbigAsa||"any"))
+    :String(local.mbigAsa||remote.mbigAsa||"any");
   const lnw=local.roundNoWoundAt||0,rnw=remote.roundNoWoundAt||0;
   const roundNoWoundAt=Math.max(lnw,rnw);
   const roundNoWound=(lnw||rnw)?(lnw>=rnw?!!local.roundNoWound:!!remote.roundNoWound):!!(local.roundNoWound||remote.roundNoWound);
@@ -19248,7 +19539,7 @@ function mergeState(local,remote){
   const lat=local.boardAutoTimersAt||0,rat=remote.boardAutoTimersAt||0;
   const boardAutoTimersAt=Math.max(lat,rat);
   const boardAutoTimersOff=(lat||rat)?(lat>=rat?!!local.boardAutoTimersOff:!!remote.boardAutoTimersOff):!!(local.boardAutoTimersOff||remote.boardAutoTimersOff);
-  return {tombFormat:2,consults:consults,rounds:rounds,formerWounds:formerWounds,tomb:tomb,tombClear:tombClear,day:day,roundCycleAt:roundCycleAt,round24:round24,round24At:round24At,roundGroupFloor:roundGroupFloor,roundGroupFloorAt:roundGroupFloorAt,roundGroupTag:roundGroupTag,roundGroupTagAt:roundGroupTagAt,todoAll:todoAll,todoAllAt:todoAllAt,roundNoWound:roundNoWound,roundNoWoundAt:roundNoWoundAt,todoAlarm:todoAlarm,todoAlarmAt:todoAlarmAt,boardAutoTimersOff:boardAutoTimersOff,boardAutoTimersAt:boardAutoTimersAt};
+  return {tombFormat:2,consults:consults,rounds:rounds,formerWounds:formerWounds,tomb:tomb,tombClear:tombClear,day:day,roundCycleAt:roundCycleAt,round24:round24,round24At:round24At,roundGroupFloor:roundGroupFloor,roundGroupFloorAt:roundGroupFloorAt,roundGroupTag:roundGroupTag,roundGroupTagAt:roundGroupTagAt,todoAll:todoAll,todoAllAt:todoAllAt,roundNoWound:roundNoWound,roundNoWoundAt:roundNoWoundAt,todoAlarm:todoAlarm,todoAlarmAt:todoAlarmAt,mbigAsa:mbigAsa,mbigAsaAt:mbigAsaAt,boardAutoTimersOff:boardAutoTimersOff,boardAutoTimersAt:boardAutoTimersAt};
 }
 function parseSyncDocument(content){
   const doc=JSON.parse(content);
