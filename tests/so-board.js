@@ -2900,3 +2900,90 @@ const slotShutResult=(function(){
   report((/\\bpull\(\?:ing\)\?\\s\+at\\s\*\\d/.test(source)?"PASS":"FAIL")+
     " carry — \"Carl will pull at 5\" is a drain plan, whatever clause came before it");
 })();
+
+// ---- v0.0.374: the survival guide is searchable ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" ref — "+msg);
+  const txt=(t,msg)=>report((source.indexOf(t)>=0?"PASS":"FAIL")+" ref — "+msg);
+  [["ref-dotphrases","dot phrases"],["ref-epicrx","prescribing after discharge"],
+   ["ref-extns","workroom and Hasbro extensions"],["ref-vendors","vendors and reps"],
+   ["ref-vent","vent settings order"],
+   ["ref-sahmimic","vasospasm mimics"],["ref-imgreq","how imaging is asked for"],
+   ["ref-irrecovery","neuro IR recovery orders"],["ref-bookcodes","booking and CPT codes"],
+   ["ref-workupcues","workup cues"],["ref-survival2026","the full source text"]]
+    .forEach(([id,what])=>has(new RegExp('id="'+id+'"'),what+" has a section of its own"));
+  // things that were previously findable nowhere
+  [[".OPIOIDRISK","the must-use opioid risk phrase"],["MPRAGE","Malik's MRI wording"],
+   ["orders only","the Epic encounter type that lets you prescribe after discharge"],
+   ["Biasetti","the cranioplasty rep"],["1070002314","the TCAR booking number"],
+   ["Radial artery compression","the neuro IR recovery order"],
+   ["ipsilateral canthus","the EVD aiming point"],["ZEROING COMPLETE","the bolt zero reference"],
+   ["bactiseal","the antibiotic catheter"],["cyproheptadine","the baclofen withdrawal dose"],
+   ["RCVS","the vasospasm mimic"],["NOMS","the spine metastasis framework"]]
+    .forEach(([t,what])=>txt(t,what+" can now be found"));
+  // a colleague's usernames do not belong in a file that syncs to a gist
+  // Nobody's real address belongs in a file this repo serves publicly. Checked
+  // by shape rather than by listing the ones removed — writing them here would
+  // put them back in the repo.
+  const mails=(source.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)||[])
+    .filter(m=>!/@example\.(?:com|edu)$/i.test(m)&&!/@globusmedical\.com$/i.test(m));
+  report((mails.length===0?"PASS":"FAIL "+mails.join(" "))+
+    " ref — the only personal email addresses in the guide are made-up example ones");
+  report((/id="ref-logins"/.test(source)&&/jdoe@example\.com/.test(source)?"PASS":"FAIL")+
+    " ref — the login example survives, as a made-up one showing the shape");
+  // a patient-shaped example should not read like a record either
+  report((!/\bis a \d{1,3} y\.o\./.test(source.replace(/Example A Testpatient is a 71 y\.o\./g,""))?"PASS":"FAIL")+
+    " ref — the Epic header example is the made-up one and nothing else");
+  // the raw text is escaped, not raw HTML
+  no_lt();
+  function no_lt(){
+    const i=source.indexOf("Source survival guide text");
+    const j=source.indexOf("</details>",i);
+    const body=source.slice(i,j);
+    report((body.indexOf("<")===body.lastIndexOf("<")||!/[^&]<[a-z/]/.test(body.replace(/<\/?(?:div|p|details|summary)[^>]*>/g,""))?"PASS":"FAIL")+
+      " ref — the pasted text is escaped, so a \"<\" in a trial criterion cannot break the page");
+  }
+})();
+
+// ---- v0.0.376: craniocervical stability + NOMS ----
+(function(){
+  const has=(re,msg)=>report((re.test(source)?"PASS":"FAIL")+" ccj/noms — "+msg);
+  const txt=(t,msg)=>report((source.indexOf(t)>=0?"PASS":"FAIL")+" ccj/noms — "+msg);
+  // wired in like every other calculator
+  has(/renderCcjAid\("ref","ref_ccj",true\);renderNomsAid\("ref","ref_noms",true\)/,
+    "both render with the rest of the reference aids");
+  has(/ccj:ns=>\{CCJ_STATE\[ns\]=/, "Clear resets the craniocervical boxes");
+  has(/noms:ns=>\{NOMS_STATE\[ns\]=/, "Clear resets the NOMS picks");
+  has(/ccj:ccjSummary,noms:nomsSummary/, "Copy produces a line for each");
+  // a measurement left empty must not read as normal
+  has(/if\(v===undefined\|\|v===null\|\|String\(v\)\.trim\(\)===""\)return null;/,
+    "an empty measurement box reads as not measured, never as normal");
+  has(/Number\.isFinite\(n\)\?n:null/, "and so does a box with something that is not a number in it");
+  has(/missing\.push\(l2\)/, "what has not been measured is named in the read-out");
+  // the two published protocols are not interchangeable
+  has(/cciBad=v=>mdc\?v>=1\.5:v>2\.5/, "Martinez-del-Campo and Gire use their own cutoffs");
+  has(/mdc\?3:5/, "and their own condylar sums");
+  // a divide that could blow up
+  has(/oa!==null&&oa>0/, "Powers is not computed with an opisthion-to-C1 of zero");
+  has(/bai>12\|\|bai<-4/, "BAI is read as signed, so a posterior basion is caught");
+  // the thing it must never say
+  txt("does not clear the C-spine", "the summary always says it cannot clear a C-spine");
+  txt("No traction", "traction is called out as discouraged");
+  txt("Normal CT measurements do not exclude", "and that normal numbers do not exclude ligamentous injury");
+  // paediatric thresholds are deliberately not automated
+  has(/Paediatric thresholds are age-specific and are not worked out here/,
+    "paediatric measurements are not scored against adult cutoffs");
+  // NOMS reads the SINS already in the app rather than asking twice
+  has(/const sins=sinsTotal\?sinsTotal\(/, "the mechanical axis reads the existing SINS calculator");
+  has(/s\.unstable\|\|\(sins!==null&&sins>=7\)/, "SINS 7 or more counts as unstable, and judgement can override");
+  // the branches that must not produce an automatic answer
+  has(/band==="mid"\|\|s\.rad==="unknown"\|\|s\.prior/,
+    "grade 1c, unknown histology and prior radiation go to review, not to a recommendation");
+  has(/const invasive=lab=>s\.cand==="limited"/,
+    "a limited-intervention patient is not offered decompression");
+  has(/if\(s\.deficit\)return \{cls:"bad",head:"Urgent/,
+    "a new or progressive deficit leads the answer instead of being a footnote");
+  has(/if\(s\.cand==="none"\)return/, "someone who cannot have surgery gets the non-operative pathway");
+  // the measurement box does not trip the iOS zoom
+  has(/\.ccjin\{[^}]*font-size:16px/, "the measurement box is 16px, so iOS does not zoom on focus");
+})();
